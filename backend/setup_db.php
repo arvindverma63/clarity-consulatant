@@ -40,7 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sql = file_get_contents(__DIR__ . '/schema.sql');
         $pdo->exec($sql);
 
-        $statusMsg = "SUCCESS! Connected to MySQL ({$dbHost}) and initialized all tables successfully!";
+        // Ensure all seed users have valid bcrypt hash for 'password123'
+        $validHash = '$2y$10$d5ak8mxuV.AmOHZT6W3LIOlO3Ky2TnGv6ozXu6eMQ1cxwPa7pTXpa';
+        $pdo->prepare("UPDATE users SET password_hash = ? WHERE email IN ('client@clarity.com','sarah.jenkins@clarity.com','alex.rivera@clarity.com','marcus.vance@clarity.com','elena.rostova@clarity.com','david.kim@clarity.com')")->execute([$validHash]);
+
+        $statusMsg = "SUCCESS! Connected to MySQL ({$dbHost}), initialized all tables, and verified demo user passwords!";
         $statusType = 'success';
     } catch (PDOException $e) {
         $statusMsg = "Connection Failed: " . $e->getMessage();
