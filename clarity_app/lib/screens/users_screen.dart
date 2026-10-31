@@ -349,7 +349,7 @@ class _UsersScreenState extends State<UsersScreen> {
                     if (isConsultant && user.hourlyRate > 0) ...[
                       const SizedBox(width: 8),
                       Text(
-                        '\$${user.hourlyRate.toStringAsFixed(0)}/hr',
+                        '₹${user.hourlyRate.toStringAsFixed(0)}/hr',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,

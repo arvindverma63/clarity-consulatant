@@ -14,6 +14,10 @@ class AppConstants {
     ]
   };
 
+  // Currency
+  static const String currencySymbol = '₹';
+  static const String currencyCode = 'INR';
+
   // Modern Luxury Color Palette
   static const Color primary = Color(0xFF0F766E); // Emerald Teal
   static const Color primaryLight = Color(0xFF14B8A6); // Mint Teal

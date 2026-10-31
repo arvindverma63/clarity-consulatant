@@ -235,6 +235,77 @@ class ApiService {
     }
   }
 
+  // --- Wallet & Call Minutes System ---
+
+  Future<Map<String, dynamic>?> getWalletDetails() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/index.php');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data['data'];
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting wallet: $e');
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> topupWallet({
+    required String packageId,
+    required int minutes,
+    required double amountInr,
+    String paymentMethod = 'UPI',
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/topup.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'package_id': packageId,
+          'minutes': minutes,
+          'amount_inr': amountInr,
+          'payment_method': paymentMethod,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Recharge failed'};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  Future<bool> deductCallMinutes({
+    required String roomId,
+    required int durationSeconds,
+    required int consultantId,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/deduct.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'room_id': roomId,
+          'duration_seconds': durationSeconds,
+          'consultant_id': consultantId,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error deducting call minutes: $e');
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     _authToken = null;
     _currentUser = null;

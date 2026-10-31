@@ -172,6 +172,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   Future<void> _hangupCall() async {
+    if (widget.isCaller && _secondsElapsed > 0) {
+      ApiService().deductCallMinutes(
+        roomId: widget.roomId,
+        durationSeconds: _secondsElapsed,
+        consultantId: widget.receiverId,
+      );
+    }
+
     await ApiService().sendSignal(
       roomId: widget.roomId,
       receiverId: widget.receiverId,

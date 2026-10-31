@@ -520,7 +520,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          '\$${c.hourlyRate.toStringAsFixed(0)}',
+                          '₹${c.hourlyRate.toStringAsFixed(0)}',
                           style: const TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w900,

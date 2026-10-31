@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
+import '../constants.dart';
 import '../services/api_service.dart';
 import '../models/user_model.dart';
+import 'wallet_screen.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -218,11 +220,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 14),
 
                     // Hourly Rate
-                    _buildInputLabel('Hourly Rate (USD \$)'),
+                    _buildInputLabel('Hourly Rate (${AppConstants.currencySymbol} / hr)'),
                     TextField(
                       controller: rateCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: _dialogInputDecoration('Rate per hour', Icons.attach_money_rounded),
+                      decoration: _dialogInputDecoration('Rate per hour in ₹', Icons.currency_rupee_rounded),
                     ),
                     const SizedBox(height: 14),
                   ],
@@ -316,69 +318,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               }
             },
             child: const Text('Add Skill', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showPayoutDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF10B981)),
-            SizedBox(width: 10),
-            Text('Wallet & Payouts', style: TextStyle(fontWeight: FontWeight.w800)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF0F766E), Color(0xFF14B8A6)]),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Available Earnings', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 4),
-                  Text(
-                    '\$${(_liveStats?['wallet_balance'] ?? 450.0).toStringAsFixed(2)}',
-                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text('Payout Method: Direct Bank Wire / Stripe Express', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text('Payouts process within 24-48 business hours.', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0F766E),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('✓ Payout request of full balance submitted to finance desk!'),
-                  backgroundColor: Color(0xFF10B981),
-                ),
-              );
-            },
-            child: const Text('Request Payout Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -666,7 +605,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         GestureDetector(
-                          onTap: _showPayoutDialog,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const WalletScreen()),
+                            ).then((_) => _loadProfileData());
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
@@ -674,7 +618,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              isConsultant ? 'Request Payout' : 'Add Balance',
+                              isConsultant ? 'Manage Wallet' : 'Buy Call Minutes',
                               style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                             ),
                           ),
@@ -684,11 +628,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _buildStatTile('Balance', '\$${walletBalance.toStringAsFixed(2)}', const Color(0xFF10B981)),
+                        _buildStatTile('Wallet Balance', '₹${walletBalance.toStringAsFixed(0)}', const Color(0xFF10B981)),
                         const SizedBox(width: 10),
                         _buildStatTile('Consultations', '$totalCalls Calls', const Color(0xFF3B82F6)),
                         const SizedBox(width: 10),
-                        _buildStatTile('Total Time', '$totalMinutes Mins', const Color(0xFFF59E0B)),
+                        _buildStatTile('Call Time', '$totalMinutes Mins', const Color(0xFFF59E0B)),
                       ],
                     ),
                   ],
@@ -724,7 +668,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            '\$${user?.hourlyRate.toStringAsFixed(0)}',
+                            '₹${user?.hourlyRate.toStringAsFixed(0)}',
                             style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
                           ),
                           const Text(' / hour', style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w600)),

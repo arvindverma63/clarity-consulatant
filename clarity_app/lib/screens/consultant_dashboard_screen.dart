@@ -227,7 +227,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                   Expanded(
                     child: _buildStatCard(
                       'Total Earned',
-                      '\$${totalEarnings.toStringAsFixed(2)}',
+                      '₹${totalEarnings.toStringAsFixed(2)}',
                       Icons.account_balance_wallet_rounded,
                       AppConstants.primary,
                     ),
@@ -373,7 +373,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
             ),
           ),
           Text(
-            '+\$${call.totalCost.toStringAsFixed(2)}',
+            '+₹${call.totalCost.toStringAsFixed(2)}',
             style: const TextStyle(
               fontWeight: FontWeight.w900,
               color: AppConstants.callOnline,

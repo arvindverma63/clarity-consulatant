@@ -20,7 +20,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _titleController = TextEditingController();
-  final _hourlyRateController = TextEditingController(text: '75.00');
+  final _hourlyRateController = TextEditingController(text: '499.00');
 
   String _selectedRole = 'client'; // 'client' or 'consultant'
   String _selectedCategory = 'Technology';
@@ -595,11 +595,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  _buildLabel('Hourly Consultation Rate (USD \$) *'),
+                  _buildLabel('Hourly Consultation Rate (₹ / hr) *'),
                   TextFormField(
                     controller: _hourlyRateController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _inputDecoration('75.00', Icons.attach_money_rounded),
+                    decoration: _inputDecoration('499.00', Icons.currency_rupee_rounded),
                     validator: (v) {
                       if (_selectedRole == 'consultant') {
                         final val = double.tryParse(v ?? '');

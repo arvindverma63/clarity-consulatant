@@ -212,7 +212,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                         _buildDivider(),
                         _buildMetricColumn('Reviews', reviewsCount.toString(), Icons.reviews_outlined, AppConstants.primary),
                         _buildDivider(),
-                        _buildMetricColumn('Hourly Rate', '\$${hourlyRate.toStringAsFixed(0)}', Icons.attach_money_rounded, Colors.green),
+                        _buildMetricColumn('Hourly Rate', '₹${hourlyRate.toStringAsFixed(0)}/hr', Icons.currency_rupee_rounded, Colors.green),
                       ],
                     ),
                   ),
