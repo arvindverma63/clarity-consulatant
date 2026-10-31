@@ -1,0 +1,25 @@
+# Flutter / Dart
+clarity_app/.dart_tool/
+clarity_app/.packages
+clarity_app/build/
+clarity_app/.flutter-plugins
+clarity_app/.flutter-plugins-dependencies
+clarity_app/android/.gradle
+clarity_app/android/local.properties
+clarity_app/ios/Pods/
+clarity_app/ios/.symlinks/
+clarity_app/ios/Flutter/Flutter.framework
+clarity_app/ios/Flutter/Flutter.podspec
+
+# PHP / Backend
+backend/vendor/
+backend/composer.lock
+backend/.env
+*.log
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
