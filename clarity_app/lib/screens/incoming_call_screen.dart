@@ -58,7 +58,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
     } else {
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to connect to call session')),
+        const SnackBar(content: Text('Failed to connect to consultation call')),
       );
     }
   }
@@ -83,8 +83,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
     final callerTitle = widget.callSession.peerTitle ?? 'Incoming Consultation Request';
     final isVideo = widget.callSession.callType == 'video';
 
-    return WillPopScope(
-      onWillPop: () async => false, // Prevent accidental dismissal without choice
+    return PopScope(
+      canPop: false,
       child: Scaffold(
         backgroundColor: const Color(0xFF0F172A),
         body: SafeArea(
@@ -101,21 +101,21 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isVideo ? Icons.videocam : Icons.call,
+                      isVideo ? Icons.videocam_rounded : Icons.call_rounded,
                       size: 16,
                       color: Colors.white70,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      isVideo ? 'Incoming Video Consultation' : 'Incoming Voice Consultation',
+                      isVideo ? 'Incoming Video Consultation' : 'Incoming Audio Consultation',
                       style: const TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 48),
 
-              // Pulsing avatar ring
+              // Animated pulsating avatar halo
               AnimatedBuilder(
                 animation: _animController,
                 builder: (context, child) {
@@ -123,13 +123,13 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                     padding: EdgeInsets.all(16 + (_animController.value * 12)),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppConstants.primaryLight.withOpacity(0.15 - (_animController.value * 0.1)),
+                      color: AppConstants.primaryLight.withValues(alpha: 0.15 - (_animController.value * 0.1)),
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppConstants.primaryLight.withOpacity(0.2),
+                        color: AppConstants.primaryLight.withValues(alpha: 0.25),
                       ),
                       child: CircleAvatar(
                         radius: 64,
@@ -172,34 +172,34 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
 
               const Spacer(),
 
-              // Action Buttons: Decline and Accept
+              // Action Buttons
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 30),
+                padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 36),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Decline Button
+                    // Decline
                     Column(
                       children: [
                         FloatingActionButton(
-                          heroTag: 'decline_call',
-                          backgroundColor: AppConstants.callHangupColor,
+                          heroTag: 'decline_incoming_call',
+                          backgroundColor: AppConstants.callHangup,
                           onPressed: _isProcessing ? null : _declineCall,
-                          child: const Icon(Icons.call_end, color: Colors.white, size: 28),
+                          child: const Icon(Icons.call_end_rounded, color: Colors.white, size: 28),
                         ),
                         const SizedBox(height: 8),
                         const Text('Decline', style: TextStyle(color: Colors.white70, fontSize: 13)),
                       ],
                     ),
 
-                    // Accept Button
+                    // Accept
                     Column(
                       children: [
                         FloatingActionButton(
-                          heroTag: 'accept_call',
-                          backgroundColor: AppConstants.callAcceptColor,
+                          heroTag: 'accept_incoming_call',
+                          backgroundColor: AppConstants.callAccept,
                           onPressed: _isProcessing ? null : _acceptCall,
-                          child: const Icon(Icons.call, color: Colors.white, size: 28),
+                          child: const Icon(Icons.call_rounded, color: Colors.white, size: 28),
                         ),
                         const SizedBox(height: 8),
                         const Text('Accept', style: TextStyle(color: Colors.white70, fontSize: 13)),

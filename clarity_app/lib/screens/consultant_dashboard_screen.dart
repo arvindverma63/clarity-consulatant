@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
+import '../widgets/clarity_logo.dart';
 import 'incoming_call_screen.dart';
 import 'call_history_screen.dart';
 import 'login_screen.dart';
@@ -34,7 +35,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
   }
 
   void _startIncomingCallListener() {
-    // Check incoming call every 2.5 seconds
+    _incomingCallTimer?.cancel();
     _incomingCallTimer = Timer.periodic(const Duration(milliseconds: 2500), (timer) async {
       if (!_isOnline) return;
       final incoming = await ApiService().checkIncomingCall();
@@ -65,7 +66,10 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     await ApiService().logout();
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) => const LoginScreen(),
+          transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+        ),
         (route) => false,
       );
     }
@@ -77,13 +81,24 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     final totalEarnings = _recentCalls.fold<double>(0.0, (sum, item) => sum + item.totalCost);
 
     return Scaffold(
-      backgroundColor: AppConstants.backgroundColor,
+      backgroundColor: AppConstants.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
-        title: const Text(
-          'Consultant Studio',
-          style: TextStyle(color: AppConstants.textPrimary, fontWeight: FontWeight.bold),
+        title: const Row(
+          children: [
+            ClarityLogo(size: 30),
+            SizedBox(width: 10),
+            Text(
+              'CONSULTANT STUDIO',
+              style: TextStyle(
+                color: AppConstants.textPrimary,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+                fontSize: 15,
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -103,6 +118,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
         ],
       ),
       body: RefreshIndicator(
+        color: AppConstants.primary,
         onRefresh: _loadDashboardData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -115,17 +131,22 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
                   ],
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
                       radius: 28,
+                      backgroundColor: AppConstants.primary.withValues(alpha: 0.1),
                       backgroundImage: user?.avatar != null ? NetworkImage(user!.avatar!) : null,
-                      child: user?.avatar == null ? const Icon(Icons.person, size: 28) : null,
+                      child: user?.avatar == null ? const Icon(Icons.person, size: 28, color: AppConstants.primary) : null,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -135,13 +156,13 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                           Text(
                             user?.name ?? 'Consultant',
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: 17,
                               fontWeight: FontWeight.bold,
                               color: AppConstants.textPrimary,
                             ),
                           ),
                           Text(
-                            user?.title ?? 'Specialist',
+                            user?.title ?? 'Specialist Advisor',
                             style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
                           ),
                         ],
@@ -152,7 +173,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                       children: [
                         Switch.adaptive(
                           value: _isOnline,
-                          activeTrackColor: const Color(0xFF10B981),
+                          activeTrackColor: AppConstants.callOnline,
                           onChanged: (val) {
                             setState(() => _isOnline = val);
                           },
@@ -162,7 +183,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: _isOnline ? const Color(0xFF10B981) : Colors.grey,
+                            color: _isOnline ? AppConstants.callOnline : Colors.grey,
                           ),
                         ),
                       ],
@@ -175,23 +196,23 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
               // Listening Banner
               if (_isOnline)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                    color: AppConstants.callOnline.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppConstants.callOnline.withValues(alpha: 0.25)),
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.wifi_calling_3_rounded, color: Color(0xFF10B981), size: 20),
+                      Icon(Icons.wifi_calling_3_rounded, color: AppConstants.callOnline, size: 22),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Ready to receive video consultation calls from clients.',
+                          'Your studio is live! Incoming client calls will ring automatically.',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF047857),
+                            color: Color(0xFF065F46),
                           ),
                         ),
                       ),
@@ -207,24 +228,24 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                     child: _buildStatCard(
                       'Total Earned',
                       '\$${totalEarnings.toStringAsFixed(2)}',
-                      Icons.account_balance_wallet_outlined,
-                      AppConstants.primaryColor,
+                      Icons.account_balance_wallet_rounded,
+                      AppConstants.primary,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _buildStatCard(
-                      'Sessions Completed',
+                      'Consultations',
                       _recentCalls.length.toString(),
-                      Icons.video_camera_front_outlined,
-                      AppConstants.secondaryColor,
+                      Icons.videocam_rounded,
+                      AppConstants.secondary,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 24),
 
-              // Recent Consultations
+              // Recent Consultations Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -249,18 +270,18 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
               const SizedBox(height: 8),
 
               if (_isLoading)
-                const Center(child: CircularProgressIndicator())
+                const Center(child: CircularProgressIndicator(color: AppConstants.primary))
               else if (_recentCalls.isEmpty)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(28),
+                  padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
                     children: [
-                      Icon(Icons.video_call_outlined, size: 48, color: Colors.grey.shade400),
+                      Icon(Icons.video_call_outlined, size: 48, color: Colors.grey.shade300),
                       const SizedBox(height: 12),
                       const Text(
                         'No consultation calls yet',
@@ -268,7 +289,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Keep your status Online to accept client calls',
+                        'Keep your status Online to receive incoming consultations.',
                         style: TextStyle(fontSize: 12, color: Colors.black45),
                       ),
                     ],
@@ -290,7 +311,11 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -301,8 +326,8 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
           Text(
             value,
             style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
               color: AppConstants.textPrimary,
             ),
           ),
@@ -318,16 +343,16 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
 
   Widget _buildRecentCallItem(CallSessionModel call) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 20,
+            radius: 22,
             backgroundImage: call.peerAvatar != null ? NetworkImage(call.peerAvatar!) : null,
             child: call.peerAvatar == null ? const Icon(Icons.person) : null,
           ),
@@ -350,8 +375,8 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
           Text(
             '+\$${call.totalCost.toStringAsFixed(2)}',
             style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF10B981),
+              fontWeight: FontWeight.w900,
+              color: AppConstants.callOnline,
               fontSize: 15,
             ),
           ),

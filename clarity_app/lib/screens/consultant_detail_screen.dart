@@ -57,9 +57,17 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to initiate call. Check connection.'),
-          backgroundColor: Colors.redAccent,
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+              SizedBox(width: 10),
+              Expanded(child: Text('Failed to initiate consultation. Check server.')),
+            ],
+          ),
+          backgroundColor: Colors.redAccent.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       );
     }
@@ -69,21 +77,21 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: CircularProgressIndicator(color: AppConstants.primary)),
       );
     }
 
     if (_data == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Consultant Profile')),
-        body: const Center(child: Text('Consultant not found')),
+        body: const Center(child: Text('Consultant details could not be loaded')),
       );
     }
 
     final name = _data!['name'] ?? '';
-    final title = _data!['title'] ?? 'Professional Consultant';
+    final title = _data!['title'] ?? 'Professional Advisor';
     final category = _data!['category'] ?? 'General';
-    final bio = _data!['bio'] ?? 'Experienced consultant providing specialized strategic guidance and consultation.';
+    final bio = _data!['bio'] ?? 'Experienced consultant providing strategic advice, mentorship, and high-impact guidance.';
     final hourlyRate = double.tryParse(_data!['hourly_rate']?.toString() ?? '50') ?? 50.0;
     final rating = double.tryParse(_data!['rating']?.toString() ?? '5.0') ?? 5.0;
     final reviewsCount = int.tryParse(_data!['reviews_count']?.toString() ?? '0') ?? 0;
@@ -91,10 +99,10 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
     final reviews = (_data!['reviews'] as List?) ?? [];
 
     return Scaffold(
-      backgroundColor: AppConstants.backgroundColor,
+      backgroundColor: AppConstants.background,
       body: CustomScrollView(
         slivers: [
-          // Collapsible App Bar with Image
+          // Collapsible Image Header
           SliverAppBar(
             expandedHeight: 280,
             pinned: true,
@@ -124,7 +132,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                         end: Alignment.bottomCenter,
                         colors: [
                           Colors.transparent,
-                          Colors.black.withOpacity(0.8),
+                          Colors.black.withValues(alpha: 0.8),
                         ],
                       ),
                     ),
@@ -141,19 +149,19 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Headline & Category Badge
+                  // Headline & Availability
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppConstants.primaryColor.withOpacity(0.1),
+                          color: AppConstants.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           category,
                           style: const TextStyle(
-                            color: AppConstants.primaryColor,
+                            color: AppConstants.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -172,7 +180,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
                     title,
                     style: const TextStyle(
@@ -183,7 +191,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Metrics Cards Row
+                  // Metrics Cards
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
                     decoration: BoxDecoration(
@@ -191,10 +199,10 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
-                        )
+                        ),
                       ],
                     ),
                     child: Row(
@@ -202,7 +210,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                       children: [
                         _buildMetricColumn('Rating', rating.toStringAsFixed(1), Icons.star_rounded, Colors.amber),
                         _buildDivider(),
-                        _buildMetricColumn('Reviews', reviewsCount.toString(), Icons.reviews_outlined, AppConstants.primaryColor),
+                        _buildMetricColumn('Reviews', reviewsCount.toString(), Icons.reviews_outlined, AppConstants.primary),
                         _buildDivider(),
                         _buildMetricColumn('Hourly Rate', '\$${hourlyRate.toStringAsFixed(0)}', Icons.attach_money_rounded, Colors.green),
                       ],
@@ -212,7 +220,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
 
                   // Bio Section
                   const Text(
-                    'About Consultant',
+                    'About Advisor',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -238,12 +246,12 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Reviews List
+                  // Client Reviews
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Client Feedback',
+                        'Verified Client Reviews',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -251,7 +259,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                         ),
                       ),
                       Text(
-                        '${reviews.length} reviews',
+                        '${reviews.length} total',
                         style: const TextStyle(color: AppConstants.textSecondary, fontSize: 13),
                       ),
                     ],
@@ -261,13 +269,13 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                   if (reviews.isEmpty)
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Text(
-                        'No reviews yet. Be the first to consult with this expert!',
+                        'No reviews submitted yet. You can be the first to consult with this advisor!',
                         style: TextStyle(color: AppConstants.textSecondary, fontStyle: FontStyle.italic),
                       ),
                     )
@@ -306,12 +314,12 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                                     children: List.generate(
                                       5,
                                       (idx) => Icon(
-                                        Icons.star,
-                                        size: 14,
+                                        Icons.star_rounded,
+                                        size: 16,
                                         color: idx < (r['rating'] ?? 5) ? Colors.amber : Colors.grey.shade300,
                                       ),
                                     ),
-                                  )
+                                  ),
                                 ],
                               ),
                               if (r['comment'] != null && r['comment'].toString().isNotEmpty) ...[
@@ -325,7 +333,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                           ),
                         )),
 
-                  const SizedBox(height: 100), // spacing for bottom bar
+                  const SizedBox(height: 100),
                 ],
               ),
             ),
@@ -333,17 +341,17 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
         ],
       ),
 
-      // Bottom Call Action Bar
+      // Fixed Bottom Actions
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 10,
               offset: const Offset(0, -4),
-            )
+            ),
           ],
         ),
         child: SafeArea(
@@ -352,11 +360,11 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _startCall('audio'),
-                  icon: const Icon(Icons.call, size: 18),
+                  icon: const Icon(Icons.call_rounded, size: 18),
                   label: const Text('Audio Call'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppConstants.primaryColor,
-                    side: const BorderSide(color: AppConstants.primaryColor),
+                    foregroundColor: AppConstants.primary,
+                    side: const BorderSide(color: AppConstants.primary),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -370,7 +378,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                   icon: const Icon(Icons.videocam_rounded, size: 20),
                   label: const Text('Start Video Consultation'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppConstants.primaryColor,
+                    backgroundColor: AppConstants.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

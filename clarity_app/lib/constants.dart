@@ -1,14 +1,9 @@
 import 'package:flutter/material.dart';
 
 class AppConstants {
-  // Base URL for the PHP Backend API
-  // Change to your server URL or Hostinger domain when deployed (e.g. https://yourdomain.com/backend)
-  // For local Android emulator: http://10.0.2.2/clarity/backend
-  // For local desktop / physical device on same WiFi: http://YOUR_LOCAL_IP/clarity/backend
-  static const String defaultApiBaseUrl = 'https://srv2109.hstgr.io/api';
-  static const String fallbackLocalApiUrl = 'http://10.0.2.2/clarity/backend';
-
-  static String apiBaseUrl = 'http://10.0.2.2/clarity/backend';
+  // Live Hostinger API Base URL
+  static const String defaultApiBaseUrl = 'https://darkorange-mink-211762.hostingersite.com/backend';
+  static String apiBaseUrl = defaultApiBaseUrl;
 
   // WebRTC STUN / TURN Ice Servers
   static final Map<String, dynamic> rtcConfiguration = {
@@ -19,17 +14,29 @@ class AppConstants {
     ]
   };
 
-  // Color Palette
-  static const Color primaryColor = Color(0xFF0F766E); // Deep Teal
-  static const Color primaryLight = Color(0xFF14B8A6);
-  static const Color primaryDark = Color(0xFF115E59);
-  static const Color secondaryColor = Color(0xFF4F46E5); // Indigo
-  static const Color accentColor = Color(0xFFF59E0B); // Amber
-  static const Color backgroundColor = Color(0xFFF8FAFC);
-  static const Color surfaceColor = Colors.white;
-  static const Color cardColor = Colors.white;
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF64748B);
-  static const Color callHangupColor = Color(0xFFEF4444);
-  static const Color callAcceptColor = Color(0xFF10B981);
+  // Modern Luxury Color Palette
+  static const Color primary = Color(0xFF0F766E); // Emerald Teal
+  static const Color primaryLight = Color(0xFF14B8A6); // Mint Teal
+  static const Color primaryDark = Color(0xFF115E59); // Deep Forest Teal
+  static const Color secondary = Color(0xFF4F46E5); // Royal Indigo
+  static const Color accent = Color(0xFFF59E0B); // Radiant Amber
+  static const Color background = Color(0xFFF8FAFC); // Clean Canvas
+  static const Color surface = Colors.white;
+  static const Color cardBg = Colors.white;
+  static const Color textPrimary = Color(0xFF0F172A); // Midnight Navy
+  static const Color textSecondary = Color(0xFF64748B); // Slate
+  static const Color textMuted = Color(0xFF94A3B8);
+  static const Color callHangup = Color(0xFFEF4444); // Crimson
+  static const Color callAccept = Color(0xFF10B981); // Emerald Green
+  static const Color callOnline = Color(0xFF10B981);
+
+  // Deprecated alias for backwards compatibility
+  static const Color primaryColor = primary;
+  static const Color secondaryColor = secondary;
+  static const Color accentColor = accent;
+  static const Color backgroundColor = background;
+  static const Color surfaceColor = surface;
+  static const Color cardColor = cardBg;
+  static const Color callHangupColor = callHangup;
+  static const Color callAcceptColor = callAccept;
 }

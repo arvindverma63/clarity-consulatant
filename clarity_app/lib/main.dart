@@ -24,13 +24,14 @@ class ClarityApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
-          seedColor: AppConstants.primaryColor,
-          primary: AppConstants.primaryColor,
-          secondary: AppConstants.secondaryColor,
-          surface: AppConstants.surfaceColor,
+          seedColor: AppConstants.primary,
+          primary: AppConstants.primary,
+          secondary: AppConstants.secondary,
+          surface: AppConstants.surface,
         ),
-        scaffoldBackgroundColor: AppConstants.backgroundColor,
+        scaffoldBackgroundColor: AppConstants.background,
         appBarTheme: const AppBarTheme(
           centerTitle: false,
           elevation: 0,
@@ -40,9 +41,9 @@ class ClarityApp extends StatelessWidget {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            elevation: 0,
+            elevation: 1,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
         ),

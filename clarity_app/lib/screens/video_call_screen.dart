@@ -34,7 +34,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
   int _secondsElapsed = 0;
   bool _isConnected = false;
-  String _callStatusText = 'Connecting...';
+  String _callStatusText = 'Establishing connection...';
   bool _isAudioMuted = false;
   bool _isVideoDisabled = false;
 
@@ -52,7 +52,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     await _webrtcService.openUserMedia(isVideo: true);
     await _webrtcService.createPeerConnectionInstance();
 
-    // Hook up ICE candidates dispatch
+    // Hook up ICE candidate dispatching
     _webrtcService.onIceCandidate = (candidate) {
       ApiService().sendSignal(
         roomId: widget.roomId,
@@ -77,8 +77,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     };
 
     if (widget.isCaller) {
-      setState(() => _callStatusText = 'Calling ${widget.peerName}...');
-      // Caller creates offer
+      setState(() => _callStatusText = 'Connecting with ${widget.peerName}...');
       final offer = await _webrtcService.createOffer();
       await ApiService().sendSignal(
         roomId: widget.roomId,
@@ -87,7 +86,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         payload: {'sdp': offer.sdp, 'type': offer.type},
       );
     } else {
-      setState(() => _callStatusText = 'Joining room...');
+      setState(() => _callStatusText = 'Joining consultation...');
     }
 
     _startSignalingLoop();
@@ -137,10 +136,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       final status = await ApiService().getCallStatus(widget.roomId);
       if (status != null && mounted) {
         if (status.status == 'rejected') {
-          _showCallToast('Call was declined');
+          _showToast('Consultation declined');
           _cleanupAndExit();
         } else if (status.status == 'ended') {
-          _showCallToast('Call ended');
+          _showToast('Consultation ended');
           _cleanupAndExit();
         }
       }
@@ -157,18 +156,22 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   void _handleRemoteHangup() {
-    _showCallToast('The other participant hung up.');
+    _showToast('The other participant ended the consultation.');
     _cleanupAndExit();
   }
 
-  void _showCallToast(String msg) {
+  void _showToast(String msg) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
   Future<void> _hangupCall() async {
-    // Notify peer
     await ApiService().sendSignal(
       roomId: widget.roomId,
       receiverId: widget.receiverId,
@@ -176,7 +179,6 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       payload: {'reason': 'user_ended'},
     );
 
-    // Call end endpoint
     await ApiService().endCall(widget.roomId);
     _cleanupAndExit();
   }
@@ -209,10 +211,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        _hangupCall();
-        return false;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _hangupCall();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -220,16 +222,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 1. Remote Video (Full Screen)
+              // 1. Remote Video Stream (Full Screen)
               if (_isConnected && _webrtcService.remoteRenderer.srcObject != null)
                 RTCVideoView(
                   _webrtcService.remoteRenderer,
                   objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
                 )
               else
-                // Waiting / Ringing Remote Placeholder
+                // Elegant Waiting / Ringing Aura
                 Container(
-                  color: const Color(0xFF1E293B),
+                  color: const Color(0xFF0F172A),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -243,7 +245,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                               ? const Icon(Icons.person, size: 54, color: Colors.white)
                               : null,
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 20),
                         Text(
                           widget.peerName,
                           style: const TextStyle(
@@ -263,7 +265,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                           height: 28,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+                            valueColor: AlwaysStoppedAnimation<Color>(AppConstants.primaryLight),
                           ),
                         ),
                       ],
@@ -271,7 +273,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                   ),
                 ),
 
-              // 2. Local Video PIP (Top-Right Floating Preview)
+              // 2. Local Video PIP (Top-Right Floating Stream)
               Positioned(
                 top: 20,
                 right: 20,
@@ -284,16 +286,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                     border: Border.all(color: Colors.white24, width: 2),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.4),
+                        color: Colors.black.withValues(alpha: 0.4),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
-                      )
+                      ),
                     ],
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _isVideoDisabled
                       ? const Center(
-                          child: Icon(Icons.videocam_off, color: Colors.white70, size: 30),
+                          child: Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 30),
                         )
                       : RTCVideoView(
                           _webrtcService.localRenderer,
@@ -303,15 +305,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                 ),
               ),
 
-              // 3. Header: Peer name and Call duration timer
+              // 3. Top Call Status & Elapsed Timer
               Positioned(
                 top: 20,
                 left: 20,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
+                    color: Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white12),
                   ),
                   child: Row(
                     children: [
@@ -319,7 +322,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: _isConnected ? Colors.greenAccent : Colors.amberAccent,
+                          color: _isConnected ? const Color(0xFF10B981) : Colors.amberAccent,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -338,7 +341,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                 ),
               ),
 
-              // 4. In-Call Control Bar (Bottom Floating Dock)
+              // 4. Floating Glassmorphic In-Call Dock (Bottom)
               Positioned(
                 bottom: 30,
                 left: 20,
@@ -346,16 +349,23 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withOpacity(0.85),
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(color: Colors.white12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 15,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       // Mute Audio
                       _buildControlButton(
-                        icon: _isAudioMuted ? Icons.mic_off : Icons.mic,
+                        icon: _isAudioMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
                         isActive: _isAudioMuted,
                         onTap: () {
                           _webrtcService.toggleAudio();
@@ -363,9 +373,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         },
                       ),
 
-                      // Toggle Video
+                      // Toggle Camera
                       _buildControlButton(
-                        icon: _isVideoDisabled ? Icons.videocam_off : Icons.videocam,
+                        icon: _isVideoDisabled ? Icons.videocam_off_rounded : Icons.videocam_rounded,
                         isActive: _isVideoDisabled,
                         onTap: () {
                           _webrtcService.toggleVideo();
@@ -373,9 +383,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         },
                       ),
 
-                      // Switch Camera
+                      // Flip Front/Rear Camera
                       _buildControlButton(
-                        icon: Icons.cameraswitch,
+                        icon: Icons.cameraswitch_rounded,
                         isActive: false,
                         onTap: () => _webrtcService.switchCamera(),
                       ),
@@ -383,12 +393,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                       // Hangup Call
                       Container(
                         decoration: const BoxDecoration(
-                          color: AppConstants.callHangupColor,
+                          color: AppConstants.callHangup,
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
                           iconSize: 28,
-                          icon: const Icon(Icons.call_end, color: Colors.white),
+                          icon: const Icon(Icons.call_end_rounded, color: Colors.white),
                           onPressed: _hangupCall,
                         ),
                       ),

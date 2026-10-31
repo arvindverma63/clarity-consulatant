@@ -44,26 +44,27 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppConstants.backgroundColor,
+      backgroundColor: AppConstants.background,
       appBar: AppBar(
-        title: const Text('Consultation Logs'),
+        title: const Text('Consultation Logs', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,
         elevation: 0.5,
       ),
       body: RefreshIndicator(
+        color: AppConstants.primary,
         onRefresh: _fetchHistory,
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: CircularProgressIndicator(color: AppConstants.primary))
             : _history.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.history_toggle_off, size: 64, color: Colors.grey.shade400),
+                        Icon(Icons.history_toggle_off_rounded, size: 64, color: Colors.grey.shade300),
                         const SizedBox(height: 12),
                         const Text(
-                          'No consultation calls recorded yet',
-                          style: TextStyle(fontSize: 16, color: AppConstants.textSecondary),
+                          'No consultation records found',
+                          style: TextStyle(fontSize: 16, color: AppConstants.textSecondary, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -83,10 +84,10 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
+                              color: Colors.black.withValues(alpha: 0.03),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
-                            )
+                            ),
                           ],
                         ),
                         child: Row(
@@ -124,7 +125,7 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
                                       Icon(
                                         isVideo ? Icons.videocam_outlined : Icons.call_outlined,
                                         size: 14,
-                                        color: AppConstants.primaryColor,
+                                        color: AppConstants.primary,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -132,7 +133,7 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: AppConstants.primaryColor,
+                                          color: AppConstants.primary,
                                         ),
                                       ),
                                       const SizedBox(width: 10),
