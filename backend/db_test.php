@@ -1,6 +1,8 @@
 <?php
 header('Content-Type: text/plain');
 
+echo "Available PDO Drivers: " . implode(', ', PDO::getAvailableDrivers()) . "\n\n";
+
 $dbname = 'u527601478_clarity';
 $user = 'u527601478_clarity';
 $pass = 'Test@102030';
@@ -24,3 +26,4 @@ foreach ($hosts as $h) {
         echo " -> FAILED: " . $e->getMessage() . "\n\n";
     }
 }
+
