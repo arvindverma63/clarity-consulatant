@@ -9,6 +9,7 @@ import 'call_history_screen.dart';
 import 'incoming_call_screen.dart';
 import 'video_call_screen.dart';
 import 'login_screen.dart';
+import 'api_docs_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -141,6 +142,15 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.menu_book_rounded, color: AppConstants.textPrimary),
+            tooltip: 'API Documentation & Swagger',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ApiDocsScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.history_rounded, color: AppConstants.textPrimary),
             tooltip: 'Call History',

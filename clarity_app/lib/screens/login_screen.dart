@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'home_screen.dart';
 import 'consultant_dashboard_screen.dart';
 import 'register_screen.dart';
+import 'api_docs_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -132,6 +133,15 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.menu_book_rounded, color: AppConstants.textSecondary),
+            tooltip: 'API Documentation & Swagger',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ApiDocsScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: AppConstants.textSecondary),
             tooltip: 'Configure API URL',
