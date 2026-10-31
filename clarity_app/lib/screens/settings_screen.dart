@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import '../constants.dart';
+import '../services/api_service.dart';
+import 'login_screen.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _hdVideo = true;
+  bool _noiseSuppression = true;
+  bool _echoCancellation = true;
+  bool _callVibration = true;
+  bool _autoSpeaker = true;
+  String _apiStatus = 'Checking...';
+
+  @override
+  void initState() {
+    super.initState();
+    _checkServerStatus();
+  }
+
+  Future<void> _checkServerStatus() async {
+    setState(() => _apiStatus = 'Pinging Hostinger server...');
+    try {
+      final list = await ApiService().getConsultants();
+      if (mounted) {
+        setState(() => _apiStatus = 'Online • Connected (${list.length} consultants available)');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _apiStatus = 'Offline • Error reaching server');
+      }
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Log Out'),
+        content: const Text('Are you sure you want to log out of your session?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Log Out', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await ApiService().logout();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) => const LoginScreen(),
+          transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+          transitionDuration: const Duration(milliseconds: 400),
+        ),
+        (route) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Settings & Preferences',
+          style: TextStyle(
+            color: Color(0xFF0F172A),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      body: ListView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        children: [
+          // Section: Media & Video Quality
+          _buildSectionHeader('VIDEO & AUDIO ENGINE'),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                SwitchListTile.adaptive(
+                  value: _hdVideo,
+                  activeColor: const Color(0xFF0F766E),
+                  title: const Text('Ultra HD Video (720p/1080p)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Adaptive bitrate WebRTC streaming', style: TextStyle(fontSize: 12)),
+                  onChanged: (v) => setState(() => _hdVideo = v),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                SwitchListTile.adaptive(
+                  value: _noiseSuppression,
+                  activeColor: const Color(0xFF0F766E),
+                  title: const Text('AI Noise Suppression', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Filter background chatter and fan noise', style: TextStyle(fontSize: 12)),
+                  onChanged: (v) => setState(() => _noiseSuppression = v),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                SwitchListTile.adaptive(
+                  value: _echoCancellation,
+                  activeColor: const Color(0xFF0F766E),
+                  title: const Text('Acoustic Echo Cancellation', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Prevents speaker audio echoing into mic', style: TextStyle(fontSize: 12)),
+                  onChanged: (v) => setState(() => _echoCancellation = v),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                SwitchListTile.adaptive(
+                  value: _autoSpeaker,
+                  activeColor: const Color(0xFF0F766E),
+                  title: const Text('Auto Speakerphone on Video', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Automatically routes audio to loudspeaker', style: TextStyle(fontSize: 12)),
+                  onChanged: (v) => setState(() => _autoSpeaker = v),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Section: Notifications & Alerts
+          _buildSectionHeader('CALL NOTIFICATIONS'),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                SwitchListTile.adaptive(
+                  value: _callVibration,
+                  activeColor: const Color(0xFF0F766E),
+                  title: const Text('Vibration on Incoming Call', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Haptic feedback when a consultant calls', style: TextStyle(fontSize: 12)),
+                  onChanged: (v) => setState(() => _callVibration = v),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Section: Server & Diagnostics
+          _buildSectionHeader('API & SERVER CONNECTION'),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Hostinger Cloud API', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    IconButton(
+                      icon: const Icon(Icons.refresh_rounded, size: 20, color: Color(0xFF0F766E)),
+                      onPressed: _checkServerStatus,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _apiStatus.contains('Online')
+                        ? const Color(0xFF10B981).withValues(alpha: 0.1)
+                        : const Color(0xFFF59E0B).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    _apiStatus,
+                    style: TextStyle(
+                      color: _apiStatus.contains('Online') ? const Color(0xFF047857) : const Color(0xFFB45309),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Base URL: ${AppConstants.apiBaseUrl}',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Section: About & Sign Out
+          _buildSectionHeader('APP INFO & LOGOUT'),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                const ListTile(
+                  leading: Icon(Icons.info_outline_rounded, color: Color(0xFF0F766E)),
+                  title: Text('Clarity Consultant Platform', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  subtitle: Text('Version 1.0.0 (Build 2026.10)', style: TextStyle(fontSize: 12)),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                ListTile(
+                  leading: const Icon(Icons.power_settings_new_rounded, color: Colors.redAccent),
+                  title: const Text('Log Out', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.redAccent)),
+                  subtitle: const Text('Disconnect session on this phone', style: TextStyle(fontSize: 12)),
+                  onTap: _handleLogout,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: Colors.grey.shade600,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+}

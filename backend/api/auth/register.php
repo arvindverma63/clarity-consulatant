@@ -22,10 +22,15 @@ $password = trim($input['password'] ?? '');
 $role     = trim($input['role'] ?? 'client');
 $title    = trim($input['title'] ?? '');
 $category = trim($input['category'] ?? '');
+$avatar   = trim($input['avatar'] ?? '');
 $hourlyRate = floatval($input['hourly_rate'] ?? 50.00);
 
 if (empty($name) || empty($email) || empty($password)) {
     ResponseHelper::error("Name, email, and password are required.", 422);
+}
+
+if (empty($avatar)) {
+    ResponseHelper::error("Profile photo is compulsory. Please upload or choose a profile photo.", 422);
 }
 
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -56,7 +61,6 @@ try {
     }
 
     $passwordHash = password_hash($password, PASSWORD_BCRYPT);
-    $avatar = "https://ui-avatars.com/api/?name=" . urlencode($name) . "&background=0D8ABC&color=fff";
 
     $stmt = $conn->prepare("
         INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online)

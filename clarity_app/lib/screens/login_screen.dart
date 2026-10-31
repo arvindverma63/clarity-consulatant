@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../widgets/clarity_logo.dart';
-import 'home_screen.dart';
-import 'consultant_dashboard_screen.dart';
+import 'main_shell_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -83,14 +82,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     setState(() => _isLoading = false);
 
     if (result['success'] == true) {
-      final user = ApiService().currentUser!;
-      final destination = user.isConsultant
-          ? const ConsultantDashboardScreen()
-          : const HomeScreen();
-
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => destination,
+          pageBuilder: (_, __, ___) => const MainShellScreen(),
           transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
           transitionDuration: const Duration(milliseconds: 500),
         ),

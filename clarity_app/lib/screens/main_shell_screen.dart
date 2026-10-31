@@ -1,0 +1,155 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'home_screen.dart';
+import 'users_screen.dart';
+import 'call_history_screen.dart';
+import 'profile_screen.dart';
+import 'settings_screen.dart';
+import 'incoming_call_screen.dart';
+import '../services/api_service.dart';
+
+class MainShellScreen extends StatefulWidget {
+  final int initialIndex;
+  const MainShellScreen({super.key, this.initialIndex = 0});
+
+  @override
+  State<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends State<MainShellScreen> {
+  late int _currentIndex;
+  Timer? _incomingCallTimer;
+  bool _isCheckingCall = false;
+
+  final List<Widget> _screens = const [
+    HomeScreen(),
+    UsersScreen(),
+    CallHistoryScreen(),
+    ProfileScreen(),
+    SettingsScreen(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _startIncomingCallListener();
+  }
+
+  void _startIncomingCallListener() {
+    // Poll for incoming calls every 3 seconds globally across the app
+    _incomingCallTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+      if (_isCheckingCall || !mounted) return;
+      _isCheckingCall = true;
+
+      try {
+        final incoming = await ApiService().checkIncomingCall();
+        if (incoming != null && mounted) {
+          _incomingCallTimer?.cancel();
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => IncomingCallScreen(callSession: incoming),
+            ),
+          );
+          if (mounted) _startIncomingCallListener();
+        }
+      } catch (_) {
+      } finally {
+        _isCheckingCall = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _incomingCallTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 20,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(0, Icons.explore_rounded, Icons.explore_outlined, 'Explore'),
+                _buildNavItem(1, Icons.people_alt_rounded, Icons.people_alt_outlined, 'Network'),
+                _buildNavItem(2, Icons.phone_in_talk_rounded, Icons.phone_in_talk_outlined, 'Calls'),
+                _buildNavItem(3, Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
+                _buildNavItem(4, Icons.settings_rounded, Icons.settings_outlined, 'Settings'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(int index, IconData activeIcon, IconData inactiveIcon, String label) {
+    final isSelected = _currentIndex == index;
+
+    return GestureDetector(
+      onTap: () {
+        if (_currentIndex != index) {
+          setState(() => _currentIndex = index);
+        }
+      },
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 14 : 10,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF0F766E).withValues(alpha: 0.12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? activeIcon : inactiveIcon,
+              size: 22,
+              color: isSelected ? const Color(0xFF0F766E) : const Color(0xFF94A3B8),
+            ),
+            if (isSelected) ...[
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF0F766E),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

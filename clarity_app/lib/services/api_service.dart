@@ -86,6 +86,7 @@ class ApiService {
     required String name,
     required String email,
     required String password,
+    required String avatar,
     String role = 'client',
     String? title,
     String? category,
@@ -100,6 +101,7 @@ class ApiService {
           'name': name,
           'email': email,
           'password': password,
+          'avatar': avatar,
           'role': role,
           'title': title,
           'category': category,
@@ -120,6 +122,93 @@ class ApiService {
       } else {
         return {'success': false, 'message': data['message'] ?? 'Registration failed'};
       }
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  Future<String?> uploadAvatarBase64(String base64Data) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/upload/avatar.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(),
+        body: jsonEncode({'image_base64': base64Data}),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return data['data']['url'];
+      }
+    } catch (e) {
+      debugPrint('Error uploading avatar: $e');
+    }
+    return null;
+  }
+
+  Future<List<UserModel>> getUsers({String? role, String? search}) async {
+    final queryParams = <String, String>{};
+    if (role != null && role.isNotEmpty && role != 'all') {
+      queryParams['role'] = role;
+    }
+    if (search != null && search.isNotEmpty) {
+      queryParams['search'] = search;
+    }
+
+    final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/users/index.php')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    try {
+      final response = await http.get(uri, headers: _headers());
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['users'] != null) {
+          final list = (data['data']['users'] as List)
+              .map((item) => UserModel.fromJson(item))
+              .toList();
+          return list;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting users: $e');
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    String? name,
+    String? title,
+    String? category,
+    String? bio,
+    String? avatar,
+    double? hourlyRate,
+    int? isOnline,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/users/profile.php');
+    try {
+      final body = <String, dynamic>{};
+      if (name != null) body['name'] = name;
+      if (title != null) body['title'] = title;
+      if (category != null) body['category'] = category;
+      if (bio != null) body['bio'] = bio;
+      if (avatar != null) body['avatar'] = avatar;
+      if (hourlyRate != null) body['hourly_rate'] = hourlyRate;
+      if (isOnline != null) body['is_online'] = isOnline;
+
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode(body),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        _currentUser = UserModel.fromJson(data['data']['user']);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+        return {'success': true, 'user': _currentUser};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Update failed'};
     } catch (e) {
       return {'success': false, 'message': 'Network error: $e'};
     }
