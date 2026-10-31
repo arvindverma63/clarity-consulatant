@@ -2,6 +2,19 @@
 
 A RESTful API built with PHP and PDO MySQL for the Clarity Video Calling & Consultant Consultation platform.
 
+## 📖 Interactive Swagger Documentation
+
+Interactive Swagger UI documentation is available directly in the backend:
+* **Swagger UI URL:** `http://your-server/backend/swagger/index.php`
+* **OpenAPI 3.0 Spec:** `http://your-server/backend/swagger/openapi.json`
+
+Features:
+* Complete interactive endpoint testing ("Try it out" button).
+* Built-in JWT Bearer Token authorization (`Authorize` button).
+* Full schema models, parameter documentation, and response status codes.
+
+---
+
 ## Database Credentials & Configuration
 
 Configured in `config/database.php`:
@@ -33,18 +46,22 @@ You can initialize the database tables and seed consultants in two ways:
 - **Client (password: `password123`):**
   - `client@clarity.com`
 
-## API Endpoints
+## API Endpoints Summary
 
-### 1. Authentication
+### 1. Interactive Documentation
+- `GET /swagger/index.php` - Interactive Swagger UI console
+- `GET /swagger/openapi.json` - OpenAPI 3.0 specification
+
+### 2. Authentication
 - `POST /api/auth/register.php` - Register user or consultant (`name`, `email`, `password`, `role`, `title`, `hourly_rate`)
 - `POST /api/auth/login.php` - Login with `email` and `password`
 - `GET /api/auth/me.php` - Get authenticated profile (Requires Bearer token)
 
-### 2. Consultants
+### 3. Consultants
 - `GET /api/consultants/index.php` - Filter by `category`, `search`, and `is_online`
 - `GET /api/consultants/detail.php?id={id}` - Consultant profile with reviews and ratings
 
-### 3. Video Calling & WebRTC Signaling
+### 4. Video Calling & WebRTC Signaling
 - `POST /api/calls/initiate.php` - Start a call session (`receiver_id`, `call_type`)
 - `POST /api/calls/respond.php` - Accept/Reject call (`room_id`, `action`: `accept` | `reject`)
 - `GET /api/calls/status.php` - Check call status (`room_id`) or check incoming calls (`check_incoming=1`)

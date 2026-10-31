@@ -13,6 +13,15 @@ A complete, full-stack on-demand video consultation platform featuring a high-pe
 - **Consultant Studio Dashboard**: Consultants can toggle online/offline availability, monitor incoming calls in real-time, track total earnings, and inspect session metrics.
 - **Automated Billing & Logs**: Precise consultation duration tracking and automatic per-hour session cost calculation.
 - **RESTful PHP Backend**: Clean architecture with JWT-based authentication, PDO MySQL database layer, WebRTC signaling endpoints, and CORS middleware.
+- **Interactive Swagger Documentation**: Built-in Swagger UI with live "Try it out" API testing and Bearer Token authentication.
+
+---
+
+## 📖 Interactive Swagger API Documentation
+
+The backend includes a fully-featured Swagger UI console for inspecting and testing every endpoint:
+* **Swagger UI:** `http://your-server/backend/swagger/index.php`
+* **OpenAPI 3.0 Spec:** `http://your-server/backend/swagger/openapi.json`
 
 ---
 
@@ -54,9 +63,12 @@ clarity/
 │   ├── helpers/
 │   │   ├── auth_helper.php        # JWT token generation and validation
 │   │   └── response.php           # Standard JSON response & CORS helper
+│   ├── swagger/                   # Interactive Swagger & OpenAPI
+│   │   ├── index.php              # Swagger UI web console
+│   │   └── openapi.json           # Complete OpenAPI 3.0 specification
 │   ├── schema.sql                 # Complete SQL schema & seed records
 │   ├── setup_db.php               # One-click database migration script
-│   ├── index.php                  # API documentation & health status
+│   ├── index.php                  # API overview & health status
 │   └── README.md
 │
 ├── clarity_app/                   # Flutter Video Calling Application
@@ -77,19 +89,17 @@ clarity/
 
 ## 🚀 Getting Started
 
-### 1. Running the PHP Backend
+### 1. Running the PHP Backend & Swagger
 Place the `backend/` folder on your PHP 8+ web server (e.g., Hostinger, Apache, Nginx, or XAMPP):
 ```bash
 cd backend
 php -S 0.0.0.0:8000
 ```
-Then run the migration script:
-```bash
-php setup_db.php
-```
+- Open Swagger: `http://localhost:8000/swagger/index.php`
+- Run DB Migration: `http://localhost:8000/setup_db.php`
 
 ### 2. Running the Flutter App
-Ensure Flutter 3.10+ is installed:
+Ensure Flutter is installed:
 ```bash
 cd clarity_app
 flutter pub get

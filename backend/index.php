@@ -8,15 +8,27 @@ require_once __DIR__ . '/config/database.php';
 
 ResponseHelper::initCors();
 
+// If requested via browser with ?docs or ?html, redirect directly to Swagger UI
+if (isset($_GET['docs']) || isset($_GET['swagger'])) {
+    header("Location: swagger/index.php");
+    exit();
+}
+
 $db = new Database();
 $conn = $db->getConnection();
 $dbStatus = ($conn !== null) ? "Connected" : "Disconnected (Check credentials / Remote MySQL access)";
 
 ResponseHelper::json([
-    "platform"    => "Clarity Consultant Video Calling API",
-    "version"     => "1.0.0",
-    "db_status"   => $dbStatus,
-    "endpoints"   => [
+    "platform"      => "Clarity Consultant Video Calling API",
+    "version"       => "1.0.0",
+    "db_status"     => $dbStatus,
+    "swagger_ui"    => "/swagger/index.php",
+    "openapi_spec"  => "/swagger/openapi.json",
+    "endpoints"     => [
+        "docs" => [
+            "GET  /swagger/index.php"     => "Interactive Swagger UI (Try out endpoints in browser)",
+            "GET  /swagger/openapi.json"  => "OpenAPI 3.0 Specification JSON"
+        ],
         "auth" => [
             "POST /api/auth/register.php" => "Register new user or consultant",
             "POST /api/auth/login.php"    => "Login with email & password",

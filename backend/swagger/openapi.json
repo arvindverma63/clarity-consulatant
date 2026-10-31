@@ -1,0 +1,384 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Clarity Video Consultation API",
+    "description": "Comprehensive REST API for Clarity - On-demand video consultation and consultant booking platform with WebRTC signaling.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Arvind Verma",
+      "url": "https://github.com/arvindverma63/clarity-consulatant"
+    }
+  },
+  "servers": [
+    {
+      "url": "../",
+      "description": "Relative Server Root"
+    },
+    {
+      "url": "https://srv2109.hstgr.io/api",
+      "description": "Hostinger Production API"
+    },
+    {
+      "url": "http://localhost/clarity/backend",
+      "description": "Local Apache / XAMPP Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Enter your Bearer token obtained from /api/auth/login.php or /api/auth/register.php"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "success" },
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "Operation completed successfully" },
+          "data": { "type": "object" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "Dr. Sarah Jenkins" },
+          "email": { "type": "string", "example": "sarah.jenkins@clarity.com" },
+          "role": { "type": "string", "enum": ["client", "consultant", "admin"], "example": "consultant" },
+          "avatar": { "type": "string", "example": "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=400&q=80" },
+          "title": { "type": "string", "example": "Senior Healthcare & Wellness Advisor" },
+          "category": { "type": "string", "example": "Healthcare" },
+          "bio": { "type": "string", "example": "Over 14 years of clinical experience specializing in telemedicine." },
+          "hourly_rate": { "type": "number", "format": "float", "example": 95.0 },
+          "rating": { "type": "number", "format": "float", "example": 4.95 },
+          "reviews_count": { "type": "integer", "example": 128 },
+          "is_online": { "type": "integer", "example": 1 }
+        }
+      },
+      "CallSession": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 10 },
+          "room_id": { "type": "string", "example": "room_1730400000_a1b2c3d4" },
+          "caller_id": { "type": "integer", "example": 6 },
+          "receiver_id": { "type": "integer", "example": 2 },
+          "call_type": { "type": "string", "enum": ["video", "audio"], "example": "video" },
+          "status": { "type": "string", "enum": ["pending", "ringing", "accepted", "rejected", "ended", "missed"], "example": "ringing" },
+          "start_time": { "type": "string", "format": "date-time" },
+          "end_time": { "type": "string", "format": "date-time" },
+          "duration_seconds": { "type": "integer", "example": 320 },
+          "total_cost": { "type": "number", "format": "float", "example": 10.67 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/register.php": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new client or consultant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password"],
+                "properties": {
+                  "name": { "type": "string", "example": "John Doe" },
+                  "email": { "type": "string", "format": "email", "example": "john@example.com" },
+                  "password": { "type": "string", "format": "password", "example": "secret123" },
+                  "role": { "type": "string", "enum": ["client", "consultant"], "example": "client" },
+                  "title": { "type": "string", "example": "Senior DevOps Engineer" },
+                  "category": { "type": "string", "example": "Technology" },
+                  "hourly_rate": { "type": "number", "example": 75.0 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          },
+          "422": { "description": "Validation failed" },
+          "409": { "description": "Email already exists" }
+        }
+      }
+    },
+    "/api/auth/login.php": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Authenticate user and generate Bearer JWT token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "client@clarity.com" },
+                  "password": { "type": "string", "format": "password", "example": "password123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful with token & user data",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          },
+          "401": { "description": "Invalid email or password" }
+        }
+      }
+    },
+    "/api/auth/me.php": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get authenticated user profile",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Profile retrieved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          },
+          "401": { "description": "Missing or invalid Bearer token" }
+        }
+      }
+    },
+    "/api/consultants/index.php": {
+      "get": {
+        "tags": ["Consultants"],
+        "summary": "List available consultants with search & filters",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Filter by category (e.g. Technology, Healthcare, Legal, Finance, Career, Business)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Search keyword by name, title, or bio",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "is_online",
+            "in": "query",
+            "required": false,
+            "description": "1 for online only, 0 for offline",
+            "schema": { "type": "integer", "enum": [0, 1] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultants list retrieved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/consultants/detail.php": {
+      "get": {
+        "tags": ["Consultants"],
+        "summary": "Get detailed consultant profile with reviews and ratings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Consultant user ID",
+            "schema": { "type": "integer", "example": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consultant detail retrieved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          },
+          "404": { "description": "Consultant not found" }
+        }
+      }
+    },
+    "/api/calls/initiate.php": {
+      "post": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Initiate a video or audio call session with a consultant",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["receiver_id"],
+                "properties": {
+                  "receiver_id": { "type": "integer", "example": 2 },
+                  "call_type": { "type": "string", "enum": ["video", "audio"], "example": "video" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Call initiated, room_id generated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          },
+          "404": { "description": "Receiver not found" }
+        }
+      }
+    },
+    "/api/calls/respond.php": {
+      "post": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Accept or decline an incoming call",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["room_id", "action"],
+                "properties": {
+                  "room_id": { "type": "string", "example": "room_1730400000_a1b2c3d4" },
+                  "action": { "type": "string", "enum": ["accept", "reject"], "example": "accept" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Call status updated" }
+        }
+      }
+    },
+    "/api/calls/status.php": {
+      "get": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Check call status or poll for incoming ringing calls",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "query",
+            "required": false,
+            "description": "Room ID of specific session to check",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "check_incoming",
+            "in": "query",
+            "required": false,
+            "description": "Set to 1 to check if current user has an incoming call ringing",
+            "schema": { "type": "integer", "enum": [0, 1] }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Call status or incoming call information" }
+        }
+      }
+    },
+    "/api/calls/signal.php": {
+      "post": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Send WebRTC SDP offer/answer or ICE candidate",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["room_id", "receiver_id", "type", "payload"],
+                "properties": {
+                  "room_id": { "type": "string", "example": "room_1730400000_a1b2c3d4" },
+                  "receiver_id": { "type": "integer", "example": 2 },
+                  "type": { "type": "string", "enum": ["offer", "answer", "candidate", "hangup"], "example": "offer" },
+                  "payload": {
+                    "type": "object",
+                    "description": "SDP payload or ICE candidate object",
+                    "example": { "sdp": "v=0...", "type": "offer" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Signal dispatched" }
+        }
+      },
+      "get": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Poll unconsumed WebRTC signals for current user in room",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Signals list" }
+        }
+      }
+    },
+    "/api/calls/end.php": {
+      "post": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Hang up consultation call and calculate billing duration & fee",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["room_id"],
+                "properties": {
+                  "room_id": { "type": "string", "example": "room_1730400000_a1b2c3d4" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Call ended, duration & total cost returned" }
+        }
+      }
+    },
+    "/api/calls/history.php": {
+      "get": {
+        "tags": ["Video Calling & Signaling"],
+        "summary": "Fetch call history log for authenticated user",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Past calls list" }
+        }
+      }
+    },
+    "/setup_db.php": {
+      "get": {
+        "tags": ["Database Setup"],
+        "summary": "Run database migrations and seed sample consultants & client",
+        "responses": {
+          "200": { "description": "Migration output report" }
+        }
+      }
+    }
+  }
+}
