@@ -142,8 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
                   PageRouteBuilder(
-                    pageBuilder: (_, __, ___) => const LoginScreen(),
-                    transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+                    pageBuilder: (context, _, __) => const LoginScreen(),
+                    transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
                   ),
                   (route) => false,
                 );
@@ -341,14 +341,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
                         )
-                      : ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          itemCount: _consultants.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            final c = _consultants[index];
-                            return _buildConsultantCard(c);
-                          },
+                      : RefreshIndicator(
+                          onRefresh: _loadConsultants,
+                          color: AppConstants.primary,
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            itemCount: _consultants.length,
+                            separatorBuilder: (context, _) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final c = _consultants[index];
+                              return _buildConsultantCard(c);
+                            },
+                          ),
                         ),
             ),
           ],
@@ -399,7 +404,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   width: 68,
                                   height: 68,
                                   fit: BoxFit.cover,
-                                  errorWidget: (_, __, ___) => Container(
+                                  errorWidget: (context, _, __) => Container(
                                     width: 68,
                                     height: 68,
                                     color: AppConstants.primary.withValues(alpha: 0.1),

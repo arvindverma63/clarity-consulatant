@@ -175,6 +175,27 @@ class ApiService {
     return [];
   }
 
+  Future<Map<String, dynamic>?> getProfileWithStats() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/users/profile.php');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          if (data['data']['user'] != null) {
+            _currentUser = UserModel.fromJson(data['data']['user']);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+          }
+          return data['data'];
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting profile: $e');
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> updateProfile({
     String? name,
     String? title,

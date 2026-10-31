@@ -72,7 +72,7 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _history.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (context, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final call = _history[index];
                       final isVideo = call.callType == 'video';

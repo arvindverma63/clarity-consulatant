@@ -396,8 +396,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           onTap: () {
                             Navigator.of(context).push(
                               PageRouteBuilder(
-                                pageBuilder: (_, __, ___) => const RegisterScreen(),
-                                transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+                                pageBuilder: (context, _, __) => const RegisterScreen(),
+                                transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
                               ),
                             );
                           },

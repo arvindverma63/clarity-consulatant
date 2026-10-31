@@ -294,8 +294,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (result['success'] == true) {
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const MainShellScreen(),
-          transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+          pageBuilder: (context, _, __) => const MainShellScreen(),
+          transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
           transitionDuration: const Duration(milliseconds: 500),
         ),
         (route) => false,

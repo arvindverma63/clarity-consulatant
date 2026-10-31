@@ -67,8 +67,8 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const LoginScreen(),
-          transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+          pageBuilder: (context, _, __) => const LoginScreen(),
+          transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
         ),
         (route) => false,
       );

@@ -67,8 +67,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const LoginScreen(),
-          transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+          pageBuilder: (context, _, __) => const LoginScreen(),
+          transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
           transitionDuration: const Duration(milliseconds: 400),
         ),
         (route) => false,
@@ -108,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 SwitchListTile.adaptive(
                   value: _hdVideo,
-                  activeColor: const Color(0xFF0F766E),
+                  activeTrackColor: const Color(0xFF0F766E),
                   title: const Text('Ultra HD Video (720p/1080p)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   subtitle: const Text('Adaptive bitrate WebRTC streaming', style: TextStyle(fontSize: 12)),
                   onChanged: (v) => setState(() => _hdVideo = v),
@@ -116,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 SwitchListTile.adaptive(
                   value: _noiseSuppression,
-                  activeColor: const Color(0xFF0F766E),
+                  activeTrackColor: const Color(0xFF0F766E),
                   title: const Text('AI Noise Suppression', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   subtitle: const Text('Filter background chatter and fan noise', style: TextStyle(fontSize: 12)),
                   onChanged: (v) => setState(() => _noiseSuppression = v),
@@ -124,7 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 SwitchListTile.adaptive(
                   value: _echoCancellation,
-                  activeColor: const Color(0xFF0F766E),
+                  activeTrackColor: const Color(0xFF0F766E),
                   title: const Text('Acoustic Echo Cancellation', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   subtitle: const Text('Prevents speaker audio echoing into mic', style: TextStyle(fontSize: 12)),
                   onChanged: (v) => setState(() => _echoCancellation = v),
@@ -132,7 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 SwitchListTile.adaptive(
                   value: _autoSpeaker,
-                  activeColor: const Color(0xFF0F766E),
+                  activeTrackColor: const Color(0xFF0F766E),
                   title: const Text('Auto Speakerphone on Video', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   subtitle: const Text('Automatically routes audio to loudspeaker', style: TextStyle(fontSize: 12)),
                   onChanged: (v) => setState(() => _autoSpeaker = v),
@@ -154,7 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 SwitchListTile.adaptive(
                   value: _callVibration,
-                  activeColor: const Color(0xFF0F766E),
+                  activeTrackColor: const Color(0xFF0F766E),
                   title: const Text('Vibration on Incoming Call', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   subtitle: const Text('Haptic feedback when a consultant calls', style: TextStyle(fontSize: 12)),
                   onChanged: (v) => setState(() => _callVibration = v),

@@ -196,7 +196,7 @@ class _UsersScreenState extends State<UsersScreen> {
                           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                           itemCount: _users.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 12),
+                          separatorBuilder: (context, _) => const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final user = _users[index];
                             return _buildUserCard(user);
