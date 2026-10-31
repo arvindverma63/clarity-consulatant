@@ -13,12 +13,9 @@ class Database {
     private $conn = null;
 
     public function __construct() {
-        // When deployed on Hostinger server, MySQL is local ('localhost').
-        // When connecting remotely from outside Hostinger, 'srv2109.hstgr.io' is used.
-        $isWebServer = isset($_SERVER['HTTP_HOST']) || isset($_SERVER['SERVER_NAME']);
-        $defaultHost = $isWebServer ? 'localhost' : 'srv2109.hstgr.io';
-
-        $this->host = getenv('DB_HOST') ?: $defaultHost;
+        // On Hostinger web hosting, MySQL is ALWAYS 'localhost' when executed on the server.
+        // We set 'localhost' as default so it connects immediately without timeouts.
+        $this->host = getenv('DB_HOST') ?: 'localhost';
         $this->db_name = getenv('DB_NAME') ?: 'u527601478_clarity';
         $this->username = getenv('DB_USER') ?: 'u527601478_clarity';
         $this->password = getenv('DB_PASS') ?: 'Test@102030';
@@ -30,27 +27,28 @@ class Database {
             return $this->conn;
         }
 
+        // Always prioritize localhost on Hostinger shared hosting
         $hostsToTry = array_unique([$this->host, 'localhost', '127.0.0.1', 'srv2109.hstgr.io']);
         $options = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
-            PDO::ATTR_TIMEOUT            => 3,
+            PDO::ATTR_TIMEOUT            => 2,
         ];
 
-        foreach ($hostsToTry as $hostCandidate) {
+        foreach ($hostsToTry as $candidate) {
             try {
-                $dsn = "mysql:host={$hostCandidate};dbname={$this->db_name};charset={$this->charset}";
+                $dsn = "mysql:host={$candidate};dbname={$this->db_name};charset={$this->charset}";
                 $this->conn = new PDO($dsn, $this->username, $this->password, $options);
-                $this->host = $hostCandidate;
+                $this->host = $candidate;
                 return $this->conn;
             } catch (PDOException $e) {
-                // Try next candidate
+                // Try next host candidate
                 continue;
             }
         }
 
-        error_log("Database Connection Error: All host candidates failed.");
+        error_log("Database Connection Error: Could not connect to any host candidates.");
         return null;
     }
 }
