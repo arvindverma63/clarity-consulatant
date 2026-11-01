@@ -371,6 +371,116 @@
         }
       }
     },
+    "/api/calls/send_message.php": {
+      "post": {
+        "tags": ["In-Call Security Messages & Transcripts"],
+        "summary": "Archive in-call text, chat message, or consultation note for security audit",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["room_id", "message"],
+                "properties": {
+                  "room_id": { "type": "string", "example": "room_1730400000_a1b2c3d4" },
+                  "call_type": { "type": "string", "enum": ["audio", "video"], "example": "audio" },
+                  "message": { "type": "string", "example": "Follow up consultation note or client question" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Message saved for security audit" },
+          "422": { "description": "room_id and message are required" }
+        }
+      }
+    },
+    "/api/calls/messages.php": {
+      "get": {
+        "tags": ["In-Call Security Messages & Transcripts"],
+        "summary": "Retrieve all messages and full transcript for a specific consultation room",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "room_1730400000_a1b2c3d4"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Call messages and session metadata retrieved" }
+        }
+      }
+    },
+    "/admin/api.php": {
+      "get": {
+        "tags": ["Admin Console & Live Monitoring"],
+        "summary": "Retrieve real-time platform statistics, live active calls, and consultation transcripts",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["live_stats", "transcripts", "transcript_detail"] },
+            "example": "live_stats"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Filter transcripts by call type (audio or video)",
+            "schema": { "type": "string", "enum": ["audio", "video"] }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Search keyword for transcripts or users",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "room_id",
+            "in": "query",
+            "required": false,
+            "description": "Required when action=transcript_detail",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Dynamic JSON statistics or audit transcripts" },
+          "401": { "description": "Unauthorized admin session" }
+        }
+      },
+      "post": {
+        "tags": ["Admin Console & Live Monitoring"],
+        "summary": "Execute administrative actions (toggle online, emergency call termination, user deletion)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                  "action": { "type": "string", "enum": ["toggle_online", "terminate_call", "delete_user"] },
+                  "user_id": { "type": "integer" },
+                  "is_online": { "type": "integer", "enum": [0, 1] },
+                  "room_id": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Admin action executed" }
+        }
+      }
+    },
     "/setup_db.php": {
       "get": {
         "tags": ["Database Setup"],

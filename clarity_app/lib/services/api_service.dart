@@ -554,6 +554,7 @@ class ApiService {
   Future<bool> sendCallMessage({
     required String roomId,
     required String message,
+    String callType = 'audio',
   }) async {
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/send_message.php');
     try {
@@ -563,6 +564,7 @@ class ApiService {
         body: jsonEncode({
           'room_id': roomId,
           'message': message,
+          'call_type': callType,
         }),
       );
       final data = jsonDecode(response.body);

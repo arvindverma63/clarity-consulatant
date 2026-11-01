@@ -78,6 +78,7 @@ class WhatsAppCallNotificationOverlay {
             peerName: callSession.peerName ?? 'Consultant',
             peerAvatar: callSession.peerAvatar,
             isCaller: false,
+            callType: callSession.callType,
           ),
         ),
       );

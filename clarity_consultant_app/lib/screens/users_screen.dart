@@ -70,6 +70,7 @@ class _UsersScreenState extends State<UsersScreen> {
             isCaller: true,
             peerName: user.name,
             peerAvatar: user.avatar,
+            callType: 'video',
           ),
         ),
       );

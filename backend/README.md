@@ -61,11 +61,31 @@ You can initialize the database tables and seed consultants in two ways:
 - `GET /api/consultants/index.php` - Filter by `category`, `search`, and `is_online`
 - `GET /api/consultants/detail.php?id={id}` - Consultant profile with reviews and ratings
 
-### 4. Video Calling & WebRTC Signaling
-- `POST /api/calls/initiate.php` - Start a call session (`receiver_id`, `call_type`)
+### 4. Audio / Video Calling & WebRTC Signaling
+- `POST /api/calls/initiate.php` - Start a call session (`receiver_id`, `call_type`: `video` | `audio`)
 - `POST /api/calls/respond.php` - Accept/Reject call (`room_id`, `action`: `accept` | `reject`)
 - `GET /api/calls/status.php` - Check call status (`room_id`) or check incoming calls (`check_incoming=1`)
 - `POST /api/calls/signal.php` - Send SDP offer/answer or ICE candidate
 - `GET /api/calls/signal.php?room_id={room_id}` - Poll unconsumed signals for current user
 - `POST /api/calls/end.php` - Hang up call, records duration and calculates billing
 - `GET /api/calls/history.php` - Call history log
+
+### 5. In-Call Security Text & Audit Transcripts
+- `POST /api/calls/send_message.php` - Archive in-call text, message, or note during consultation (`room_id`, `message`, `call_type`: `audio` | `video`)
+- `GET /api/calls/messages.php?room_id={room_id}` - Fetch complete transcript history for any consultation session
+
+### 6. Executive Light Mode Admin Console & Operations Monitor
+- `GET /admin/login.php` - Administrator login portal (default: `admin@clarity.com` / `admin123`)
+- `GET /admin/index.php` - Responsive Light Mode Executive Dashboard with Sidebar:
+  - **Dashboard Overview:** KPI metrics (Total Clients, Active Advisors, Online, In-Flight Calls, Transcripts)
+  - **User Presence & Control:** Real-time online/offline presence toggling and account management
+  - **Live Active Calls Monitor:** Live consultation monitor with emergency termination
+  - **Security & Call Transcripts Archive:** Filterable audio/video consultation transcripts with audit inspection modal & print export
+  - **Call History Ledger:** Permanent consultation records and billing ledger in ₹
+  - **System Diagnostics:** Live Hostinger MariaDB, PHP, and WebRTC status
+- `GET /admin/api.php?action=live_stats` - Real-time JSON stats stream
+- `GET /admin/api.php?action=transcripts` - Filterable transcripts list (`type`: `audio` | `video`, `search`)
+- `GET /admin/api.php?action=transcript_detail&room_id={room_id}` - Full transcript inspection
+- `POST /admin/api.php?action=toggle_online` - Toggle user availability
+- `POST /admin/api.php?action=terminate_call` - Emergency end active consultation
+- `POST /admin/api.php?action=delete_user` - Remove user from platform

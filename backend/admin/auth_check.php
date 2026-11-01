@@ -18,12 +18,36 @@ function getAdminDb() {
     return $conn;
 }
 
-// Auto-provision admin user if missing
+// Auto-provision admin user and tables if missing
 function ensureAdminAccount() {
     $conn = getAdminDb();
     if (!$conn) return;
 
     try {
+        // 1. Ensure call_messages table exists
+        $conn->exec("
+            CREATE TABLE IF NOT EXISTS call_messages (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                room_id VARCHAR(100) NOT NULL,
+                sender_id INT NOT NULL,
+                sender_name VARCHAR(100) NULL,
+                sender_role ENUM('client', 'consultant', 'system') NOT NULL DEFAULT 'client',
+                call_type VARCHAR(20) NOT NULL DEFAULT 'audio',
+                message TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_msg_room (room_id),
+                INDEX idx_msg_sender (sender_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        ");
+
+        // Try adding call_type column if table already existed without it
+        try {
+            $conn->exec("ALTER TABLE call_messages ADD COLUMN call_type VARCHAR(20) NOT NULL DEFAULT 'audio'");
+        } catch (Exception $e) {
+            // Already exists, ignore
+        }
+
+        // 2. Ensure admin account
         $stmt = $conn->prepare("SELECT id, role, password_hash FROM users WHERE email = 'admin@clarity.com' LIMIT 1");
         $stmt->execute();
         $admin = $stmt->fetch();

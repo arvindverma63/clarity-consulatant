@@ -17,6 +17,8 @@ class VideoCallScreen extends StatefulWidget {
   final String? peerAvatar;
   final bool isCaller;
 
+  final String callType;
+
   const VideoCallScreen({
     super.key,
     required this.roomId,
@@ -24,6 +26,7 @@ class VideoCallScreen extends StatefulWidget {
     required this.peerName,
     this.peerAvatar,
     required this.isCaller,
+    this.callType = 'video',
   });
 
   @override
@@ -32,6 +35,8 @@ class VideoCallScreen extends StatefulWidget {
 
 class _VideoCallScreenState extends State<VideoCallScreen> {
   final WebRtcService _webrtcService = WebRtcService();
+  bool get isAudioCall => widget.callType == 'audio';
+  bool _isSpeakerOn = false;
   Timer? _signalingTimer;
   Timer? _callDurationTimer;
   Timer? _statusCheckTimer;
@@ -58,11 +63,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   Future<void> _initCall() async {
-    // Request permissions
-    await [Permission.camera, Permission.microphone].request();
+    // Request permissions based on call type
+    if (isAudioCall) {
+      await [Permission.microphone].request();
+      setState(() => _isVideoDisabled = true);
+    } else {
+      await [Permission.camera, Permission.microphone].request();
+    }
 
     await _webrtcService.initRenderers();
-    await _webrtcService.openUserMedia(isVideo: true);
+    await _webrtcService.openUserMedia(isVideo: !isAudioCall);
     await _webrtcService.createPeerConnectionInstance();
 
     // Hook up ICE candidate dispatching
@@ -126,7 +136,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           roomId: widget.roomId,
           callerId: myUser?.id ?? 0,
           receiverId: widget.receiverId,
-          callType: 'video',
+          callType: widget.callType,
           offer: offer,
           callerName: myUser?.name,
           callerAvatar: myUser?.avatar,
@@ -358,7 +368,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     final senderRole = currentUser?.role ?? 'client';
 
     // 1. Immediately record in MariaDB database for security auditing & admin dashboard
-    ApiService().sendCallMessage(roomId: widget.roomId, message: text);
+    ApiService().sendCallMessage(
+      roomId: widget.roomId,
+      message: text,
+      callType: widget.callType,
+    );
 
     // 2. Stream to Firebase for instant peer delivery
     if (FirebaseSignalingService().isInitialized) {
@@ -426,28 +440,49 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 1. Remote Video Stream (Full Screen)
-              if (_isConnected && _webrtcService.remoteRenderer.srcObject != null)
+              // 1. Remote Video Stream (Full Screen) or Audio Call Aura
+              if (_isConnected && !isAudioCall && _webrtcService.remoteRenderer.srcObject != null)
                 RTCVideoView(
                   _webrtcService.remoteRenderer,
                   objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
                 )
               else
-                // Elegant Waiting / Ringing Aura
+                // Audio Call & Waiting View
                 Container(
-                  color: const Color(0xFF0F172A),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF0F172A), Color(0xFF020617)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircleAvatar(
-                          radius: 54,
-                          backgroundImage: widget.peerAvatar != null
-                              ? NetworkImage(widget.peerAvatar!)
-                              : null,
-                          child: widget.peerAvatar == null
-                              ? const Icon(Icons.person, size: 54, color: Colors.white)
-                              : null,
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 140,
+                              height: 140,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isAudioCall
+                                    ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+                                    : const Color(0xFF0F766E).withValues(alpha: 0.15),
+                              ),
+                            ),
+                            CircleAvatar(
+                              radius: 54,
+                              backgroundImage: widget.peerAvatar != null && widget.peerAvatar!.isNotEmpty
+                                  ? NetworkImage(widget.peerAvatar!)
+                                  : null,
+                              child: widget.peerAvatar == null || widget.peerAvatar!.isEmpty
+                                  ? const Icon(Icons.person, size: 54, color: Colors.white)
+                                  : null,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 20),
                         Text(
@@ -459,25 +494,54 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          _callStatusText,
-                          style: const TextStyle(color: Colors.white70, fontSize: 14),
-                        ),
-                        const SizedBox(height: 24),
-                        const SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(AppConstants.primaryLight),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isAudioCall
+                                ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+                                : const Color(0xFF0F766E).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isAudioCall
+                                  ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
+                                  : const Color(0xFF0F766E).withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Text(
+                            isAudioCall ? '🎙️ Encrypted HD Voice Consultation' : _callStatusText,
+                            style: TextStyle(
+                              color: isAudioCall ? const Color(0xFFFBBF24) : Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
+                        if (isAudioCall && _isConnected) ...[
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.graphic_eq_rounded, color: Color(0xFF10B981), size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                _formatTimer(_secondsElapsed),
+                                style: const TextStyle(
+                                  color: Color(0xFF10B981),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
 
-              // 2. Local Video PIP (Top-Right Floating Stream)
+              // 2. Local Video PIP (Only for Video Calls)
+              if (!isAudioCall)
               Positioned(
                 top: 20,
                 right: 20,
@@ -577,22 +641,34 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         },
                       ),
 
-                      // Toggle Camera
-                      _buildControlButton(
-                        icon: _isVideoDisabled ? Icons.videocam_off_rounded : Icons.videocam_rounded,
-                        isActive: _isVideoDisabled,
-                        onTap: () {
-                          _webrtcService.toggleVideo();
-                          setState(() => _isVideoDisabled = !_isVideoDisabled);
-                        },
-                      ),
+                      if (isAudioCall)
+                        // Loudspeaker Toggle
+                        _buildControlButton(
+                          icon: _isSpeakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
+                          isActive: _isSpeakerOn,
+                          onTap: () {
+                            _webrtcService.toggleSpeaker();
+                            setState(() => _isSpeakerOn = !_isSpeakerOn);
+                          },
+                        )
+                      else ...[
+                        // Toggle Camera
+                        _buildControlButton(
+                          icon: _isVideoDisabled ? Icons.videocam_off_rounded : Icons.videocam_rounded,
+                          isActive: _isVideoDisabled,
+                          onTap: () {
+                            _webrtcService.toggleVideo();
+                            setState(() => _isVideoDisabled = !_isVideoDisabled);
+                          },
+                        ),
 
-                      // Flip Front/Rear Camera
-                      _buildControlButton(
-                        icon: Icons.cameraswitch_rounded,
-                        isActive: false,
-                        onTap: () => _webrtcService.switchCamera(),
-                      ),
+                        // Flip Front/Rear Camera
+                        _buildControlButton(
+                          icon: Icons.cameraswitch_rounded,
+                          isActive: false,
+                          onTap: () => _webrtcService.switchCamera(),
+                        ),
+                      ],
 
                       // In-Call Chat & Security Notes
                       Stack(

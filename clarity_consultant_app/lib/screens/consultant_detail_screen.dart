@@ -52,6 +52,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
             peerName: _data!['name'] ?? 'Consultant',
             peerAvatar: _data!['avatar'],
             isCaller: true,
+            callType: callType,
           ),
         ),
       );

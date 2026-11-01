@@ -1,6 +1,6 @@
 <?php
 /**
- * Clarity Executive Enterprise Admin Console
+ * Clarity Executive Enterprise Admin Console - Light Mode Edition
  * Features: Professional Left Sidebar, Live User Monitoring, Active Calls Monitor, and Security Call Transcripts
  */
 
@@ -11,7 +11,7 @@ $adminName  = $_SESSION['admin_name'] ?? 'System Administrator';
 $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
 ?>
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -28,27 +28,27 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
         }
         .pulse-live { animation: pulse-ring 2s infinite ease-in-out; }
         .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scroll::-webkit-scrollbar-track { background: #0b1120; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
-        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #334155; }
+        .custom-scroll::-webkit-scrollbar-track { background: #F1F5F9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex selection:bg-emerald-500 selection:text-white">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex selection:bg-indigo-500 selection:text-white">
 
     <!-- ============================================================== -->
-    <!-- 1. EXECUTIVE LEFT SIDEBAR -->
+    <!-- 1. EXECUTIVE LEFT SIDEBAR (LIGHT MODE) -->
     <!-- ============================================================== -->
-    <aside class="w-72 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0 fixed inset-y-0 left-0 z-40 lg:static">
+    <aside class="w-72 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 fixed inset-y-0 left-0 z-40 lg:static shadow-sm">
         <div>
             <!-- Sidebar Header / Logo -->
-            <div class="h-20 px-6 flex items-center gap-3 border-b border-slate-800 bg-slate-950/40">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/30">
-                    <i class="fa-solid fa-shield-halved text-white text-xl"></i>
+            <div class="h-20 px-6 flex items-center gap-3 border-b border-slate-100 bg-white">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 border border-indigo-400/30">
+                    <i class="fa-solid fa-tower-broadcast text-white text-xl"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="font-black text-lg tracking-wider text-white">CLARITY</span>
-                        <span class="px-1.5 py-0.5 text-[9px] font-black tracking-widest uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">PRO</span>
+                        <span class="font-black text-lg tracking-wider text-slate-900">CLARITY</span>
+                        <span class="px-1.5 py-0.5 text-[9px] font-black tracking-widest uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">OPS</span>
                     </div>
                     <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400">Enterprise Admin</p>
                 </div>
@@ -56,76 +56,87 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
 
             <!-- Live Status Indicator Pill -->
             <div class="p-4">
-                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
-                        <span id="sidebarPulseDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-live"></span>
+                        <span class="relative flex h-3 w-3">
+                            <span class="pulse-live absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        </span>
                         <div>
-                            <p class="text-[11px] font-bold text-white">Cloud Engine Online</p>
-                            <p class="text-[10px] text-slate-400 font-mono">Sync: <span id="syncStatus">Every 4s</span></p>
+                            <p class="text-xs font-bold text-slate-800">Heartbeat Live</p>
+                            <p class="text-[10px] text-slate-500">Auto-refresh (3s)</p>
                         </div>
                     </div>
-                    <button onclick="pollLiveData()" title="Poll now" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-                        <i class="fa-solid fa-arrows-rotate text-xs"></i>
-                    </button>
+                    <span id="headerClock" class="font-mono text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">--:--:--</span>
                 </div>
             </div>
 
             <!-- Navigation Menu Items -->
-            <nav class="px-3 space-y-1.5">
+            <nav class="px-3 space-y-1">
                 <button onclick="switchTab('dashboard')" id="nav-dashboard"
-                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-white bg-emerald-500/15 border border-emerald-500/30">
-                    <i class="fa-solid fa-chart-line text-sm w-5 text-emerald-400"></i>
+                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-indigo-700 bg-indigo-50 border border-indigo-200/70 shadow-sm">
+                    <i class="fa-solid fa-chart-line text-sm w-5 text-indigo-600"></i>
                     <span>Dashboard Overview</span>
                 </button>
 
                 <button onclick="switchTab('users')" id="nav-users"
-                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <i class="fa-solid fa-users text-sm w-5 text-slate-400"></i>
+                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-users text-sm w-5 text-slate-500"></i>
                     <span>User Presence & Control</span>
-                    <span id="navOnlineBadge" class="ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">0 Online</span>
+                    <span id="navOnlineBadge" class="ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">0 Online</span>
                 </button>
 
                 <button onclick="switchTab('calls')" id="nav-calls"
-                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <i class="fa-solid fa-video text-sm w-5 text-slate-400"></i>
+                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-video text-sm w-5 text-slate-500"></i>
                     <span>Live Call Monitor</span>
-                    <span id="navLiveCallsBadge" class="ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">0</span>
+                    <span id="navLiveCallsBadge" class="ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-blue-100 text-blue-700 border border-blue-200">0</span>
                 </button>
 
                 <button onclick="switchTab('transcripts')" id="nav-transcripts"
-                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <i class="fa-solid fa-file-shield text-sm w-5 text-slate-400"></i>
+                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-file-shield text-sm w-5 text-slate-500"></i>
                     <span>Security & Call Transcripts</span>
-                    <span id="navMessagesBadge" class="ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">Archive</span>
+                    <span id="navMessagesBadge" class="ml-auto px-2 py-0.5 text-[10px] font-black rounded-full bg-purple-100 text-purple-700 border border-purple-200">Archive</span>
                 </button>
 
                 <button onclick="switchTab('history')" id="nav-history"
-                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <i class="fa-solid fa-clock-rotate-left text-sm w-5 text-slate-400"></i>
+                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-clock-rotate-left text-sm w-5 text-slate-500"></i>
                     <span>Call History & Ledger</span>
                 </button>
 
                 <button onclick="switchTab('system')" id="nav-system"
-                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <i class="fa-solid fa-server text-sm w-5 text-slate-400"></i>
-                    <span>Hostinger System Health</span>
+                        class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-server text-sm w-5 text-slate-500"></i>
+                    <span>System Diagnostics</span>
                 </button>
+
+                <!-- Direct Link to Swagger API Documentation -->
+                <div class="pt-2">
+                    <a href="../swagger/index.php" target="_blank"
+                       class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-dashed border-slate-300 transition-colors">
+                        <i class="fa-solid fa-book-bookmark text-sm w-5 text-indigo-500"></i>
+                        <span>Interactive API Docs</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-[10px] text-slate-400"></i>
+                    </a>
+                </div>
             </nav>
         </div>
 
         <!-- Sidebar Footer / Admin Identity -->
-        <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+        <div class="p-4 border-t border-slate-200 bg-slate-50">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 font-bold">
+                    <div class="w-9 h-9 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-600 font-bold">
                         <i class="fa-solid fa-user-shield text-sm"></i>
                     </div>
                     <div class="truncate max-w-[130px]">
-                        <p class="text-xs font-bold text-white truncate"><?= htmlspecialchars($adminName) ?></p>
-                        <p class="text-[10px] text-slate-400 truncate"><?= htmlspecialchars($adminEmail) ?></p>
+                        <p class="text-xs font-bold text-slate-900 truncate"><?= htmlspecialchars($adminName) ?></p>
+                        <p class="text-[10px] text-slate-500 truncate"><?= htmlspecialchars($adminEmail) ?></p>
                     </div>
                 </div>
-                <a href="logout.php" title="Sign Out" class="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors">
+                <a href="logout.php" title="Sign Out" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
                     <i class="fa-solid fa-arrow-right-from-bracket"></i>
                 </a>
             </div>
@@ -137,181 +148,164 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
     <!-- ============================================================== -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto custom-scroll">
 
-        <!-- Top Status Bar -->
-        <header class="h-16 bg-slate-900/60 border-b border-slate-800/80 px-6 flex items-center justify-between sticky top-0 z-30 backdrop-blur-md">
+        <!-- Top Header Bar -->
+        <header class="h-20 bg-white border-b border-slate-200 px-8 flex items-center justify-between shrink-0 sticky top-0 z-30 shadow-sm">
             <div class="flex items-center gap-3">
-                <span id="pageTitle" class="text-sm font-black tracking-wider text-white uppercase">Dashboard Overview</span>
-                <span class="text-slate-600">•</span>
-                <span id="lastUpdated" class="text-xs font-mono text-slate-400">Syncing...</span>
+                <h2 id="currentTabTitle" class="text-xl font-black text-slate-900">Dashboard Overview</h2>
+                <span class="h-4 w-px bg-slate-300"></span>
+                <span class="text-xs text-slate-500 font-medium">Clarity Consultation Infrastructure v1.2</span>
             </div>
 
             <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
-                    <span class="text-slate-400 font-medium">Auto-Sync:</span>
-                    <button id="toggleRefreshBtn" onclick="toggleAutoRefresh()" class="font-bold text-emerald-400 hover:underline">
-                        Active (4s)
-                    </button>
-                </div>
-                <button onclick="pollLiveData()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors">
-                    <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                <button onclick="refreshData(true)" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition-colors">
+                    <i class="fa-solid fa-arrows-rotate text-indigo-600" id="refreshIcon"></i>
+                    <span>Refresh</span>
                 </button>
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Hostinger MariaDB Active</span>
+                </div>
             </div>
         </header>
 
-        <!-- Main Workspace Content -->
-        <main class="p-6 lg:p-8 space-y-8 flex-1">
+        <!-- Main Body Container -->
+        <main class="p-8 space-y-8 flex-1">
 
-            <!-- TAB 1: DASHBOARD OVERVIEW -->
+            <!-- ========================================================== -->
+            <!-- TAB 1: EXECUTIVE KPI DASHBOARD -->
+            <!-- ========================================================== -->
             <div id="tab-dashboard" class="tab-content space-y-8">
-                <!-- KPI Stat Cards -->
-                <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 relative overflow-hidden backdrop-blur-sm">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Online Right Now</p>
-                                <h2 id="kpiOnlineUsers" class="text-3xl font-black text-white mt-1">--</h2>
-                            </div>
-                            <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl">
-                                <i class="fa-solid fa-signal pulse-live"></i>
+                <!-- 5 Metrics Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+                    <!-- 1. Total Registered Clients -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow transition-shadow">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider">Clients</span>
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-user"></i>
                             </div>
                         </div>
-                        <p id="kpiOnlinePercentage" class="text-[11px] text-emerald-400 mt-3 font-medium flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Active users on mobile
-                        </p>
+                        <h3 id="statClients" class="text-2xl font-black text-slate-900">0</h3>
+                        <p class="text-[11px] text-slate-500 mt-1">Registered consultation clients</p>
                     </div>
 
-                    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 relative overflow-hidden backdrop-blur-sm">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Live Calls</p>
-                                <h2 id="kpiActiveCalls" class="text-3xl font-black text-white mt-1">--</h2>
-                            </div>
-                            <div class="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xl">
-                                <i class="fa-solid fa-video"></i>
+                    <!-- 2. Active Consultants -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow transition-shadow">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider">Advisors</span>
+                            <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-user-doctor"></i>
                             </div>
                         </div>
-                        <p class="text-[11px] text-blue-400 mt-3 font-medium flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span> Real-time WebRTC channels
-                        </p>
+                        <h3 id="statConsultants" class="text-2xl font-black text-slate-900">0</h3>
+                        <p class="text-[11px] text-slate-500 mt-1">Verified specialist advisors</p>
                     </div>
 
-                    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 relative overflow-hidden backdrop-blur-sm">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total User Accounts</p>
-                                <h2 id="kpiTotalUsers" class="text-3xl font-black text-white mt-1">--</h2>
-                            </div>
-                            <div class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-xl">
-                                <i class="fa-solid fa-users"></i>
+                    <!-- 3. Realtime Online Right Now -->
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-5 shadow-sm hover:shadow transition-shadow bg-emerald-50/30">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Online Now</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-wifi"></i>
                             </div>
                         </div>
-                        <p id="kpiUserBreakdown" class="text-[11px] text-slate-400 mt-3 font-medium">Loading accounts...</p>
+                        <h3 id="statOnline" class="text-2xl font-black text-emerald-700">0</h3>
+                        <p class="text-[11px] text-emerald-600 mt-1 font-semibold">Available for consultations</p>
                     </div>
 
-                    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 relative overflow-hidden backdrop-blur-sm">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Platform Revenue</p>
-                                <h2 id="kpiRevenue" class="text-3xl font-black text-white mt-1">--</h2>
-                            </div>
-                            <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl">
-                                <i class="fa-solid fa-indian-rupee-sign"></i>
+                    <!-- 4. Active In-Flight Calls -->
+                    <div class="bg-white border border-indigo-200 rounded-2xl p-5 shadow-sm hover:shadow transition-shadow bg-indigo-50/30">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">In-Flight Calls</span>
+                            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-headset"></i>
                             </div>
                         </div>
-                        <p id="kpiCallsMinutes" class="text-[11px] text-slate-400 mt-3 font-medium">Loading session totals...</p>
+                        <h3 id="statActiveCalls" class="text-2xl font-black text-indigo-700">0</h3>
+                        <p class="text-[11px] text-indigo-600 mt-1 font-semibold">Live WebRTC consultations</p>
                     </div>
-                </section>
 
-                <!-- Active Calls Quick Preview -->
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <span class="w-3 h-3 rounded-full bg-blue-500 pulse-live"></span>
-                            <h3 class="font-bold text-white text-sm uppercase tracking-wider">Active Live Calls in Progress</h3>
+                    <!-- 5. In-Call Transcripts Recorded -->
+                    <div class="bg-white border border-purple-200 rounded-2xl p-5 shadow-sm hover:shadow transition-shadow bg-purple-50/30">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-700">Transcripts</span>
+                            <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
                         </div>
-                        <button onclick="switchTab('calls')" class="text-xs text-emerald-400 hover:underline font-bold">
-                            View All Calls →
-                        </button>
+                        <h3 id="statMessages" class="text-2xl font-black text-purple-700">0</h3>
+                        <p class="text-[11px] text-purple-600 mt-1 font-semibold">Audit messages recorded</p>
                     </div>
-                    <div id="activeCallsContainer" class="p-6">
-                        <!-- Populated by JS -->
-                    </div>
-                </section>
+                </div>
 
-                <!-- Security Transcripts Quick Preview -->
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-shield-cat text-purple-400"></i>
-                            <h3 class="font-bold text-white text-sm uppercase tracking-wider">Recent In-Call Security Transcripts</h3>
+                <!-- Live Calls & Transcripts Quick Grids -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Live Active Calls Widget -->
+                    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-circle-dot text-indigo-600 animate-pulse"></i> In-Flight Consultations
+                            </h3>
+                            <button onclick="switchTab('calls')" class="text-xs text-indigo-600 hover:underline font-bold">
+                                Full Monitor <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
                         </div>
-                        <button onclick="switchTab('transcripts')" class="text-xs text-purple-400 hover:underline font-bold">
-                            Open Audit Ledger →
-                        </button>
-                    </div>
-                    <div id="dashboardTranscriptsContainer" class="p-6">
-                        <!-- Populated by JS -->
-                    </div>
-                </section>
+                        <div id="dashboardLiveCallsContainer" class="space-y-3">
+                            <!-- Injected by JS -->
+                        </div>
+                    </section>
+
+                    <!-- Recent Transcripts Widget -->
+                    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved text-purple-600"></i> Security Transcripts Log
+                            </h3>
+                            <button onclick="switchTab('transcripts')" class="text-xs text-purple-600 hover:underline font-bold">
+                                Audit All <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                        <div id="dashboardTranscriptsContainer" class="space-y-3">
+                            <!-- Injected by JS -->
+                        </div>
+                    </section>
+                </div>
             </div>
 
+            <!-- ========================================================== -->
             <!-- TAB 2: USER PRESENCE & CONTROL -->
+            <!-- ========================================================== -->
             <div id="tab-users" class="tab-content hidden space-y-6">
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                    <div class="p-6 border-b border-slate-800 space-y-4">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div>
-                                <h3 class="font-bold text-white text-lg flex items-center gap-2">
-                                    <i class="fa-solid fa-user-check text-emerald-400"></i> User Accounts & Live Status Control
-                                </h3>
-                                <p class="text-xs text-slate-400 mt-0.5">Toggle online status, check registered push device tokens, and manage users</p>
-                            </div>
-                            <div class="text-xs font-mono text-slate-400 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-                                Matching: <span id="filteredCount" class="text-white font-bold">0</span> users
-                            </div>
+                <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-2">
+                            <button onclick="filterUsers('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">All Users</button>
+                            <button onclick="filterUsers('client')" id="btnFilterClient" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Clients</button>
+                            <button onclick="filterUsers('consultant')" id="btnFilterConsultant" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Advisors</button>
+                            <button onclick="filterUsers('online')" id="btnFilterOnline" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Online Only</button>
                         </div>
-
-                        <!-- Filters -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500 text-xs">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
-                                </span>
-                                <input type="text" id="searchInput" oninput="renderUsersTable()" placeholder="Search by name, email, title..."
-                                       class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors">
-                            </div>
-
-                            <select id="roleFilter" onchange="renderUsersTable()"
-                                    class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                <option value="all">All Roles (Consultants & Clients)</option>
-                                <option value="consultant">Consultants / Advisors Only</option>
-                                <option value="client">Clients Only</option>
-                                <option value="admin">Administrators</option>
-                            </select>
-
-                            <select id="statusFilter" onchange="renderUsersTable()"
-                                    class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                <option value="all">All Statuses</option>
-                                <option value="online">🟢 Online Only</option>
-                                <option value="offline">⚪ Offline Only</option>
-                            </select>
+                        <div class="relative w-full sm:w-64">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 text-xs">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" id="userSearch" oninput="applyUserFilters()" placeholder="Search by name, email, role..."
+                                   class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 transition-colors">
                         </div>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-950 text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-800">
+                            <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
                                 <tr>
                                     <th class="py-3.5 px-6">User</th>
-                                    <th class="py-3.5 px-4">Role & Specialization</th>
-                                    <th class="py-3.5 px-4">Live Status</th>
-                                    <th class="py-3.5 px-4">Hourly Rate</th>
-                                    <th class="py-3.5 px-4">FCM Push Device</th>
-                                    <th class="py-3.5 px-4">Last Activity</th>
-                                    <th class="py-3.5 px-6 text-right">Admin Action</th>
+                                    <th class="py-3.5 px-4">Role</th>
+                                    <th class="py-3.5 px-4">Category / Title</th>
+                                    <th class="py-3.5 px-4">Rate (₹/hr)</th>
+                                    <th class="py-3.5 px-4">Status & Presence</th>
+                                    <th class="py-3.5 px-6 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="usersTableBody" class="divide-y divide-slate-800/60">
+                            <tbody id="usersTableBody" class="divide-y divide-slate-100">
                                 <!-- Dynamic JS -->
                             </tbody>
                         </table>
@@ -319,47 +313,75 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 </section>
             </div>
 
+            <!-- ========================================================== -->
             <!-- TAB 3: LIVE CALL MONITOR -->
+            <!-- ========================================================== -->
             <div id="tab-calls" class="tab-content hidden space-y-6">
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-                        <div>
-                            <h3 class="font-bold text-white text-lg flex items-center gap-2">
-                                <i class="fa-solid fa-video text-blue-400"></i> Active WebRTC Calls in Progress
-                            </h3>
-                            <p class="text-xs text-slate-400 mt-0.5">Real-time incoming ringing and active peer connections with remote termination switch</p>
-                        </div>
+                <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-tower-broadcast text-indigo-600"></i> Active Live Consultations
+                        </h3>
+                        <span class="text-xs text-slate-500">Auto-updating realtime stream</span>
                     </div>
-                    <div id="fullActiveCallsContainer" class="p-6">
-                        <!-- Populated by JS -->
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3.5 px-6">Room ID</th>
+                                    <th class="py-3.5 px-4">Type</th>
+                                    <th class="py-3.5 px-4">Client (Caller)</th>
+                                    <th class="py-3.5 px-4">Advisor (Receiver)</th>
+                                    <th class="py-3.5 px-4">Status</th>
+                                    <th class="py-3.5 px-4">Duration</th>
+                                    <th class="py-3.5 px-6 text-right">Emergency Control</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveCallsTableBody" class="divide-y divide-slate-100">
+                                <!-- Dynamic JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </section>
             </div>
 
-            <!-- TAB 4: SECURITY & CALL TRANSCRIPTS (NEW) -->
+            <!-- ========================================================== -->
+            <!-- TAB 4: SECURITY & CALL TRANSCRIPTS ARCHIVE -->
+            <!-- ========================================================== -->
             <div id="tab-transcripts" class="tab-content hidden space-y-6">
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                    <div class="p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
-                            <h3 class="font-bold text-white text-lg flex items-center gap-2">
-                                <i class="fa-solid fa-shield-halved text-purple-400"></i> In-Call Security Messages & Transcripts
+                            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved text-purple-600"></i> In-Call Security Messages & Transcripts
                             </h3>
-                            <p class="text-xs text-slate-400 mt-0.5">Permanent compliance archive of all in-call chats, consultations notes, and messages</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Permanent compliance archive of all in-call chats, voice consultation notes, and security text</p>
                         </div>
-                        <div class="relative w-full sm:w-72">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500 text-xs">
-                                <i class="fa-solid fa-magnifying-glass"></i>
-                            </span>
-                            <input type="text" id="transcriptSearch" oninput="loadTranscripts(this.value)" placeholder="Search within call messages..."
-                                   class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <!-- Audio vs Video Filter -->
+                            <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200 text-xs font-bold">
+                                <button onclick="setTranscriptTypeFilter('')" id="typeFilterAll" class="px-3 py-1 rounded-lg bg-white shadow-sm text-slate-900">All</button>
+                                <button onclick="setTranscriptTypeFilter('audio')" id="typeFilterAudio" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900">🎙️ Audio</button>
+                                <button onclick="setTranscriptTypeFilter('video')" id="typeFilterVideo" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900">📹 Video</button>
+                            </div>
+
+                            <div class="relative w-full sm:w-64">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 text-xs">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </span>
+                                <input type="text" id="transcriptSearch" oninput="loadTranscripts(this.value)" placeholder="Search transcripts..."
+                                       class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-600 transition-colors">
+                            </div>
                         </div>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-950 text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-800">
+                            <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
                                 <tr>
                                     <th class="py-3.5 px-6">Room ID</th>
+                                    <th class="py-3.5 px-4">Type</th>
                                     <th class="py-3.5 px-4">Client (Caller)</th>
                                     <th class="py-3.5 px-4">Advisor (Receiver)</th>
                                     <th class="py-3.5 px-4">Messages</th>
@@ -368,7 +390,7 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                                     <th class="py-3.5 px-6 text-right">Security Audit</th>
                                 </tr>
                             </thead>
-                            <tbody id="transcriptsTableBody" class="divide-y divide-slate-800/60">
+                            <tbody id="transcriptsTableBody" class="divide-y divide-slate-100">
                                 <!-- Dynamic JS -->
                             </tbody>
                         </table>
@@ -376,30 +398,33 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 </section>
             </div>
 
+            <!-- ========================================================== -->
             <!-- TAB 5: HISTORICAL CALL LOGS -->
+            <!-- ========================================================== -->
             <div id="tab-history" class="tab-content hidden space-y-6">
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-                        <h3 class="font-bold text-white text-lg flex items-center gap-2">
-                            <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i> Historical Call Sessions Ledger
+                <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Historical Call Sessions Ledger
                         </h3>
+                        <span class="text-xs text-slate-500">Permanent financial & duration records</span>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-950 text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-800">
+                            <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3 px-6">Room ID</th>
-                                    <th class="py-3 px-4">Caller</th>
-                                    <th class="py-3 px-4">Receiver</th>
-                                    <th class="py-3 px-4">Call Type</th>
-                                    <th class="py-3 px-4">Duration</th>
-                                    <th class="py-3 px-4">Total Cost (₹)</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-6 text-right">Timestamp</th>
+                                    <th class="py-3.5 px-6">Room ID</th>
+                                    <th class="py-3.5 px-4">Type</th>
+                                    <th class="py-3.5 px-4">Caller</th>
+                                    <th class="py-3.5 px-4">Advisor</th>
+                                    <th class="py-3.5 px-4">Status</th>
+                                    <th class="py-3.5 px-4">Duration</th>
+                                    <th class="py-3.5 px-4">Cost</th>
+                                    <th class="py-3.5 px-6 text-right">Timestamp</th>
                                 </tr>
                             </thead>
-                            <tbody id="recentCallsBody" class="divide-y divide-slate-800/60">
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100">
                                 <!-- Dynamic JS -->
                             </tbody>
                         </table>
@@ -407,295 +432,352 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 </section>
             </div>
 
+            <!-- ========================================================== -->
             <!-- TAB 6: SYSTEM HEALTH & DIAGNOSTICS -->
+            <!-- ========================================================== -->
             <div id="tab-system" class="tab-content hidden space-y-6">
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
-                    <h3 class="font-bold text-white text-lg flex items-center gap-2">
-                        <i class="fa-solid fa-server text-emerald-400"></i> Hostinger Cloud Architecture Status
+                <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                    <h3 class="font-bold text-slate-900 text-base mb-4 flex items-center gap-2 pb-3 border-b border-slate-100">
+                        <i class="fa-solid fa-server text-emerald-600"></i> Hostinger Infrastructure Status
                     </h3>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                            <p class="text-xs text-slate-400 uppercase font-bold">Database Server</p>
-                            <p class="text-base font-bold text-emerald-400 mt-1">MariaDB / MySQL Online</p>
-                            <p class="text-xs text-slate-500 mt-1 font-mono">u527601478_clarity</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-500">Database Engine</p>
+                                <p class="text-sm font-bold text-slate-900 mt-0.5">MariaDB (srv2109.hstgr.io)</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Healthy</span>
                         </div>
-                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                            <p class="text-xs text-slate-400 uppercase font-bold">PHP Runtime</p>
-                            <p class="text-base font-bold text-white mt-1"><?= phpversion() ?></p>
-                            <p class="text-xs text-slate-500 mt-1 font-mono">PDO, OpenSSL, cURL</p>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-500">PHP Environment</p>
+                                <p class="text-sm font-bold text-slate-900 mt-0.5"><?= phpversion() ?> (OPcache Active)</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
                         </div>
-                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                            <p class="text-xs text-slate-400 uppercase font-bold">WebRTC STUN Cluster</p>
-                            <p class="text-base font-bold text-blue-400 mt-1">Google STUN L1-L2 Active</p>
-                            <p class="text-xs text-slate-500 mt-1 font-mono">stun.l.google.com:19302</p>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-500">WebRTC Signaling Engine</p>
+                                <p class="text-sm font-bold text-slate-900 mt-0.5">Hybrid PHP Signaling + Firebase</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">Online</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-500">Uploads & Storage Directory</p>
+                                <p class="text-sm font-bold text-slate-900 mt-0.5">/backend/uploads/ (Writable)</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">775 OK</span>
                         </div>
                     </div>
                 </section>
             </div>
-
         </main>
     </div>
 
     <!-- ============================================================== -->
-    <!-- 3. TRANSCRIPT INSPECTION MODAL -->
+    <!-- 3. TRANSCRIPT INSPECTION MODAL (LIGHT MODE) -->
     <!-- ============================================================== -->
-    <div id="transcriptModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div id="transcriptModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <!-- Modal Header -->
-            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/70">
-                <div>
-                    <h4 class="font-bold text-white text-base flex items-center gap-2">
-                        <i class="fa-solid fa-file-shield text-purple-400"></i> Call Security Transcript Audit
-                    </h4>
-                    <p id="modalRoomId" class="text-xs font-mono text-slate-400 mt-0.5">room_xxx</p>
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-3">
+                    <div id="modalTypeIcon" class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-lg">
+                        <i class="fa-solid fa-microphone-lines"></i>
+                    </div>
+                    <div>
+                        <h4 id="modalRoomTitle" class="font-black text-slate-900 text-base">Consultation Audit Transcript</h4>
+                        <p id="modalRoomId" class="text-xs text-slate-500 font-mono">Room ID: ...</p>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="window.print()" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-xs font-bold rounded-lg text-slate-300">
-                        <i class="fa-solid fa-print mr-1"></i> Print / Export
-                    </button>
-                    <button onclick="closeTranscriptModal()" class="p-2 text-slate-400 hover:text-white rounded-lg">
-                        <i class="fa-solid fa-xmark text-lg"></i>
-                    </button>
-                </div>
+                <button onclick="closeTranscriptModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
 
-            <!-- Call Summary Bar inside Modal -->
-            <div id="modalCallHeader" class="bg-slate-950/40 px-6 py-3 border-b border-slate-800 flex items-center justify-between text-xs">
-                <!-- Injected via JS -->
+            <!-- Call Summary Bar -->
+            <div id="modalCallHeader" class="px-6 py-3 bg-indigo-50/50 border-b border-slate-100 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <!-- Injected by JS -->
             </div>
 
-            <!-- Messages Conversation Body -->
-            <div id="modalMessagesBody" class="p-6 overflow-y-auto space-y-4 flex-1 custom-scroll bg-slate-950/20">
-                <!-- Injected via JS -->
+            <!-- Audio Waveform Banner for Audio Calls -->
+            <div id="modalAudioBanner" class="hidden px-6 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-3">
+                <i class="fa-solid fa-waveform-lines text-amber-600 text-base"></i>
+                <span>HD Audio Voice Call Session • Audio Transcript Logged for Compliance</span>
+            </div>
+
+            <!-- Message Stream Body -->
+            <div id="modalMessagesBody" class="p-6 overflow-y-auto space-y-3.5 flex-1 custom-scroll bg-slate-50/40">
+                <!-- Injected by JS -->
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-6 py-3 border-t border-slate-800 bg-slate-950/70 text-right">
-                <button onclick="closeTranscriptModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs">
-                    Close Audit Window
-                </button>
+            <div class="p-4 border-t border-slate-200 bg-white flex items-center justify-between">
+                <span id="modalMessageCount" class="text-xs text-slate-500 font-bold">0 Messages Logged</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="printTranscript()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 border border-slate-200 transition-colors">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Print Audit</span>
+                    </button>
+                    <button onclick="closeTranscriptModal()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
+                        Done
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
-
     <!-- ============================================================== -->
-    <!-- 4. JAVASCRIPT CONTROLLER -->
+    <!-- 4. CLIENT JAVASCRIPT CONTROLLER (LIGHT MODE) -->
     <!-- ============================================================== -->
     <script>
-        let isAutoRefresh = true;
-        let pollTimer = null;
-        let allUsersData = [];
+        let liveData = { users: [], active_calls: [], recent_calls: [] };
+        let activeTab = 'dashboard';
+        let userFilterRole = 'all';
+        let transcriptTypeFilter = '';
 
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('headerClock').textContent = now.toLocaleTimeString();
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Switch Tabs
         function switchTab(tabId) {
+            activeTab = tabId;
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.className = 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60';
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.className = "nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100";
             });
 
-            const activeTab = document.getElementById('tab-' + tabId);
-            const activeNav = document.getElementById('nav-' + tabId);
-
-            if (activeTab) activeTab.classList.remove('hidden');
-            if (activeNav) {
-                activeNav.className = 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-white bg-emerald-500/15 border border-emerald-500/30';
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all text-indigo-700 bg-indigo-50 border border-indigo-200/70 shadow-sm";
             }
 
             const titles = {
                 dashboard: 'Dashboard Overview',
-                users: 'User Presence & Controls',
-                calls: 'Real-Time WebRTC Call Monitor',
+                users: 'User Presence & Online Controls',
+                calls: 'Live Active Consultations Monitor',
                 transcripts: 'Security & Call Transcripts Archive',
-                history: 'Call History Ledger',
-                system: 'System Health & Diagnostics'
+                history: 'Historical Call Ledger & Billing',
+                system: 'Hostinger System Health Diagnostics'
             };
-            document.getElementById('pageTitle').textContent = titles[tabId] || 'Admin Console';
+            document.getElementById('currentTabTitle').textContent = titles[tabId] || 'Clarity Console';
 
             if (tabId === 'transcripts') {
                 loadTranscripts();
             }
         }
 
-        async function pollLiveData() {
+        // Set Transcript Type Filter
+        function setTranscriptTypeFilter(type) {
+            transcriptTypeFilter = type;
+            document.getElementById('typeFilterAll').className = type === '' ? 'px-3 py-1 rounded-lg bg-white shadow-sm text-slate-900' : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900';
+            document.getElementById('typeFilterAudio').className = type === 'audio' ? 'px-3 py-1 rounded-lg bg-white shadow-sm text-slate-900' : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900';
+            document.getElementById('typeFilterVideo').className = type === 'video' ? 'px-3 py-1 rounded-lg bg-white shadow-sm text-slate-900' : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900';
+            loadTranscripts(document.getElementById('transcriptSearch').value);
+        }
+
+        // Fetch Live Stats from api.php
+        async function refreshData(manual = false) {
+            const icon = document.getElementById('refreshIcon');
+            if (manual && icon) icon.classList.add('fa-spin');
+
             try {
-                const response = await fetch('api.php?action=live_stats');
-                if (!response.ok) return;
-                const data = await response.json();
+                const res = await fetch('api.php?action=live_stats');
+                const data = await res.json();
+                if (!data.success) return;
 
-                if (data.success) {
-                    updateKPIs(data.summary);
-                    renderActiveCalls(data.active_calls);
-                    allUsersData = data.users || [];
-                    renderUsersTable();
-                    renderRecentCalls(data.recent_calls);
+                liveData = data;
 
-                    document.getElementById('lastUpdated').textContent = 'Synced at ' + new Date().toLocaleTimeString();
+                // Update Stat Badges
+                const s = data.summary;
+                document.getElementById('statClients').textContent = s.total_clients || 0;
+                document.getElementById('statConsultants').textContent = s.total_consultants || 0;
+                document.getElementById('statOnline').textContent = s.online_users || 0;
+                document.getElementById('statActiveCalls').textContent = s.active_calls_count || 0;
+                document.getElementById('statMessages').textContent = s.total_messages || 0;
+
+                // Sidebar Badges
+                document.getElementById('navOnlineBadge').textContent = `${s.online_users} Online`;
+                document.getElementById('navLiveCallsBadge').textContent = s.active_calls_count;
+                document.getElementById('navMessagesBadge').textContent = `${s.total_messages} msgs`;
+
+                // Render Tables
+                renderLiveCalls(data.active_calls || []);
+                applyUserFilters();
+                renderHistory(data.recent_calls || []);
+
+                // If on transcripts tab, refresh transcripts too
+                if (activeTab === 'transcripts' || activeTab === 'dashboard') {
+                    loadTranscripts(document.getElementById('transcriptSearch')?.value || '');
                 }
+
             } catch (err) {
-                console.error("Poll error:", err);
+                console.error("Failed to fetch live stats:", err);
+            } finally {
+                if (manual && icon) setTimeout(() => icon.classList.remove('fa-spin'), 600);
             }
         }
 
-        function updateKPIs(summary) {
-            document.getElementById('kpiOnlineUsers').textContent = summary.online_users;
-            document.getElementById('kpiActiveCalls').textContent = summary.active_calls_count;
-            document.getElementById('kpiTotalUsers').textContent = summary.total_users;
-            document.getElementById('kpiRevenue').textContent = '₹' + summary.lifetime_revenue.toLocaleString('en-IN', {maximumFractionDigits: 0});
+        // Render In-Flight Calls
+        function renderLiveCalls(calls) {
+            const tbody = document.getElementById('liveCallsTableBody');
+            const dashContainer = document.getElementById('dashboardLiveCallsContainer');
 
-            const pct = summary.total_users > 0 ? Math.round((summary.online_users / summary.total_users) * 100) : 0;
-            document.getElementById('kpiOnlinePercentage').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${pct}% of total users online now`;
-
-            document.getElementById('kpiUserBreakdown').textContent = `${summary.total_consultants} Advisors • ${summary.total_clients} Clients`;
-            document.getElementById('kpiCallsMinutes').textContent = `${summary.lifetime_calls} calls • ${summary.lifetime_minutes} mins total`;
-
-            document.getElementById('navOnlineBadge').textContent = `${summary.online_users} Online`;
-            document.getElementById('navLiveCallsBadge').textContent = summary.active_calls_count;
-            if (summary.total_messages) {
-                document.getElementById('navMessagesBadge').textContent = `${summary.total_messages} Saved`;
+            if (calls.length === 0) {
+                const emptyHtml = `<div class="text-center py-6 text-slate-400 text-xs font-medium">No live consultations in-flight right now. System standby.</div>`;
+                if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-medium">No active calls in-flight.</td></tr>`;
+                if (dashContainer) dashContainer.innerHTML = emptyHtml;
+                return;
             }
-        }
 
-        function renderActiveCalls(calls) {
-            const containers = [
-                document.getElementById('activeCallsContainer'),
-                document.getElementById('fullActiveCallsContainer')
-            ];
+            // Tab 3 Table
+            let tableHtml = '';
+            calls.forEach(c => {
+                const isAudio = (c.call_type === 'audio');
+                const typeBadge = isAudio
+                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">🎙️ HD Voice</span>`
+                    : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">📹 HD Video</span>`;
 
-            containers.forEach(container => {
-                if (!container) return;
+                tableHtml += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 px-6 font-mono text-slate-700 font-bold">${c.room_id}</td>
+                        <td class="py-3 px-4">${typeBadge}</td>
+                        <td class="py-3 px-4 font-bold text-slate-900">${c.caller_name || 'Client #' + c.caller_id}</td>
+                        <td class="py-3 px-4 text-slate-700 font-medium">${c.receiver_name || 'Advisor #' + c.receiver_id}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${c.status === 'accepted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800 animate-pulse'}">
+                                ${c.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 font-mono font-bold text-indigo-600">${formatSeconds(c.duration_seconds || 0)}</td>
+                        <td class="py-3 px-6 text-right">
+                            <button onclick="terminateCall('${c.room_id}')" class="px-3 py-1 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-bold transition-colors">
+                                <i class="fa-solid fa-phone-slash mr-1"></i> Terminate
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+            if (tbody) tbody.innerHTML = tableHtml;
 
-                if (!calls || calls.length === 0) {
-                    container.innerHTML = `
-                        <div class="text-center py-8 text-slate-500 text-xs">
-                            <i class="fa-solid fa-headset text-2xl mb-2 text-slate-600"></i>
-                            <p>No active calls right now. Monitoring incoming WebRTC sessions live...</p>
-                        </div>`;
-                    return;
-                }
-
-                let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-                calls.forEach(call => {
-                    const isRinging = call.status === 'ringing';
-                    const statusBadge = isRinging
-                        ? `<span class="px-2.5 py-1 text-[10px] font-black uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-md pulse-live"><i class="fa-solid fa-phone-volume mr-1"></i> Ringing</span>`
-                        : `<span class="px-2.5 py-1 text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-md pulse-live"><i class="fa-solid fa-record-vinyl mr-1"></i> In Call</span>`;
-
-                    html += `
-                        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-                            <div>
-                                <div class="flex items-center justify-between mb-3">
-                                    <span class="font-mono text-[11px] text-slate-400">${call.room_id}</span>
-                                    ${statusBadge}
+            // Dashboard Quick Widget
+            if (dashContainer) {
+                let dashHtml = '<div class="space-y-3">';
+                calls.forEach(c => {
+                    const isAudio = (c.call_type === 'audio');
+                    dashHtml += `
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl ${isAudio ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'} flex items-center justify-center font-bold">
+                                    <i class="fa-solid ${isAudio ? 'fa-microphone-lines' : 'fa-video'}"></i>
                                 </div>
-                                <div class="flex items-center justify-between py-2">
-                                    <div class="flex items-center gap-3">
-                                        <img src="${call.caller_avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}" class="w-9 h-9 rounded-full object-cover border border-slate-700">
-                                        <div>
-                                            <p class="font-bold text-white text-xs">${call.caller_name || 'Client'}</p>
-                                            <p class="text-[10px] text-slate-400">Caller (${call.caller_role})</p>
-                                        </div>
-                                    </div>
-                                    <div class="text-slate-600 px-2"><i class="fa-solid fa-arrow-right"></i></div>
-                                    <div class="flex items-center gap-3 text-right">
-                                        <div>
-                                            <p class="font-bold text-white text-xs">${call.receiver_name || 'Advisor'}</p>
-                                            <p class="text-[10px] text-slate-400">₹${call.receiver_rate || 0}/hr</p>
-                                        </div>
-                                        <img src="${call.receiver_avatar || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=100'}" class="w-9 h-9 rounded-full object-cover border border-slate-700">
-                                    </div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-900">${c.caller_name || 'Client'} ↔ ${c.receiver_name || 'Advisor'}</p>
+                                    <p class="text-[10px] text-slate-500 font-mono">${c.room_id} • ${formatSeconds(c.duration_seconds || 0)} elapsed</p>
                                 </div>
                             </div>
-                            <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between">
-                                <span class="text-[11px] text-slate-400"><i class="fa-solid fa-video text-blue-400 mr-1"></i> ${call.call_type.toUpperCase()} Call</span>
-                                <button onclick="terminateCall('${call.room_id}')" class="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 rounded-lg text-xs font-bold transition-colors">
-                                    <i class="fa-solid fa-phone-slash mr-1"></i> Kill Call
-                                </button>
-                            </div>
+                            <button onclick="terminateCall('${c.room_id}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-bold">
+                                Terminate
+                            </button>
                         </div>`;
                 });
-                html += '</div>';
-                container.innerHTML = html;
-            });
+                dashHtml += '</div>';
+                dashContainer.innerHTML = dashHtml;
+            }
         }
 
-        function renderUsersTable() {
-            const query = (document.getElementById('searchInput')?.value || '').toLowerCase();
-            const role = document.getElementById('roleFilter')?.value || 'all';
-            const status = document.getElementById('statusFilter')?.value || 'all';
+        // Apply Filters for Users Table
+        function filterUsers(role) {
+            userFilterRole = role;
+            ['all', 'client', 'consultant', 'online'].forEach(r => {
+                const btn = document.getElementById(`btnFilter${r.charAt(0).toUpperCase() + r.slice(1)}`);
+                if (btn) {
+                    btn.className = (r === role)
+                        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white"
+                        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700";
+                }
+            });
+            applyUserFilters();
+        }
 
-            const filtered = allUsersData.filter(u => {
-                const matchQ = (u.name || '').toLowerCase().includes(query) ||
-                               (u.email || '').toLowerCase().includes(query) ||
-                               (u.title || '').toLowerCase().includes(query);
-                const matchR = role === 'all' || u.role === role;
-                const matchS = status === 'all' || (status === 'online' && u.is_online == 1) || (status === 'offline' && u.is_online == 0);
-                return matchQ && matchR && matchS;
+        function applyUserFilters() {
+            const query = (document.getElementById('userSearch')?.value || '').toLowerCase().trim();
+            const users = liveData.users || [];
+
+            const filtered = users.filter(u => {
+                if (userFilterRole === 'client' && u.role !== 'client') return false;
+                if (userFilterRole === 'consultant' && u.role !== 'consultant') return false;
+                if (userFilterRole === 'online' && parseInt(u.is_online) !== 1) return false;
+
+                if (query) {
+                    const matchName = (u.name || '').toLowerCase().includes(query);
+                    const matchEmail = (u.email || '').toLowerCase().includes(query);
+                    const matchRole = (u.role || '').toLowerCase().includes(query);
+                    const matchTitle = (u.title || '').toLowerCase().includes(query);
+                    return matchName || matchEmail || matchRole || matchTitle;
+                }
+                return true;
             });
 
-            const countEl = document.getElementById('filteredCount');
-            if (countEl) countEl.textContent = filtered.length;
+            renderUsers(filtered);
+        }
 
+        // Render Users Table
+        function renderUsers(users) {
             const tbody = document.getElementById('usersTableBody');
             if (!tbody) return;
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No users match filter criteria.</td></tr>`;
+            if (users.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No users match query.</td></tr>`;
                 return;
             }
 
             let html = '';
-            filtered.forEach(u => {
-                const isOnline = u.is_online == 1;
-                const roleBadge = u.role === 'consultant'
-                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Advisor</span>`
-                    : u.role === 'admin'
-                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">Admin</span>`
-                    : `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-blue-500/15 text-blue-400 border border-blue-500/30">Client</span>`;
-
-                const fcmBadge = u.device_token && u.device_token.length > 5
-                    ? `<span class="text-emerald-400 font-bold inline-flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Connected</span>`
-                    : `<span class="text-slate-500 font-medium inline-flex items-center gap-1"><i class="fa-solid fa-circle-xmark"></i> None</span>`;
+            users.forEach(u => {
+                const isOnline = parseInt(u.is_online) === 1;
+                const isConsultant = u.role === 'consultant';
 
                 html += `
-                    <tr class="hover:bg-slate-900/40 transition-colors">
+                    <tr class="hover:bg-slate-50 transition-colors">
                         <td class="py-3 px-6">
                             <div class="flex items-center gap-3">
-                                <div class="relative">
-                                    <img src="${u.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}" class="w-8 h-8 rounded-full object-cover border border-slate-700">
-                                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-500 border border-slate-950' : 'bg-slate-600'}"></span>
-                                </div>
+                                <img src="${u.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'}"
+                                     class="w-8 h-8 rounded-full object-cover border border-slate-200">
                                 <div>
-                                    <p class="font-bold text-white text-xs">${u.name}</p>
-                                    <p class="text-[10px] text-slate-400">${u.email}</p>
+                                    <p class="font-bold text-slate-900">${u.name}</p>
+                                    <p class="text-[11px] text-slate-500">${u.email}</p>
                                 </div>
                             </div>
                         </td>
                         <td class="py-3 px-4">
-                            ${roleBadge}
-                            <p class="text-[10px] text-slate-400 mt-1 truncate max-w-[160px]">${u.title || (u.category ? '★ ' + u.category : 'Standard User')}</p>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isConsultant ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">
+                                ${u.role}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 font-medium max-w-[200px] truncate">
+                            ${u.title || u.category || 'Standard User'}
+                        </td>
+                        <td class="py-3 px-4 font-mono font-bold text-slate-800">
+                            ${isConsultant ? '₹' + parseFloat(u.hourly_rate || 0).toFixed(0) : '—'}
                         </td>
                         <td class="py-3 px-4">
-                            <button onclick="toggleUserOnline(${u.id}, ${isOnline ? 0 : 1})" title="Click to override status"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
-                                        isOnline 
-                                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25' 
-                                            : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
-                                    }">
-                                <span class="w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400 pulse-live' : 'bg-slate-500'}"></span>
-                                ${isOnline ? 'Online' : 'Offline'}
+                            <button onclick="toggleOnline(${u.id}, ${isOnline ? 0 : 1})"
+                                    class="flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${isOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'}">
+                                <span class="w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                                <span>${isOnline ? 'Online' : 'Offline'}</span>
                             </button>
                         </td>
-                        <td class="py-3 px-4 font-mono font-bold text-slate-200">
-                            ${u.role === 'consultant' ? '₹' + parseFloat(u.hourly_rate).toFixed(0) + '/hr' : '—'}
-                        </td>
-                        <td class="py-3 px-4">${fcmBadge}</td>
-                        <td class="py-3 px-4 text-slate-400 text-[11px]">${u.updated_at ? u.updated_at.substring(0, 16) : 'Recently'}</td>
                         <td class="py-3 px-6 text-right">
-                            <button onclick="deleteUser(${u.id}, '${u.name.replace("'", "\\'")}')" class="p-1.5 text-slate-500 hover:text-red-400 transition-colors" title="Delete Account">
-                                <i class="fa-solid fa-trash-can"></i>
+                            <button onclick="deleteUser(${u.id}, '${u.name}')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete Account">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
                             </button>
                         </td>
                     </tr>`;
@@ -703,9 +785,49 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
             tbody.innerHTML = html;
         }
 
+        // Render Call History Ledger
+        function renderHistory(calls) {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+
+            if (calls.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No past calls logged.</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            calls.forEach(c => {
+                const isAudio = (c.call_type === 'audio');
+                const typeBadge = isAudio
+                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">🎙️ Audio</span>`
+                    : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">📹 Video</span>`;
+
+                html += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 px-6 font-mono text-slate-700 font-bold">${c.room_id}</td>
+                        <td class="py-3 px-4">${typeBadge}</td>
+                        <td class="py-3 px-4 font-bold text-slate-900">${c.caller_name || 'Client #' + c.caller_id}</td>
+                        <td class="py-3 px-4 text-slate-700 font-medium">${c.receiver_name || 'Advisor #' + c.receiver_id}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-700">
+                                ${c.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 font-mono font-bold text-slate-800">${formatSeconds(c.duration_seconds || 0)}</td>
+                        <td class="py-3 px-4 font-mono font-bold text-emerald-600">₹${parseFloat(c.total_cost || 0).toFixed(2)}</td>
+                        <td class="py-3 px-6 text-right font-mono text-slate-500 text-[11px]">${c.created_at}</td>
+                    </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        // Load & Filter Security Transcripts
         async function loadTranscripts(searchQuery = '') {
             try {
-                const url = 'api.php?action=transcripts' + (searchQuery ? '&search=' + encodeURIComponent(searchQuery) : '');
+                let url = 'api.php?action=transcripts';
+                if (searchQuery) url += '&search=' + encodeURIComponent(searchQuery);
+                if (transcriptTypeFilter) url += '&type=' + encodeURIComponent(transcriptTypeFilter);
+
                 const res = await fetch(url);
                 const data = await res.json();
 
@@ -713,8 +835,8 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 const quickContainer = document.getElementById('dashboardTranscriptsContainer');
 
                 if (!data.success || !data.transcripts || data.transcripts.length === 0) {
-                    const emptyHtml = `<div class="text-center py-6 text-slate-500 text-xs">No in-call transcripts saved yet. During video calls, any message or note sent is automatically archived here.</div>`;
-                    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No security transcripts recorded.</td></tr>`;
+                    const emptyHtml = `<div class="text-center py-6 text-slate-400 text-xs">No transcripts matching criteria. In-call text messages are recorded here for security audit.</div>`;
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No transcripts recorded.</td></tr>`;
                     if (quickContainer) quickContainer.innerHTML = emptyHtml;
                     return;
                 }
@@ -722,20 +844,26 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 // Render Table in Transcripts Tab
                 let tableHtml = '';
                 data.transcripts.forEach(t => {
+                    const isAudio = (t.call_type === 'audio');
+                    const typeBadge = isAudio
+                        ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">🎙️ Audio Call</span>`
+                        : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">📹 Video Call</span>`;
+
                     tableHtml += `
-                        <tr class="hover:bg-slate-900/40">
-                            <td class="py-3 px-6 font-mono text-slate-300 font-bold">${t.room_id}</td>
-                            <td class="py-3 px-4 font-bold text-white">${t.caller_name || 'Client'}</td>
-                            <td class="py-3 px-4 text-slate-300">${t.receiver_name || 'Advisor'}</td>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="py-3 px-6 font-mono text-slate-700 font-bold">${t.room_id}</td>
+                            <td class="py-3 px-4">${typeBadge}</td>
+                            <td class="py-3 px-4 font-bold text-slate-900">${t.caller_name || 'Client'}</td>
+                            <td class="py-3 px-4 text-slate-700 font-medium">${t.receiver_name || 'Consultant'}</td>
                             <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-black bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200">
                                     ${t.message_count} msgs
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-slate-400 max-w-[200px] truncate italic">"${t.snippet || '...'}"</td>
-                            <td class="py-3 px-4 text-slate-400 text-[11px] font-mono">${t.last_message_at}</td>
+                            <td class="py-3 px-4 text-slate-600 max-w-[220px] truncate italic">"${t.snippet || '...'}"</td>
+                            <td class="py-3 px-4 text-slate-500 text-[11px] font-mono">${t.last_message_at}</td>
                             <td class="py-3 px-6 text-right">
-                                <button onclick="viewTranscriptDetail('${t.room_id}')" class="px-3 py-1 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-xs font-bold transition-colors">
+                                <button onclick="viewTranscriptDetail('${t.room_id}')" class="px-3 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-xs font-bold transition-colors">
                                     <i class="fa-solid fa-eye mr-1"></i> Audit Transcript
                                 </button>
                             </td>
@@ -747,18 +875,19 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 if (quickContainer) {
                     let quickHtml = '<div class="space-y-3">';
                     data.transcripts.slice(0, 3).forEach(t => {
+                        const isAudio = (t.call_type === 'audio');
                         quickHtml += `
-                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex items-center justify-between">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex items-center justify-between">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-xs">
-                                        <i class="fa-solid fa-message"></i>
+                                    <div class="w-8 h-8 rounded-lg ${isAudio ? 'bg-amber-100 text-amber-700' : 'bg-purple-100 text-purple-700'} flex items-center justify-center font-bold text-xs">
+                                        <i class="fa-solid ${isAudio ? 'fa-microphone-lines' : 'fa-message'}"></i>
                                     </div>
                                     <div>
-                                        <p class="text-xs font-bold text-white">${t.caller_name || 'Client'} ↔ ${t.receiver_name || 'Advisor'} (${t.message_count} messages)</p>
-                                        <p class="text-[11px] text-slate-400 italic truncate max-w-md">"${t.snippet || ''}"</p>
+                                        <p class="text-xs font-bold text-slate-900">${t.caller_name || 'Client'} ↔ ${t.receiver_name || 'Advisor'} (${t.message_count} msgs)</p>
+                                        <p class="text-[11px] text-slate-500 italic truncate max-w-md">"${t.snippet || ''}"</p>
                                     </div>
                                 </div>
-                                <button onclick="viewTranscriptDetail('${t.room_id}')" class="px-3 py-1 bg-purple-500/15 hover:bg-purple-500/25 text-purple-400 border border-purple-500/30 rounded-lg text-xs font-bold">
+                                <button onclick="viewTranscriptDetail('${t.room_id}')" class="px-3 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-xs font-bold">
                                     Audit
                                 </button>
                             </div>`;
@@ -771,13 +900,14 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
             }
         }
 
+        // View Detailed Transcript in Light Mode Modal
         async function viewTranscriptDetail(roomId) {
             try {
                 const res = await fetch(`api.php?action=transcript_detail&room_id=${encodeURIComponent(roomId)}`);
                 const data = await res.json();
 
                 if (!data.success) {
-                    showToast(data.message || 'Error loading transcript', 'error');
+                    alert(data.message || 'Error loading transcript');
                     return;
                 }
 
@@ -785,49 +915,57 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                 const call = data.call || {};
                 const messages = data.messages || [];
 
+                const isAudio = (call.call_type === 'audio');
+                const modalTypeIcon = document.getElementById('modalTypeIcon');
+                if (isAudio) {
+                    modalTypeIcon.className = "w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-lg";
+                    modalTypeIcon.innerHTML = `<i class="fa-solid fa-microphone-lines"></i>`;
+                    document.getElementById('modalAudioBanner').classList.remove('hidden');
+                } else {
+                    modalTypeIcon.className = "w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-lg";
+                    modalTypeIcon.innerHTML = `<i class="fa-solid fa-video"></i>`;
+                    document.getElementById('modalAudioBanner').classList.add('hidden');
+                }
+
                 document.getElementById('modalCallHeader').innerHTML = `
                     <div class="flex items-center gap-2">
-                        <span class="text-slate-400">Caller:</span> <strong class="text-white">${call.caller_name || 'Client'}</strong>
-                        <span class="text-slate-600">|</span>
-                        <span class="text-slate-400">Advisor:</span> <strong class="text-emerald-400">${call.receiver_name || 'Advisor'}</strong>
+                        <span class="text-slate-500 font-semibold">Client:</span> <strong class="text-slate-900 font-bold">${call.caller_name || 'Client'}</strong>
+                        <span class="mx-2 text-slate-400">↔</span>
+                        <span class="text-slate-500 font-semibold">Advisor:</span> <strong class="text-slate-900 font-bold">${call.receiver_name || 'Advisor'}</strong>
+                        <span class="ml-3 px-2 py-0.5 rounded text-[10px] uppercase font-bold ${isAudio ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${isAudio ? '🎙️ Audio' : '📹 Video'}</span>
                     </div>
-                    <div>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-300">
-                            Status: ${call.status || 'Archived'} (${call.duration_seconds || 0}s)
-                        </span>
-                    </div>`;
+                    <div class="font-mono text-slate-600 font-bold">
+                        Duration: ${formatSeconds(call.duration_seconds || 0)} • Cost: ₹${parseFloat(call.total_cost || 0).toFixed(2)}
+                    </div>
+                `;
 
-                const body = document.getElementById('modalMessagesBody');
+                const msgBody = document.getElementById('modalMessagesBody');
                 if (messages.length === 0) {
-                    body.innerHTML = `<div class="text-center py-8 text-slate-500">No messages found for this call room.</div>`;
+                    msgBody.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">No text messages recorded during this consultation session.</div>`;
                 } else {
                     let msgHtml = '';
                     messages.forEach(m => {
-                        const isClient = m.sender_role === 'client';
-                        const bubbleBg = isClient ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-emerald-950/70 border-emerald-800 text-emerald-100';
-                        const roleColor = isClient ? 'text-blue-400' : 'text-emerald-400';
-
+                        const isConsultant = (m.sender_role === 'consultant');
                         msgHtml += `
-                            <div class="flex items-start gap-3">
-                                <img src="${m.sender_avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80'}" class="w-8 h-8 rounded-full object-cover border border-slate-700 shrink-0 mt-0.5">
-                                <div class="flex-1">
-                                    <div class="flex items-center gap-2 mb-1">
-                                        <span class="font-bold text-xs text-white">${m.sender_name || 'Participant'}</span>
-                                        <span class="text-[10px] font-bold uppercase ${roleColor}">[${m.sender_role}]</span>
-                                        <span class="text-[10px] text-slate-500 font-mono">${m.created_at}</span>
-                                    </div>
-                                    <div class="p-3 rounded-xl border text-xs leading-relaxed ${bubbleBg}">
-                                        ${m.message}
-                                    </div>
+                            <div class="flex flex-col ${isConsultant ? 'items-end' : 'items-start'}">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-[11px] font-bold ${isConsultant ? 'text-teal-700' : 'text-blue-700'}">${m.sender_name || 'User'}</span>
+                                    <span class="text-[9px] uppercase font-black px-1.5 py-0.5 rounded ${isConsultant ? 'bg-teal-100 text-teal-800' : 'bg-blue-100 text-blue-800'}">${isConsultant ? 'Advisor Pro' : 'Client'}</span>
+                                    <span class="text-[10px] text-slate-400 font-mono">${m.created_at}</span>
+                                </div>
+                                <div class="p-3.5 rounded-2xl max-w-lg text-xs leading-relaxed shadow-sm ${isConsultant ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-white border border-slate-200 text-slate-900 rounded-tl-none'}">
+                                    ${escapeHtml(m.message)}
                                 </div>
                             </div>`;
                     });
-                    body.innerHTML = msgHtml;
+                    msgBody.innerHTML = msgHtml;
                 }
 
+                document.getElementById('modalMessageCount').textContent = `${messages.length} Messages Logged in Session`;
                 document.getElementById('transcriptModal').classList.remove('hidden');
+
             } catch (e) {
-                showToast("Failed to fetch transcript details", "error");
+                console.error("Transcript detail error:", e);
             }
         }
 
@@ -835,132 +973,86 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
             document.getElementById('transcriptModal').classList.add('hidden');
         }
 
-        function renderRecentCalls(calls) {
-            const tbody = document.getElementById('recentCallsBody');
-            if (!tbody) return;
-
-            if (!calls || calls.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500 text-xs">No historical call records found.</td></tr>`;
-                return;
-            }
-
-            let html = '';
-            calls.forEach(c => {
-                let statusColor = 'bg-slate-800 text-slate-400 border-slate-700';
-                if (c.status === 'ended') statusColor = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
-                if (c.status === 'rejected') statusColor = 'bg-red-500/10 text-red-400 border-red-500/30';
-                if (c.status === 'ringing') statusColor = 'bg-amber-500/10 text-amber-400 border-amber-500/30';
-
-                html += `
-                    <tr class="hover:bg-slate-900/40">
-                        <td class="py-2.5 px-6 font-mono text-slate-400 text-[11px]">${c.room_id}</td>
-                        <td class="py-2.5 px-4 font-bold text-white">${c.caller_name || 'Client #' + c.caller_id}</td>
-                        <td class="py-2.5 px-4 text-slate-300">${c.receiver_name || 'Advisor #' + c.receiver_id}</td>
-                        <td class="py-2.5 px-4 uppercase text-[10px] font-bold text-slate-400">${c.call_type}</td>
-                        <td class="py-2.5 px-4 text-slate-300">${c.duration_seconds > 0 ? Math.round(c.duration_seconds/60) + 'm ' + (c.duration_seconds%60) + 's' : '0s'}</td>
-                        <td class="py-2.5 px-4 font-bold text-emerald-400">₹${parseFloat(c.total_cost || 0).toFixed(0)}</td>
-                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${statusColor}">${c.status}</span></td>
-                        <td class="py-2.5 px-6 text-right text-slate-400 font-mono text-[11px]">${c.created_at || '—'}</td>
-                    </tr>`;
-            });
-            tbody.innerHTML = html;
+        function printTranscript() {
+            window.print();
         }
 
-        async function toggleUserOnline(userId, newStatus) {
+        // Actions: Toggle Online Presence
+        async function toggleOnline(userId, newStatus) {
             try {
-                const res = await fetch('api.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'toggle_online', user_id: userId, is_online: newStatus })
-                });
+                const fd = new FormData();
+                fd.append('user_id', userId);
+                fd.append('is_online', newStatus);
+
+                const res = await fetch('api.php?action=toggle_online', { method: 'POST', body: fd });
                 const data = await res.json();
                 if (data.success) {
-                    showToast(data.message, 'success');
-                    pollLiveData();
+                    refreshData();
                 } else {
-                    showToast(data.message, 'error');
+                    alert(data.message || 'Operation failed');
                 }
             } catch (e) {
-                showToast("Failed to update status", 'error');
+                console.error(e);
             }
         }
 
+        // Actions: Terminate Call
         async function terminateCall(roomId) {
-            if (!confirm(`Are you sure you want to terminate call session ${roomId}?`)) return;
+            if (!confirm(`Are you sure you want to terminate active consultation ${roomId}?`)) return;
+
             try {
-                const res = await fetch('api.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'terminate_call', room_id: roomId })
-                });
+                const fd = new FormData();
+                fd.append('room_id', roomId);
+
+                const res = await fetch('api.php?action=terminate_call', { method: 'POST', body: fd });
                 const data = await res.json();
                 if (data.success) {
-                    showToast(data.message, 'success');
-                    pollLiveData();
+                    refreshData(true);
                 } else {
-                    showToast(data.message, 'error');
+                    alert(data.message || 'Failed to terminate call');
                 }
             } catch (e) {
-                showToast("Failed to terminate call", 'error');
+                console.error(e);
             }
         }
 
-        async function deleteUser(userId, userName) {
-            if (!confirm(`Delete user "${userName}" (ID: ${userId})? This will remove all their call history.`)) return;
+        // Actions: Delete User
+        async function deleteUser(userId, name) {
+            if (!confirm(`Permanently remove ${name} (ID: ${userId}) from Clarity platform?`)) return;
+
             try {
-                const res = await fetch('api.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'delete_user', user_id: userId })
-                });
+                const fd = new FormData();
+                fd.append('user_id', userId);
+
+                const res = await fetch('api.php?action=delete_user', { method: 'POST', body: fd });
                 const data = await res.json();
                 if (data.success) {
-                    showToast(data.message, 'success');
-                    pollLiveData();
+                    refreshData();
                 } else {
-                    showToast(data.message, 'error');
+                    alert(data.message || 'Failed to delete user');
                 }
             } catch (e) {
-                showToast("Failed to delete user", 'error');
+                console.error(e);
             }
         }
 
-        function toggleAutoRefresh() {
-            isAutoRefresh = !isAutoRefresh;
-            const btn = document.getElementById('toggleRefreshBtn');
-            const dot = document.getElementById('sidebarPulseDot');
-            const status = document.getElementById('syncStatus');
-
-            if (isAutoRefresh) {
-                btn.textContent = 'Active (4s)';
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-live';
-                status.textContent = 'Every 4s';
-                pollTimer = setInterval(pollLiveData, 4000);
-            } else {
-                btn.textContent = 'Paused';
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
-                status.textContent = 'Paused';
-                clearInterval(pollTimer);
-            }
+        // Helpers
+        function formatSeconds(secs) {
+            const m = Math.floor(secs / 60).toString().padLeft(2, '0');
+            const s = (secs % 60).toString().padLeft(2, '0');
+            return `${m}:${s}`;
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const bg = type === 'success' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-red-600 text-white border-red-400';
-            toast.className = `p-3 rounded-xl border shadow-xl text-xs font-bold transition-all transform duration-300 pointer-events-auto flex items-center gap-2 ${bg}`;
-            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
         }
 
-        // Init
-        pollLiveData();
-        pollTimer = setInterval(pollLiveData, 4000);
-        loadTranscripts();
+        // Initial Data Fetch & 3-second Heartbeat
+        refreshData();
+        setInterval(refreshData, 3000);
     </script>
 </body>
 </html>

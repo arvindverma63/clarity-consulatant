@@ -42,18 +42,47 @@ try {
     $senderName = $user ? $user['name'] : 'User #' . $senderId;
     $senderRole = $user ? $user['role'] : 'client';
 
-    // 2. Insert into call_messages table for permanent security audit
-    $insert = $conn->prepare("
-        INSERT INTO call_messages (room_id, sender_id, sender_name, sender_role, message)
-        VALUES (:room_id, :sender_id, :sender_name, :sender_role, :message)
-    ");
-    $insert->execute([
-        ':room_id'     => $roomId,
-        ':sender_id'   => $senderId,
-        ':sender_name' => $senderName,
-        ':sender_role' => $senderRole,
-        ':message'     => $message,
-    ]);
+    // 2. Determine call_type from request input or call_sessions
+    $callType = trim($input['call_type'] ?? '');
+    if (empty($callType)) {
+        try {
+            $csStmt = $conn->prepare("SELECT call_type FROM call_sessions WHERE room_id = :room_id LIMIT 1");
+            $csStmt->execute([':room_id' => $roomId]);
+            $cs = $csStmt->fetch();
+            $callType = $cs ? $cs['call_type'] : 'audio';
+        } catch (Exception $e) {
+            $callType = 'audio';
+        }
+    }
+
+    // 3. Insert into call_messages table for permanent security audit
+    try {
+        $insert = $conn->prepare("
+            INSERT INTO call_messages (room_id, sender_id, sender_name, sender_role, call_type, message)
+            VALUES (:room_id, :sender_id, :sender_name, :sender_role, :call_type, :message)
+        ");
+        $insert->execute([
+            ':room_id'     => $roomId,
+            ':sender_id'   => $senderId,
+            ':sender_name' => $senderName,
+            ':sender_role' => $senderRole,
+            ':call_type'   => $callType,
+            ':message'     => $message,
+        ]);
+    } catch (PDOException $ex) {
+        // Fallback without call_type if column pending migration
+        $insert = $conn->prepare("
+            INSERT INTO call_messages (room_id, sender_id, sender_name, sender_role, message)
+            VALUES (:room_id, :sender_id, :sender_name, :sender_role, :message)
+        ");
+        $insert->execute([
+            ':room_id'     => $roomId,
+            ':sender_id'   => $senderId,
+            ':sender_name' => $senderName,
+            ':sender_role' => $senderRole,
+            ':message'     => $message,
+        ]);
+    }
 
     $messageId = $conn->lastInsertId();
 
@@ -63,6 +92,7 @@ try {
         'sender_id'   => $senderId,
         'sender_name' => $senderName,
         'sender_role' => $senderRole,
+        'call_type'   => $callType,
         'message'     => $message,
         'created_at'  => date('Y-m-d H:i:s'),
     ], 201);

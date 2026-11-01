@@ -213,42 +213,77 @@ if ($action === 'delete_user') {
 }
 
 // -------------------------------------------------------------
-// 5. GET: Security Call Transcripts List
+// 5. GET: Security Call Transcripts List (Audio & Video)
 // -------------------------------------------------------------
 if ($action === 'transcripts') {
     try {
-        $search = trim($_GET['search'] ?? '');
+        $search     = trim($_GET['search'] ?? '');
+        $typeFilter = trim($_GET['type'] ?? ''); // 'audio', 'video', or '' (all)
+
         $sql = "
             SELECT 
                 cm.room_id,
                 COUNT(cm.id) as message_count,
                 MAX(cm.created_at) as last_message_at,
-                (SELECT message FROM call_messages WHERE room_id = cm.room_id ORDER BY id DESC LIMIT 1) as snippet,
-                cs.call_type,
-                cs.status as call_status,
-                cs.duration_seconds,
-                cs.total_cost,
-                c.name as caller_name, c.avatar as caller_avatar,
-                r.name as receiver_name, r.avatar as receiver_avatar
+                COALESCE(
+                    (SELECT cs.call_type FROM call_sessions cs WHERE cs.room_id = cm.room_id LIMIT 1),
+                    (SELECT cm2.call_type FROM call_messages cm2 WHERE cm2.room_id = cm.room_id AND cm2.call_type IS NOT NULL LIMIT 1),
+                    'audio'
+                ) as call_type,
+                COALESCE(
+                    (SELECT cs.duration_seconds FROM call_sessions cs WHERE cs.room_id = cm.room_id LIMIT 1),
+                    0
+                ) as duration_seconds,
+                COALESCE(
+                    (SELECT cs.total_cost FROM call_sessions cs WHERE cs.room_id = cm.room_id LIMIT 1),
+                    0.00
+                ) as total_cost,
+                COALESCE(
+                    (SELECT c.name FROM call_sessions cs JOIN users c ON cs.caller_id = c.id WHERE cs.room_id = cm.room_id LIMIT 1),
+                    (SELECT cm3.sender_name FROM call_messages cm3 WHERE cm3.room_id = cm.room_id AND cm3.sender_role = 'client' LIMIT 1),
+                    'Client'
+                ) as caller_name,
+                COALESCE(
+                    (SELECT r.name FROM call_sessions cs JOIN users r ON cs.receiver_id = r.id WHERE cs.room_id = cm.room_id LIMIT 1),
+                    (SELECT cm4.sender_name FROM call_messages cm4 WHERE cm4.room_id = cm.room_id AND cm4.sender_role = 'consultant' LIMIT 1),
+                    'Consultant Advisor'
+                ) as receiver_name,
+                (SELECT cm5.message FROM call_messages cm5 WHERE cm5.room_id = cm.room_id ORDER BY cm5.id DESC LIMIT 1) as snippet
             FROM call_messages cm
-            LEFT JOIN call_sessions cs ON cm.room_id = cs.room_id
-            LEFT JOIN users c ON cs.caller_id = c.id
-            LEFT JOIN users r ON cs.receiver_id = r.id
         ";
 
+        $where = [];
+        $params = [];
+
         if (!empty($search)) {
-            $sql .= " WHERE cm.message LIKE :search OR cm.room_id LIKE :search OR c.name LIKE :search OR r.name LIKE :search";
+            $where[] = "(cm.message LIKE :search OR cm.room_id LIKE :search OR cm.sender_name LIKE :search)";
+            $params[':search'] = "%{$search}%";
         }
 
-        $sql .= " GROUP BY cm.room_id ORDER BY last_message_at DESC LIMIT 50";
+        if (!empty($typeFilter) && in_array($typeFilter, ['audio', 'video'])) {
+            $where[] = "(
+                (SELECT cs.call_type FROM call_sessions cs WHERE cs.room_id = cm.room_id LIMIT 1) = :typeFilter
+                OR (SELECT cm_f.call_type FROM call_messages cm_f WHERE cm_f.room_id = cm.room_id LIMIT 1) = :typeFilter
+            )";
+            $params[':typeFilter'] = $typeFilter;
+        }
+
+        if (!empty($where)) {
+            $sql .= " WHERE " . implode(" AND ", $where);
+        }
+
+        $sql .= " GROUP BY cm.room_id ORDER BY last_message_at DESC LIMIT 100";
 
         $stmt = $conn->prepare($sql);
-        if (!empty($search)) {
-            $stmt->execute([':search' => "%{$search}%"]);
-        } else {
-            $stmt->execute();
-        }
+        $stmt->execute($params);
         $transcripts = $stmt->fetchAll();
+
+        foreach ($transcripts as &$t) {
+            $t['message_count']    = (int) $t['message_count'];
+            $t['duration_seconds'] = (int) $t['duration_seconds'];
+            $t['total_cost']       = (float) $t['total_cost'];
+            $t['call_type']        = strtolower($t['call_type'] ?? 'audio');
+        }
 
         echo json_encode(['success' => true, 'transcripts' => $transcripts]);
         exit;
@@ -285,22 +320,48 @@ if ($action === 'transcript_detail') {
         $callStmt->execute([':room_id' => $roomId]);
         $call = $callStmt->fetch();
 
-        // Messages
+        // Messages in strict chronological sequence
         $msgStmt = $conn->prepare("
             SELECT cm.id, cm.room_id, cm.sender_id, cm.sender_name, cm.sender_role, cm.message, cm.created_at,
-                   u.avatar as sender_avatar
+                   COALESCE(cm.call_type, 'audio') as call_type,
+                   u.avatar as sender_avatar, u.role as user_role
             FROM call_messages cm
             LEFT JOIN users u ON cm.sender_id = u.id
             WHERE cm.room_id = :room_id
-            ORDER BY cm.created_at ASC
+            ORDER BY cm.created_at ASC, cm.id ASC
         ");
         $msgStmt->execute([':room_id' => $roomId]);
         $messages = $msgStmt->fetchAll();
 
+        // Synthesize metadata if call_sessions entry was missing
+        if (!$call && count($messages) > 0) {
+            $firstMsg = $messages[0];
+            $clientName = 'Client';
+            $consultantName = 'Consultant Advisor';
+            foreach ($messages as $m) {
+                if ($m['sender_role'] === 'client' && !empty($m['sender_name'])) $clientName = $m['sender_name'];
+                if ($m['sender_role'] === 'consultant' && !empty($m['sender_name'])) $consultantName = $m['sender_name'];
+            }
+            $call = [
+                'room_id'          => $roomId,
+                'call_type'        => $firstMsg['call_type'] ?? 'audio',
+                'status'           => 'completed',
+                'duration_seconds' => 0,
+                'total_cost'       => 0.00,
+                'caller_name'      => $clientName,
+                'caller_role'      => 'client',
+                'receiver_name'    => $consultantName,
+                'receiver_role'    => 'consultant',
+                'start_time'       => $firstMsg['created_at'],
+                'end_time'         => end($messages)['created_at'],
+            ];
+        }
+
         echo json_encode([
             'success'  => true,
             'call'     => $call,
-            'messages' => $messages
+            'messages' => $messages,
+            'count'    => count($messages),
         ]);
         exit;
     } catch (Exception $e) {

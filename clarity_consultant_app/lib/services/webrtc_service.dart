@@ -146,6 +146,11 @@ class WebRtcService {
     }
   }
 
+  void toggleSpeaker() {
+    isSpeakerOn = !isSpeakerOn;
+    Helper.setSpeakerphoneOn(isSpeakerOn);
+  }
+
   Future<void> dispose() async {
     try {
       _localStream?.getTracks().forEach((track) => track.stop());

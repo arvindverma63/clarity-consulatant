@@ -71,6 +71,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
             peerName: widget.callSession.peerName ?? 'Consultant',
             peerAvatar: widget.callSession.peerAvatar,
             isCaller: false,
+            callType: widget.callSession.callType,
           ),
         ),
       );
