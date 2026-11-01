@@ -83,7 +83,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   void _startIncomingCallListener() {
     // 1. Instant Real-time Firebase Firestore Stream Listener (sub-100ms)
     final currentUser = ApiService().currentUser;
-    if (currentUser != null && FirebaseSignalingService().isInitialized) {
+    if (currentUser != null && currentUser.id > 0 && FirebaseSignalingService().isInitialized) {
       _firebaseCallSubscription?.cancel();
       _firebaseCallSubscription = FirebaseSignalingService().listenForIncomingCalls(
         myUserId: currentUser.id,

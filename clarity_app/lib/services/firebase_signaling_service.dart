@@ -114,22 +114,27 @@ class FirebaseSignalingService {
     if (!isInitialized || _firestore == null) return null;
 
     final roomRef = _firestore!.collection('call_rooms').doc(roomId);
-    return roomRef.snapshots().listen((snapshot) {
-      if (!snapshot.exists) return;
-      final data = snapshot.data();
-      if (data != null) {
-        if (data['status'] == 'rejected') {
-          onRejected?.call();
-        } else if (data['status'] == 'accepted' && data['answer'] != null) {
-          final answerMap = data['answer'];
-          final answer = RTCSessionDescription(
-            answerMap['sdp'],
-            answerMap['type'],
-          );
-          onAnswer(answer);
+    return roomRef.snapshots().listen(
+      (snapshot) {
+        if (!snapshot.exists) return;
+        final data = snapshot.data();
+        if (data != null) {
+          if (data['status'] == 'rejected') {
+            onRejected?.call();
+          } else if (data['status'] == 'accepted' && data['answer'] != null) {
+            final answerMap = data['answer'];
+            final answer = RTCSessionDescription(
+              answerMap['sdp'],
+              answerMap['type'],
+            );
+            onAnswer(answer);
+          }
         }
-      }
-    });
+      },
+      onError: (error) {
+        debugPrint('listenForAnswer stream notice: $error');
+      },
+    );
   }
 
   // Reject Call Room
@@ -184,21 +189,26 @@ class FirebaseSignalingService {
         .doc(roomId)
         .collection(subCollection);
 
-    return candidatesRef.snapshots().listen((snapshot) {
-      for (var change in snapshot.docChanges) {
-        if (change.type == DocumentChangeType.added) {
-          final data = change.doc.data();
-          if (data != null) {
-            final candidate = RTCIceCandidate(
-              data['candidate'],
-              data['sdpMid'],
-              data['sdpMLineIndex'],
-            );
-            onCandidate(candidate);
+    return candidatesRef.snapshots().listen(
+      (snapshot) {
+        for (var change in snapshot.docChanges) {
+          if (change.type == DocumentChangeType.added) {
+            final data = change.doc.data();
+            if (data != null) {
+              final candidate = RTCIceCandidate(
+                data['candidate'],
+                data['sdpMid'],
+                data['sdpMLineIndex'],
+              );
+              onCandidate(candidate);
+            }
           }
         }
-      }
-    });
+      },
+      onError: (error) {
+        debugPrint('listenForRemoteCandidates stream notice: $error');
+      },
+    );
   }
 
   // 6. Real-time Incoming Call Listener (Zero Polling)
@@ -206,7 +216,7 @@ class FirebaseSignalingService {
     required int myUserId,
     required Function(Map<String, dynamic> callData) onIncomingCall,
   }) {
-    if (!isInitialized || _firestore == null) return null;
+    if (!isInitialized || _firestore == null || myUserId <= 0) return null;
 
     final query = _firestore!
         .collection('call_rooms')
@@ -214,13 +224,18 @@ class FirebaseSignalingService {
         .where('status', isEqualTo: 'ringing')
         .limit(1);
 
-    return query.snapshots().listen((snapshot) {
-      if (snapshot.docs.isNotEmpty) {
-        final doc = snapshot.docs.first;
-        final data = doc.data();
-        onIncomingCall(data);
-      }
-    });
+    return query.snapshots().listen(
+      (snapshot) {
+        if (snapshot.docs.isNotEmpty) {
+          final doc = snapshot.docs.first;
+          final data = doc.data();
+          onIncomingCall(data);
+        }
+      },
+      onError: (error) {
+        debugPrint('Firestore incoming call stream notice (using REST polling): $error');
+      },
+    );
   }
 
   // 7. End / Hangup Room

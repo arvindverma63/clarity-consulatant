@@ -134,14 +134,16 @@ class CallNotificationService {
   /// Save the FCM token to Firestore so callers can push to this user
   Future<void> saveDeviceToken(String token) async {
     final user = ApiService().currentUser;
-    if (user != null) {
+    if (user != null && user.id > 0) {
       try {
         await FirebaseFirestore.instance.collection('users').doc('${user.id}').set({
           'user_id': user.id,
           'name': user.name,
           'fcm_token': token,
           'updated_at': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        }, SetOptions(merge: true)).catchError((e) {
+          debugPrint('Firestore save token notice: $e');
+        });
         await ApiService().updateDeviceToken(token);
         debugPrint('✓ Saved FCM token to Firestore and Backend for consultant ${user.id}');
       } catch (e) {

@@ -56,7 +56,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   void _startIncomingCallListener() {
     // 1. Instant Real-time Firebase Firestore Stream Listener (sub-100ms)
     final currentUser = ApiService().currentUser;
-    if (currentUser != null && FirebaseSignalingService().isInitialized) {
+    if (currentUser != null && currentUser.id > 0 && FirebaseSignalingService().isInitialized) {
       _firebaseCallSubscription?.cancel();
       _firebaseCallSubscription = FirebaseSignalingService().listenForIncomingCalls(
         myUserId: currentUser.id,
@@ -461,22 +461,25 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }) {
     final isSelected = _currentIndex == index;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
         color: isSelected ? const Color(0xFF0F766E).withValues(alpha: 0.1) : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
-        border: isSelected
-            ? Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.3), width: 1)
-            : null,
-      ),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        leading: Icon(
-          icon,
-          color: isSelected ? const Color(0xFF0F766E) : const Color(0xFF64748B),
-          size: 22,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: isSelected
+              ? const BorderSide(color: Color(0x4D0F766E), width: 1)
+              : BorderSide.none,
         ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          leading: Icon(
+            icon,
+            color: isSelected ? const Color(0xFF0F766E) : const Color(0xFF64748B),
+            size: 22,
+          ),
         title: Text(
           title,
           style: TextStyle(
@@ -514,6 +517,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           setState(() => _currentIndex = index);
         },
       ),
-    );
+    ),
+  );
   }
 }

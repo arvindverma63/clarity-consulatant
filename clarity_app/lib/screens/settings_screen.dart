@@ -107,12 +107,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           // Section: Wallet & Calling Balance
           _buildSectionHeader('WALLET & CALLING MINUTES'),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
             ),
+            clipBehavior: Clip.antiAlias,
             child: ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
@@ -137,12 +139,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // Section: Media & Video Quality
           _buildSectionHeader('VIDEO & AUDIO ENGINE'),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 SwitchListTile.adaptive(
@@ -183,12 +187,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // Section: Notifications & Alerts
           _buildSectionHeader('CALL NOTIFICATIONS'),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 SwitchListTile.adaptive(
@@ -255,12 +261,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // Section: About & Sign Out
           _buildSectionHeader('APP INFO & LOGOUT'),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 const ListTile(
