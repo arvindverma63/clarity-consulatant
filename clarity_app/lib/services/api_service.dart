@@ -316,13 +316,24 @@ class ApiService {
 
   // --- Consultants Endpoints ---
 
-  Future<List<UserModel>> getConsultants({String? category, String? search}) async {
+  Future<List<UserModel>> getConsultants({
+    String? category,
+    String? search,
+    bool? isOnline,
+    String? sort,
+  }) async {
     final queryParams = <String, String>{};
     if (category != null && category.isNotEmpty && category != 'All') {
       queryParams['category'] = category;
     }
     if (search != null && search.isNotEmpty) {
       queryParams['search'] = search;
+    }
+    if (isOnline != null && isOnline) {
+      queryParams['is_online'] = '1';
+    }
+    if (sort != null && sort.isNotEmpty) {
+      queryParams['sort'] = sort;
     }
 
     final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/consultants/index.php')

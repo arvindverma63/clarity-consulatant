@@ -13,6 +13,7 @@ ResponseHelper::initCors();
 $category  = trim($_GET['category'] ?? '');
 $search    = trim($_GET['search'] ?? '');
 $isOnline  = isset($_GET['is_online']) ? intval($_GET['is_online']) : null;
+$sort      = trim($_GET['sort'] ?? 'rating');
 
 $dbInstance = new Database();
 $conn = $dbInstance->getConnection();
@@ -46,7 +47,21 @@ try {
         $params[':is_online'] = $isOnline;
     }
 
-    $sql .= " ORDER BY rating DESC, reviews_count DESC";
+    switch ($sort) {
+        case 'price_asc':
+            $sql .= " ORDER BY hourly_rate ASC, rating DESC";
+            break;
+        case 'price_desc':
+            $sql .= " ORDER BY hourly_rate DESC, rating DESC";
+            break;
+        case 'reviews':
+            $sql .= " ORDER BY reviews_count DESC, rating DESC";
+            break;
+        case 'rating':
+        default:
+            $sql .= " ORDER BY rating DESC, reviews_count DESC";
+            break;
+    }
 
     $stmt = $conn->prepare($sql);
     $stmt->execute($params);
