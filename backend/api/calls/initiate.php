@@ -39,7 +39,7 @@ if (!$conn) {
 
 try {
     // Check receiver exists
-    $recStmt = $conn->prepare("SELECT id, name, avatar, role, is_online FROM users WHERE id = :id LIMIT 1");
+    $recStmt = $conn->prepare("SELECT id, name, avatar, role, is_online, device_token FROM users WHERE id = :id LIMIT 1");
     $recStmt->execute([':id' => $receiverId]);
     $receiver = $recStmt->fetch();
 
@@ -64,6 +64,52 @@ try {
     ]);
 
     $sessionId = $conn->lastInsertId();
+
+    // Trigger FCM background push if receiver has a registered device_token
+    if (!empty($receiver['device_token'])) {
+        $callerStmt = $conn->prepare("SELECT name, avatar, title FROM users WHERE id = :id LIMIT 1");
+        $callerStmt->execute([':id' => $callerId]);
+        $callerUser = $callerStmt->fetch();
+        $callerName = $callerUser ? $callerUser['name'] : 'Clarity User';
+        $callerAvatar = $callerUser ? ($callerUser['avatar'] ?? '') : '';
+        $callerTitle = $callerUser ? ($callerUser['title'] ?? '') : '';
+
+        $fcmPayload = [
+            'to' => $receiver['device_token'],
+            'priority' => 'high',
+            'content_available' => true,
+            'notification' => [
+                'title' => '📞 Incoming ' . ucfirst($callType) . ' Call',
+                'body' => $callerName . ' is calling you on Clarity...',
+                'sound' => 'whatsapp_ringtone',
+                'android_channel_id' => 'clarity_incoming_calls',
+                'click_action' => 'FLUTTER_NOTIFICATION_CLICK'
+            ],
+            'data' => [
+                'type' => 'incoming_call',
+                'room_id' => $roomId,
+                'caller_id' => strval($callerId),
+                'caller_name' => $callerName,
+                'caller_avatar' => $callerAvatar,
+                'caller_title' => $callerTitle,
+                'call_type' => $callType,
+                'click_action' => 'FLUTTER_NOTIFICATION_CLICK'
+            ]
+        ];
+
+        $ch = curl_init('https://fcm.googleapis.com/fcm/send');
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Authorization: key=AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA',
+            'Content-Type: application/json'
+        ]);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 3);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fcmPayload));
+        curl_exec($ch);
+        curl_close($ch);
+    }
 
     ResponseHelper::success("Call initiated successfully", [
         'session_id'  => intval($sessionId),

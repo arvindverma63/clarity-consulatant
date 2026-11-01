@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
+import '../services/call_notification_service.dart';
 import '../widgets/clarity_logo.dart';
 import 'main_shell_screen.dart';
 import 'register_screen.dart';
@@ -83,6 +85,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     setState(() => _isLoading = false);
 
     if (result['success'] == true) {
+      FirebaseMessaging.instance.getToken().then((token) {
+        if (token != null) CallNotificationService().saveDeviceToken(token);
+      }).catchError((_) {});
+
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) => const MainShellScreen(),

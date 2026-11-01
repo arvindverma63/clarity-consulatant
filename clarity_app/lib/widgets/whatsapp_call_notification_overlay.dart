@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/call_sound_service.dart';
+import '../services/call_notification_service.dart';
 import '../services/firebase_signaling_service.dart';
 import '../screens/incoming_call_screen.dart';
 import '../screens/video_call_screen.dart';
@@ -113,6 +114,7 @@ class WhatsAppCallNotificationOverlay {
     _isShowing = false;
     _currentSession = null;
     if (stopSound) {
+      CallNotificationService().cancelCallNotification();
       CallSoundService().stopAllSounds();
     }
   }

@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:http/http.dart' as http;
 import '../firebase_options.dart';
+import 'api_service.dart';
 
 class FirebaseSignalingService {
   static final FirebaseSignalingService _instance = FirebaseSignalingService._internal();
@@ -60,6 +63,18 @@ class FirebaseSignalingService {
         },
         'created_at': FieldValue.serverTimestamp(),
       });
+
+      // Dispatch FCM Push Notification to wake up receiver's device if closed
+      _dispatchFcmPush(
+        receiverId: receiverId,
+        roomId: roomId,
+        callerId: callerId,
+        callerName: callerName ?? 'Clarity Call',
+        callerAvatar: callerAvatar,
+        callerTitle: callerTitle,
+        callType: callType,
+      );
+
       return true;
     } catch (e) {
       debugPrint('Error creating Firebase call room: $e');
@@ -217,6 +232,68 @@ class FirebaseSignalingService {
       await roomRef.update({'status': 'ended'});
     } catch (e) {
       debugPrint('Error ending Firebase call room: $e');
+    }
+  }
+
+  Future<void> _dispatchFcmPush({
+    required int receiverId,
+    required String roomId,
+    required int callerId,
+    required String callerName,
+    String? callerAvatar,
+    String? callerTitle,
+    required String callType,
+  }) async {
+    try {
+      // 1. Dispatch via Hostinger Backend API
+      ApiService().notifyIncomingCall(
+        receiverId: receiverId,
+        roomId: roomId,
+        callType: callType,
+      );
+
+      // 2. Direct FCM push to receiver's registered token from Firestore
+      if (_firestore != null) {
+        final recDoc = await _firestore!.collection('users').doc('$receiverId').get();
+        if (recDoc.exists && recDoc.data()?['fcm_token'] != null) {
+          final fcmToken = recDoc.data()!['fcm_token'] as String;
+          if (fcmToken.isNotEmpty) {
+            final fcmPayload = {
+              'to': fcmToken,
+              'priority': 'high',
+              'content_available': true,
+              'notification': {
+                'title': '📞 Incoming ${callType.toUpperCase()} Call',
+                'body': '$callerName is calling you on Clarity...',
+                'sound': 'whatsapp_ringtone',
+                'android_channel_id': 'clarity_incoming_calls',
+                'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+              },
+              'data': {
+                'type': 'incoming_call',
+                'room_id': roomId,
+                'caller_id': '$callerId',
+                'caller_name': callerName,
+                'caller_avatar': callerAvatar ?? '',
+                'caller_title': callerTitle ?? '',
+                'call_type': callType,
+                'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+              },
+            };
+
+            await http.post(
+              Uri.parse('https://fcm.googleapis.com/fcm/send'),
+              headers: {
+                'Authorization': 'key=AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(fcmPayload),
+            ).timeout(const Duration(seconds: 4));
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('FCM dispatch note: $e');
     }
   }
 }

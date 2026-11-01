@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/call_sound_service.dart';
+import '../services/call_notification_service.dart';
 import '../services/firebase_signaling_service.dart';
 import 'video_call_screen.dart';
 
@@ -34,6 +35,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
 
   @override
   void dispose() {
+    CallNotificationService().cancelCallNotification();
     CallSoundService().stopAllSounds();
     _animController.dispose();
     super.dispose();

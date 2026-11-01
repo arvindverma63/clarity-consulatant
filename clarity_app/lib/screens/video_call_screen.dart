@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/webrtc_service.dart';
 import '../services/firebase_signaling_service.dart';
 import '../services/call_sound_service.dart';
+import '../services/call_notification_service.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String roomId;
@@ -45,6 +46,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   @override
   void initState() {
     super.initState();
+    CallNotificationService().cancelCallNotification();
     _initCall();
   }
 

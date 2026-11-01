@@ -248,6 +248,36 @@ class ApiService {
     return res['success'] == true;
   }
 
+  Future<void> updateDeviceToken(String token) async {
+    try {
+      final url = Uri.parse('${AppConstants.apiBaseUrl}/api/users/profile.php');
+      await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({'device_token': token}),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> notifyIncomingCall({
+    required int receiverId,
+    required String roomId,
+    String callType = 'video',
+  }) async {
+    try {
+      final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/notify.php');
+      await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'receiver_id': receiverId,
+          'room_id': roomId,
+          'call_type': callType,
+        }),
+      );
+    } catch (_) {}
+  }
+
   // --- Wallet & Call Minutes System ---
 
   Future<Map<String, dynamic>?> getWalletDetails() async {

@@ -103,8 +103,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $category   = isset($input['category']) ? trim($input['category']) : null;
     $bio        = isset($input['bio']) ? trim($input['bio']) : null;
     $avatar     = isset($input['avatar']) ? trim($input['avatar']) : null;
-    $hourlyRate = isset($input['hourly_rate']) ? floatval($input['hourly_rate']) : null;
-    $isOnline   = isset($input['is_online']) ? intval($input['is_online']) : null;
+    $hourlyRate  = isset($input['hourly_rate']) ? floatval($input['hourly_rate']) : null;
+    $isOnline    = isset($input['is_online']) ? intval($input['is_online']) : null;
+    $deviceToken = isset($input['device_token']) ? trim($input['device_token']) : null;
 
     try {
         $updates = [];
@@ -137,6 +138,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($isOnline !== null) {
             $updates[] = "is_online = :is_online";
             $params[':is_online'] = $isOnline;
+        }
+        if ($deviceToken !== null && !empty($deviceToken)) {
+            $updates[] = "device_token = :device_token";
+            $params[':device_token'] = $deviceToken;
         }
 
         if (empty($updates)) {

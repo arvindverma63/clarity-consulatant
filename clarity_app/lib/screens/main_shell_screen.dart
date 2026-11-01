@@ -11,6 +11,7 @@ import 'login_screen.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/firebase_signaling_service.dart';
+import '../services/call_notification_service.dart';
 import '../widgets/whatsapp_call_notification_overlay.dart';
 
 class MainShellScreen extends StatefulWidget {
@@ -74,7 +75,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
             peerTitle: callData['caller_title'],
           );
 
-          // WhatsApp heads-up call banner & ringtone
+          // 1. Android System-level Heads-Up Call Notification with sound & actions
+          CallNotificationService().showIncomingCallNotification(
+            roomId: session.roomId,
+            callerName: session.peerName ?? 'Clarity Call',
+            callerAvatar: session.peerAvatar,
+            callerTitle: session.peerTitle,
+            callType: session.callType,
+          );
+
+          // 2. WhatsApp in-app heads-up call banner
           WhatsAppCallNotificationOverlay().show(
             context: context,
             callSession: session,
@@ -93,6 +103,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
         final incoming = await ApiService().checkIncomingCall();
         if (incoming != null && mounted) {
           _incomingCallTimer?.cancel();
+
+          // 1. Android System-level Heads-Up Call Notification
+          CallNotificationService().showIncomingCallNotification(
+            roomId: incoming.roomId,
+            callerName: incoming.peerName ?? 'Clarity Call',
+            callerAvatar: incoming.peerAvatar,
+            callerTitle: incoming.peerTitle,
+            callType: incoming.callType,
+          );
+
+          // 2. WhatsApp in-app heads-up call banner
           WhatsAppCallNotificationOverlay().show(
             context: context,
             callSession: incoming,
