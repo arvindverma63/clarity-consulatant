@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'constants.dart';
 import 'services/api_service.dart';
+import 'services/firebase_signaling_service.dart';
 import 'screens/splash_screen.dart';
 
 void main() async {
@@ -11,6 +12,7 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
   await ApiService().init();
+  await FirebaseSignalingService().init();
   runApp(const ClarityApp());
 }
 

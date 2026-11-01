@@ -6,7 +6,9 @@ import 'call_history_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'incoming_call_screen.dart';
+import '../models/call_session_model.dart';
 import '../services/api_service.dart';
+import '../services/firebase_signaling_service.dart';
 
 class MainShellScreen extends StatefulWidget {
   final int initialIndex;
@@ -36,8 +38,38 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _startIncomingCallListener();
   }
 
+  StreamSubscription? _firebaseCallSubscription;
+
   void _startIncomingCallListener() {
-    // Poll for incoming calls every 3 seconds globally across the app
+    // 1. Instant Real-time Firebase Firestore Stream Listener (sub-100ms)
+    final currentUser = ApiService().currentUser;
+    if (currentUser != null && FirebaseSignalingService().isInitialized) {
+      _firebaseCallSubscription?.cancel();
+      _firebaseCallSubscription = FirebaseSignalingService().listenForIncomingCalls(
+        myUserId: currentUser.id,
+        onIncomingCall: (callData) async {
+          if (!mounted) return;
+          final session = CallSessionModel(
+            id: 0,
+            roomId: callData['room_id'] ?? '',
+            callerId: callData['caller_id'] ?? 0,
+            receiverId: currentUser.id,
+            callType: callData['call_type'] ?? 'video',
+            status: 'ringing',
+            startTime: DateTime.now().toIso8601String(),
+          );
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => IncomingCallScreen(callSession: session),
+            ),
+          );
+        },
+      );
+    }
+
+    // 2. Continuous Secondary / Fallback Polling every 3 seconds
+    _incomingCallTimer?.cancel();
     _incomingCallTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
       if (_isCheckingCall || !mounted) return;
       _isCheckingCall = true;
@@ -63,6 +95,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   void dispose() {
+    _firebaseCallSubscription?.cancel();
     _incomingCallTimer?.cancel();
     super.dispose();
   }

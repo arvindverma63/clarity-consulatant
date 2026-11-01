@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/webrtc_service.dart';
+import '../services/firebase_signaling_service.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String roomId;
@@ -31,6 +32,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   Timer? _signalingTimer;
   Timer? _callDurationTimer;
   Timer? _statusCheckTimer;
+  StreamSubscription? _firebaseAnswerSub;
+  StreamSubscription? _firebaseCandidatesSub;
 
   int _secondsElapsed = 0;
   bool _isConnected = false;
@@ -54,6 +57,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
     // Hook up ICE candidate dispatching
     _webrtcService.onIceCandidate = (candidate) {
+      if (FirebaseSignalingService().isInitialized) {
+        FirebaseSignalingService().sendIceCandidate(
+          roomId: widget.roomId,
+          candidate: candidate,
+          isCaller: widget.isCaller,
+        );
+      }
+
       ApiService().sendSignal(
         roomId: widget.roomId,
         receiverId: widget.receiverId,
@@ -76,9 +87,49 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       }
     };
 
+    // Attach Firebase Remote Candidate Stream (Sub-100ms)
+    if (FirebaseSignalingService().isInitialized) {
+      _firebaseCandidatesSub = FirebaseSignalingService().listenForRemoteCandidates(
+        roomId: widget.roomId,
+        isCaller: widget.isCaller,
+        onCandidate: (candidate) async {
+          await _webrtcService.addIceCandidate({
+            'candidate': candidate.candidate,
+            'sdpMid': candidate.sdpMid,
+            'sdpMLineIndex': candidate.sdpMLineIndex,
+          });
+        },
+      );
+    }
+
     if (widget.isCaller) {
       setState(() => _callStatusText = 'Connecting with ${widget.peerName}...');
       final offer = await _webrtcService.createOffer();
+
+      if (FirebaseSignalingService().isInitialized) {
+        FirebaseSignalingService().createRoom(
+          roomId: widget.roomId,
+          callerId: ApiService().currentUser?.id ?? 0,
+          receiverId: widget.receiverId,
+          callType: 'video',
+          offer: offer,
+        );
+
+        _firebaseAnswerSub = FirebaseSignalingService().listenForAnswer(
+          roomId: widget.roomId,
+          onAnswer: (answer) async {
+            await _webrtcService.setRemoteDescription(answer.sdp!, answer.type!);
+            if (mounted) {
+              setState(() {
+                _isConnected = true;
+                _callStatusText = 'Connected';
+              });
+              _startDurationTimer();
+            }
+          },
+        );
+      }
+
       await ApiService().sendSignal(
         roomId: widget.roomId,
         receiverId: widget.receiverId,
@@ -105,6 +156,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           final offerType = payload['type'];
           await _webrtcService.setRemoteDescription(sdp, offerType);
           final answer = await _webrtcService.createAnswer();
+          if (FirebaseSignalingService().isInitialized) {
+            FirebaseSignalingService().answerRoom(
+              roomId: widget.roomId,
+              answer: answer,
+            );
+          }
           await ApiService().sendSignal(
             roomId: widget.roomId,
             receiverId: widget.receiverId,
@@ -192,6 +249,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   void _cleanupAndExit() {
+    _firebaseAnswerSub?.cancel();
+    _firebaseCandidatesSub?.cancel();
+    if (FirebaseSignalingService().isInitialized) {
+      FirebaseSignalingService().endRoom(widget.roomId);
+    }
+
     _signalingTimer?.cancel();
     _callDurationTimer?.cancel();
     _statusCheckTimer?.cancel();
