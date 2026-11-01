@@ -12,7 +12,8 @@ import 'wallet_screen.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const HomeScreen({super.key, this.onOpenDrawer});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -342,6 +343,13 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, size: 26, color: AppConstants.textPrimary),
+                tooltip: 'Open Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Row(
           children: [
             ClarityLogo(size: 32),

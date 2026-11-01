@@ -243,6 +243,11 @@ class ApiService {
     }
   }
 
+  Future<bool> updateOnlineStatus(bool isOnline) async {
+    final res = await updateProfile(isOnline: isOnline ? 1 : 0);
+    return res['success'] == true;
+  }
+
   // --- Wallet & Call Minutes System ---
 
   Future<Map<String, dynamic>?> getWalletDetails() async {

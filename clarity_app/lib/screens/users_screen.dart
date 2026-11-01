@@ -5,7 +5,8 @@ import '../models/user_model.dart';
 import 'video_call_screen.dart';
 
 class UsersScreen extends StatefulWidget {
-  const UsersScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const UsersScreen({super.key, this.onOpenDrawer});
 
   @override
   State<UsersScreen> createState() => _UsersScreenState();
@@ -96,6 +97,13 @@ class _UsersScreenState extends State<UsersScreen> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, size: 26, color: Color(0xFF0F172A)),
+                tooltip: 'Open Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Text(
           'Network & Directory',
           style: TextStyle(

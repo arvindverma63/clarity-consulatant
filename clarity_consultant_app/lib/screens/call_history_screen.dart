@@ -4,7 +4,8 @@ import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 
 class CallHistoryScreen extends StatefulWidget {
-  const CallHistoryScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const CallHistoryScreen({super.key, this.onOpenDrawer});
 
   @override
   State<CallHistoryScreen> createState() => _CallHistoryScreenState();
@@ -46,9 +47,16 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
     return Scaffold(
       backgroundColor: AppConstants.background,
       appBar: AppBar(
-        title: const Text('Consultation Logs', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Consultation Logs', style: TextStyle(fontWeight: FontWeight.bold, color: AppConstants.textPrimary)),
         backgroundColor: Colors.white,
         elevation: 0.5,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, color: AppConstants.textPrimary, size: 26),
+                tooltip: 'Navigation Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
       ),
       body: RefreshIndicator(
         color: AppConstants.primary,

@@ -9,7 +9,8 @@ import 'wallet_screen.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const ProfileScreen({super.key, this.onOpenDrawer});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -372,6 +373,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, size: 26, color: Color(0xFF0F172A)),
+                tooltip: 'Open Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Text(
           'Executive Profile',
           style: TextStyle(

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 
 class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const WalletScreen({super.key, this.onOpenDrawer});
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -225,6 +226,13 @@ class _WalletScreenState extends State<WalletScreen> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, size: 26, color: Color(0xFF0F172A)),
+                tooltip: 'Open Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Text(
           'Wallet & Call Minutes',
           style: TextStyle(

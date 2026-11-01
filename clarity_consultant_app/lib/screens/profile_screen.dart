@@ -5,11 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../models/user_model.dart';
-import 'wallet_screen.dart';
+import 'consultant_earnings_screen.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const ProfileScreen({super.key, this.onOpenDrawer});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -372,6 +373,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, color: Color(0xFF0F172A), size: 26),
+                tooltip: 'Navigation Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Text(
           'Executive Profile',
           style: TextStyle(
@@ -599,7 +607,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(width: 10),
                             Text(
-                              isConsultant ? 'Revenue & Wallet' : 'Consultation Balance',
+                              'Earnings & Payouts',
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                             ),
                           ],
@@ -608,7 +616,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const WalletScreen()),
+                              MaterialPageRoute(builder: (_) => const ConsultantEarningsScreen()),
                             ).then((_) => _loadProfileData());
                           },
                           child: Container(
@@ -617,9 +625,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: const Color(0xFF0F766E),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Text(
-                              isConsultant ? 'Manage Wallet' : 'Buy Call Minutes',
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                            child: const Text(
+                              'Earnings Ledger',
+                              style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                             ),
                           ),
                         ),
@@ -628,11 +636,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _buildStatTile('Wallet Balance', '₹${walletBalance.toStringAsFixed(0)}', const Color(0xFF10B981)),
+                        _buildStatTile('Total Earned', '₹${walletBalance.toStringAsFixed(0)}', const Color(0xFF10B981)),
                         const SizedBox(width: 10),
                         _buildStatTile('Consultations', '$totalCalls Calls', const Color(0xFF3B82F6)),
                         const SizedBox(width: 10),
-                        _buildStatTile('Call Time', '$totalMinutes Mins', const Color(0xFFF59E0B)),
+                        _buildStatTile('Consulted', '$totalMinutes Mins', const Color(0xFFF59E0B)),
                       ],
                     ),
                   ],

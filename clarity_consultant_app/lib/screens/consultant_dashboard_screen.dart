@@ -8,7 +8,8 @@ import 'call_history_screen.dart';
 import 'login_screen.dart';
 
 class ConsultantDashboardScreen extends StatefulWidget {
-  const ConsultantDashboardScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const ConsultantDashboardScreen({super.key, this.onOpenDrawer});
 
   @override
   State<ConsultantDashboardScreen> createState() => _ConsultantDashboardScreenState();
@@ -70,17 +71,24 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, color: AppConstants.textPrimary, size: 26),
+                tooltip: 'Navigation Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Row(
           children: [
-            ClarityLogo(size: 30),
-            SizedBox(width: 10),
+            ClarityLogo(size: 28),
+            SizedBox(width: 8),
             Text(
               'CONSULTANT STUDIO',
               style: TextStyle(
                 color: AppConstants.textPrimary,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
-                fontSize: 15,
+                letterSpacing: 1.2,
+                fontSize: 14,
               ),
             ),
           ],
@@ -160,10 +168,11 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                           value: _isOnline,
                           activeTrackColor: AppConstants.callOnline,
                           onChanged: (val) async {
+                            final messenger = ScaffoldMessenger.of(context);
                             setState(() => _isOnline = val);
-                            await ApiService().updateProfile(isOnline: val ? 1 : 0);
+                            await ApiService().updateOnlineStatus(val);
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(val ? 'You are now LIVE and accepting client calls' : 'You are now AWAY (Offline)'),
                                   behavior: SnackBarBehavior.floating,

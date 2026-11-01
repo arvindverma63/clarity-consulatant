@@ -5,7 +5,8 @@ import 'wallet_screen.dart';
 import 'login_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final VoidCallback? onOpenDrawer;
+  const SettingsScreen({super.key, this.onOpenDrawer});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -84,6 +85,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu_rounded, size: 26, color: Color(0xFF0F172A)),
+                tooltip: 'Open Menu',
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: const Text(
           'Settings & Preferences',
           style: TextStyle(
