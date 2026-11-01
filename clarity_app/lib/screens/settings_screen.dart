@@ -109,7 +109,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSectionHeader('WALLET & CALLING MINUTES'),
           Material(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -141,7 +140,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSectionHeader('VIDEO & AUDIO ENGINE'),
           Material(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -189,7 +187,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSectionHeader('CALL NOTIFICATIONS'),
           Material(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -263,7 +260,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSectionHeader('APP INFO & LOGOUT'),
           Material(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: const BorderSide(color: Color(0xFFE2E8F0)),

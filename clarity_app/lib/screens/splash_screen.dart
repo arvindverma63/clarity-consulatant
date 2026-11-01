@@ -82,19 +82,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 children: [
                   // Logo with refined, static shadow for 120fps performance
                   Container(
-                    width: 86,
-                    height: 86,
+                    width: 90,
+                    height: 90,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF0F766E),
-                          Color(0xFF14B8A6),
-                          Color(0xFF3B82F6),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0xFF14B8A6).withValues(alpha: 0.35),
@@ -103,11 +94,30 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         ),
                       ],
                     ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.videocam_rounded,
-                        color: Colors.white,
-                        size: 44,
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF0F766E),
+                              Color(0xFF14B8A6),
+                              Color(0xFF3B82F6),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.videocam_rounded,
+                            color: Colors.white,
+                            size: 44,
+                          ),
+                        ),
                       ),
                     ),
                   ),

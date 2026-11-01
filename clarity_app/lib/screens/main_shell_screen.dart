@@ -305,16 +305,23 @@ class _MainShellScreenState extends State<MainShellScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.flash_on_rounded, size: 16, color: Color(0xFF38BDF8)),
-                              const SizedBox(width: 6),
-                              Text(
-                                '$_availableMinutes Mins Available',
-                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                            ],
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.flash_on_rounded, size: 16, color: Color(0xFF38BDF8)),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    '$_availableMinutes Mins Available',
+                                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 6),
                           Text(
                             '₹${_walletBalance.toStringAsFixed(0)}',
                             style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 13, fontWeight: FontWeight.w900),
@@ -465,7 +472,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
         color: isSelected ? const Color(0xFF0F766E).withValues(alpha: 0.1) : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: isSelected

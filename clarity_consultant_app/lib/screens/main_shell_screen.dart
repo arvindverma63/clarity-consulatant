@@ -332,6 +332,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.4,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -351,26 +353,32 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: _isOnline ? const Color(0xFF10B981) : Colors.white38,
-                                shape: BoxShape.circle,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: _isOnline ? const Color(0xFF10B981) : Colors.white38,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _isOnline ? 'Available for Calls' : 'Offline (Busy)',
-                              style: TextStyle(
-                                color: _isOnline ? Colors.white : Colors.white60,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _isOnline ? 'Available for Calls' : 'Offline (Busy)',
+                                  style: TextStyle(
+                                    color: _isOnline ? Colors.white : Colors.white60,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         _isUpdatingStatus
                             ? const SizedBox(
@@ -395,7 +403,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                       setState(() => _currentIndex = 2);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFF065F46), Color(0xFF047857)],
@@ -414,38 +422,57 @@ class _MainShellScreenState extends State<MainShellScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.currency_rupee_rounded, color: Colors.white, size: 18),
-                              const SizedBox(width: 6),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'LIFETIME EARNINGS • $_totalMinutes MINS',
-                                    style: const TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.currency_rupee_rounded, color: Colors.white, size: 18),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'EARNINGS • $_totalMinutes MINS',
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.5,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        '₹${_totalEarnings.toStringAsFixed(0)}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
-                                  Text(
-                                    '₹${_totalEarnings.toStringAsFixed(0)}',
-                                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   'Payouts',
                                   style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
                                 ),
-                                SizedBox(width: 4),
+                                SizedBox(width: 3),
                                 Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 12),
                               ],
                             ),
@@ -599,6 +626,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
                           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                           fontSize: 14,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -607,6 +636,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
                           color: Color(0xFF64748B),
                           fontSize: 11,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
