@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import '../firebase_options.dart';
 
 class FirebaseSignalingService {
   static final FirebaseSignalingService _instance = FirebaseSignalingService._internal();
@@ -15,10 +16,12 @@ class FirebaseSignalingService {
   Future<bool> init() async {
     if (isInitialized) return true;
     try {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
       _firestore = FirebaseFirestore.instance;
       isInitialized = true;
-      debugPrint('✓ Firebase Signaling Engine initialized successfully.');
+      debugPrint('✓ Firebase Signaling Engine initialized successfully with project: clarity-7ee08');
       return true;
     } catch (e) {
       debugPrint('ℹ Firebase not configured yet, continuing with PHP WebRTC signaling: $e');
