@@ -6,6 +6,7 @@ import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/webrtc_service.dart';
 import '../services/firebase_signaling_service.dart';
+import '../services/call_sound_service.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String roomId;
@@ -78,6 +79,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     };
 
     _webrtcService.onRemoteStreamAdded = () {
+      CallSoundService().stopAllSounds();
       if (mounted) {
         setState(() {
           _isConnected = true;
@@ -103,21 +105,29 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     }
 
     if (widget.isCaller) {
-      setState(() => _callStatusText = 'Connecting with ${widget.peerName}...');
+      setState(() => _callStatusText = 'Calling ${widget.peerName}...');
+      // Play WhatsApp outgoing calling tone
+      CallSoundService().playOutgoingDialing();
+
       final offer = await _webrtcService.createOffer();
 
       if (FirebaseSignalingService().isInitialized) {
+        final myUser = ApiService().currentUser;
         FirebaseSignalingService().createRoom(
           roomId: widget.roomId,
-          callerId: ApiService().currentUser?.id ?? 0,
+          callerId: myUser?.id ?? 0,
           receiverId: widget.receiverId,
           callType: 'video',
           offer: offer,
+          callerName: myUser?.name,
+          callerAvatar: myUser?.avatar,
+          callerTitle: myUser?.title,
         );
 
         _firebaseAnswerSub = FirebaseSignalingService().listenForAnswer(
           roomId: widget.roomId,
           onAnswer: (answer) async {
+            await CallSoundService().stopAllSounds();
             await _webrtcService.setRemoteDescription(answer.sdp!, answer.type!);
             if (mounted) {
               setState(() {
@@ -126,6 +136,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
               });
               _startDurationTimer();
             }
+          },
+          onRejected: () {
+            CallSoundService().stopAllSounds();
+            _showToast('${widget.peerName} declined the call');
+            _cleanupAndExit();
           },
         );
       }
@@ -137,6 +152,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         payload: {'sdp': offer.sdp, 'type': offer.type},
       );
     } else {
+      CallSoundService().stopAllSounds();
       setState(() => _callStatusText = 'Joining consultation...');
     }
 
@@ -249,6 +265,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   void _cleanupAndExit() {
+    CallSoundService().stopAllSounds();
     _firebaseAnswerSub?.cancel();
     _firebaseCandidatesSub?.cancel();
     if (FirebaseSignalingService().isInitialized) {
@@ -267,6 +284,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
   @override
   void dispose() {
+    CallSoundService().stopAllSounds();
     _signalingTimer?.cancel();
     _callDurationTimer?.cancel();
     _statusCheckTimer?.cancel();

@@ -5,10 +5,10 @@ import 'users_screen.dart';
 import 'call_history_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
-import 'incoming_call_screen.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/firebase_signaling_service.dart';
+import '../widgets/whatsapp_call_notification_overlay.dart';
 
 class MainShellScreen extends StatefulWidget {
   final int initialIndex;
@@ -57,12 +57,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
             callType: callData['call_type'] ?? 'video',
             status: 'ringing',
             startTime: DateTime.now().toIso8601String(),
+            peerName: callData['caller_name'],
+            peerAvatar: callData['caller_avatar'],
+            peerTitle: callData['caller_title'],
           );
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => IncomingCallScreen(callSession: session),
-            ),
+
+          // Trigger WhatsApp-style Incoming Call Notification with Accept/Reject & WhatsApp Ringtone
+          WhatsAppCallNotificationOverlay().show(
+            context: context,
+            callSession: session,
           );
         },
       );
@@ -78,11 +81,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
         final incoming = await ApiService().checkIncomingCall();
         if (incoming != null && mounted) {
           _incomingCallTimer?.cancel();
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => IncomingCallScreen(callSession: incoming),
-            ),
+          // Trigger WhatsApp-style Incoming Call Notification with Accept/Reject & WhatsApp Ringtone
+          WhatsAppCallNotificationOverlay().show(
+            context: context,
+            callSession: incoming,
           );
           if (mounted) _startIncomingCallListener();
         }
@@ -95,6 +97,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   void dispose() {
+    WhatsAppCallNotificationOverlay().dismiss();
     _firebaseCallSubscription?.cancel();
     _incomingCallTimer?.cancel();
     super.dispose();

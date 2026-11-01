@@ -37,6 +37,9 @@ class FirebaseSignalingService {
     required int receiverId,
     required String callType,
     required RTCSessionDescription offer,
+    String? callerName,
+    String? callerAvatar,
+    String? callerTitle,
   }) async {
     if (!isInitialized || _firestore == null) return false;
 
@@ -48,6 +51,9 @@ class FirebaseSignalingService {
         'receiver_id': receiverId,
         'call_type': callType,
         'status': 'ringing',
+        'caller_name': callerName,
+        'caller_avatar': callerAvatar,
+        'caller_title': callerTitle,
         'offer': {
           'type': offer.type,
           'sdp': offer.sdp,
@@ -84,10 +90,11 @@ class FirebaseSignalingService {
     }
   }
 
-  // 3. Real-time Listener for Answer (Caller listens to Answer)
+  // 3. Real-time Listener for Answer (Caller listens to Answer & Status)
   StreamSubscription? listenForAnswer({
     required String roomId,
     required Function(RTCSessionDescription) onAnswer,
+    Function()? onRejected,
   }) {
     if (!isInitialized || _firestore == null) return null;
 
@@ -95,15 +102,30 @@ class FirebaseSignalingService {
     return roomRef.snapshots().listen((snapshot) {
       if (!snapshot.exists) return;
       final data = snapshot.data();
-      if (data != null && data['status'] == 'accepted' && data['answer'] != null) {
-        final answerMap = data['answer'];
-        final answer = RTCSessionDescription(
-          answerMap['sdp'],
-          answerMap['type'],
-        );
-        onAnswer(answer);
+      if (data != null) {
+        if (data['status'] == 'rejected') {
+          onRejected?.call();
+        } else if (data['status'] == 'accepted' && data['answer'] != null) {
+          final answerMap = data['answer'];
+          final answer = RTCSessionDescription(
+            answerMap['sdp'],
+            answerMap['type'],
+          );
+          onAnswer(answer);
+        }
       }
     });
+  }
+
+  // Reject Call Room
+  Future<void> rejectRoom(String roomId) async {
+    if (!isInitialized || _firestore == null) return;
+    try {
+      final roomRef = _firestore!.collection('call_rooms').doc(roomId);
+      await roomRef.update({'status': 'rejected'});
+    } catch (e) {
+      debugPrint('Error rejecting Firebase call room: $e');
+    }
   }
 
   // 4. Send ICE Candidate
