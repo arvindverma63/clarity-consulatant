@@ -55,13 +55,21 @@ class ApiService {
 
   // --- Auth Endpoints ---
 
-  Future<Map<String, dynamic>> login(String email, String password) async {
+  Future<Map<String, dynamic>> login(String email, String password, {String? expectedRole}) async {
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/login.php');
     try {
+      final body = <String, dynamic>{
+        'email': email,
+        'password': password,
+      };
+      if (expectedRole != null && expectedRole.isNotEmpty) {
+        body['expected_role'] = expectedRole;
+      }
+
       final response = await http.post(
         url,
         headers: _headers(),
-        body: jsonEncode({'email': email, 'password': password}),
+        body: jsonEncode(body),
       );
 
       final data = jsonDecode(response.body);

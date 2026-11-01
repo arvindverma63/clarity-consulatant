@@ -1,0 +1,534 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../constants.dart';
+import '../models/user_model.dart';
+import '../models/call_session_model.dart';
+
+class ApiService {
+  static final ApiService _instance = ApiService._internal();
+  factory ApiService() => _instance;
+  ApiService._internal();
+
+  String? _authToken;
+  UserModel? _currentUser;
+
+  String? get token => _authToken;
+  UserModel? get currentUser => _currentUser;
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _authToken = prefs.getString('auth_token');
+    final userJson = prefs.getString('current_user');
+    final savedBaseUrl = prefs.getString('api_base_url');
+
+    if (savedBaseUrl != null && savedBaseUrl.isNotEmpty) {
+      AppConstants.apiBaseUrl = savedBaseUrl;
+    }
+
+    if (userJson != null) {
+      try {
+        _currentUser = UserModel.fromJson(jsonDecode(userJson));
+      } catch (e) {
+        debugPrint('Failed to decode saved user: $e');
+      }
+    }
+  }
+
+  Future<void> setCustomBaseUrl(String url) async {
+    AppConstants.apiBaseUrl = url.trim().replaceAll(RegExp(r'/$'), '');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('api_base_url', AppConstants.apiBaseUrl);
+  }
+
+  Map<String, String> _headers({bool needsAuth = false}) {
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    if (needsAuth && _authToken != null) {
+      headers['Authorization'] = 'Bearer $_authToken';
+    }
+    return headers;
+  }
+
+  // --- Auth Endpoints ---
+
+  Future<Map<String, dynamic>> login(String email, String password, {String? expectedRole}) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/login.php');
+    try {
+      final body = <String, dynamic>{
+        'email': email,
+        'password': password,
+      };
+      if (expectedRole != null && expectedRole.isNotEmpty) {
+        body['expected_role'] = expectedRole;
+      }
+
+      final response = await http.post(
+        url,
+        headers: _headers(),
+        body: jsonEncode(body),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        _authToken = data['data']['token'];
+        _currentUser = UserModel.fromJson(data['data']['user']);
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _authToken!);
+        await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+
+        return {'success': true, 'user': _currentUser};
+      } else {
+        return {'success': false, 'message': data['message'] ?? 'Login failed'};
+      }
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String email,
+    required String password,
+    required String avatar,
+    String role = 'client',
+    String? title,
+    String? category,
+    double hourlyRate = 50.0,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/register.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(),
+        body: jsonEncode({
+          'name': name,
+          'email': email,
+          'password': password,
+          'avatar': avatar,
+          'role': role,
+          'title': title,
+          'category': category,
+          'hourly_rate': hourlyRate,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if ((response.statusCode == 200 || response.statusCode == 201) && data['success'] == true) {
+        _authToken = data['data']['token'];
+        _currentUser = UserModel.fromJson(data['data']['user']);
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _authToken!);
+        await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+
+        return {'success': true, 'user': _currentUser};
+      } else {
+        return {'success': false, 'message': data['message'] ?? 'Registration failed'};
+      }
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  Future<String?> uploadAvatarBase64(String base64Data) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/upload/avatar.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(),
+        body: jsonEncode({'image_base64': base64Data}),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return data['data']['url'];
+      }
+    } catch (e) {
+      debugPrint('Error uploading avatar: $e');
+    }
+    return null;
+  }
+
+  Future<List<UserModel>> getUsers({String? role, String? search}) async {
+    final queryParams = <String, String>{};
+    if (role != null && role.isNotEmpty && role != 'all') {
+      queryParams['role'] = role;
+    }
+    if (search != null && search.isNotEmpty) {
+      queryParams['search'] = search;
+    }
+
+    final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/users/index.php')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    try {
+      final response = await http.get(uri, headers: _headers());
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['users'] != null) {
+          final list = (data['data']['users'] as List)
+              .map((item) => UserModel.fromJson(item))
+              .toList();
+          return list;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting users: $e');
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>?> getProfileWithStats() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/users/profile.php');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          if (data['data']['user'] != null) {
+            _currentUser = UserModel.fromJson(data['data']['user']);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+          }
+          return data['data'];
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting profile: $e');
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    String? name,
+    String? title,
+    String? category,
+    String? bio,
+    String? avatar,
+    double? hourlyRate,
+    int? isOnline,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/users/profile.php');
+    try {
+      final body = <String, dynamic>{};
+      if (name != null) body['name'] = name;
+      if (title != null) body['title'] = title;
+      if (category != null) body['category'] = category;
+      if (bio != null) body['bio'] = bio;
+      if (avatar != null) body['avatar'] = avatar;
+      if (hourlyRate != null) body['hourly_rate'] = hourlyRate;
+      if (isOnline != null) body['is_online'] = isOnline;
+
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode(body),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        _currentUser = UserModel.fromJson(data['data']['user']);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+        return {'success': true, 'user': _currentUser};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Update failed'};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  // --- Wallet & Call Minutes System ---
+
+  Future<Map<String, dynamic>?> getWalletDetails() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/index.php');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data['data'];
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting wallet: $e');
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> topupWallet({
+    required String packageId,
+    required int minutes,
+    required double amountInr,
+    String paymentMethod = 'UPI',
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/topup.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'package_id': packageId,
+          'minutes': minutes,
+          'amount_inr': amountInr,
+          'payment_method': paymentMethod,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Recharge failed'};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  Future<bool> deductCallMinutes({
+    required String roomId,
+    required int durationSeconds,
+    required int consultantId,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/deduct.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'room_id': roomId,
+          'duration_seconds': durationSeconds,
+          'consultant_id': consultantId,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error deducting call minutes: $e');
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    _authToken = null;
+    _currentUser = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    await prefs.remove('current_user');
+  }
+
+  // --- Consultants Endpoints ---
+
+  Future<List<UserModel>> getConsultants({
+    String? category,
+    String? search,
+    bool? isOnline,
+    String? sort,
+  }) async {
+    final queryParams = <String, String>{};
+    if (category != null && category.isNotEmpty && category != 'All') {
+      queryParams['category'] = category;
+    }
+    if (search != null && search.isNotEmpty) {
+      queryParams['search'] = search;
+    }
+    if (isOnline != null && isOnline) {
+      queryParams['is_online'] = '1';
+    }
+    if (sort != null && sort.isNotEmpty) {
+      queryParams['sort'] = sort;
+    }
+
+    final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/consultants/index.php')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    try {
+      final response = await http.get(uri, headers: _headers());
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['consultants'] != null) {
+          final list = (data['data']['consultants'] as List)
+              .map((item) => UserModel.fromJson(item))
+              .toList();
+          return list;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting consultants: $e');
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>?> getConsultantDetail(int id) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/consultants/detail.php?id=$id');
+    try {
+      final response = await http.get(url, headers: _headers());
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data['data']['consultant'];
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting consultant detail: $e');
+    }
+    return null;
+  }
+
+  // --- Video Calling Endpoints ---
+
+  Future<CallSessionModel?> initiateCall({
+    required int receiverId,
+    String callType = 'video',
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/initiate.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'receiver_id': receiverId,
+          'call_type': callType,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (data['success'] == true && data['data'] != null) {
+        return CallSessionModel.fromJson(data['data']);
+      }
+    } catch (e) {
+      debugPrint('Error initiating call: $e');
+    }
+    return null;
+  }
+
+  Future<bool> respondCall({required String roomId, required String action}) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/respond.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({'room_id': roomId, 'action': action}),
+      );
+      final data = jsonDecode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error responding to call: $e');
+      return false;
+    }
+  }
+
+  Future<CallSessionModel?> checkIncomingCall() async {
+    if (_authToken == null) return null;
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/status.php?check_incoming=1');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['has_incoming'] == true && data['data']['call'] != null) {
+          return CallSessionModel.fromJson(data['data']['call']);
+        }
+      }
+    } catch (e) {
+      // Polling quietly
+    }
+    return null;
+  }
+
+  Future<CallSessionModel?> getCallStatus(String roomId) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/status.php?room_id=$roomId');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['call'] != null) {
+          return CallSessionModel.fromJson(data['data']['call']);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting call status: $e');
+    }
+    return null;
+  }
+
+  Future<bool> sendSignal({
+    required String roomId,
+    required int receiverId,
+    required String type,
+    required dynamic payload,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/signal.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'room_id': roomId,
+          'receiver_id': receiverId,
+          'type': type,
+          'payload': payload,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error sending signal: $e');
+      return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getSignals(String roomId) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/signal.php?room_id=$roomId');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['signals'] != null) {
+          return List<Map<String, dynamic>>.from(data['data']['signals']);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting signals: $e');
+    }
+    return [];
+  }
+
+  Future<bool> endCall(String roomId) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/end.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({'room_id': roomId}),
+      );
+      final data = jsonDecode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error ending call: $e');
+      return false;
+    }
+  }
+
+  Future<List<CallSessionModel>> getCallHistory() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/history.php');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data']['calls'] != null) {
+          return (data['data']['calls'] as List)
+              .map((c) => CallSessionModel.fromJson(c))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting call history: $e');
+    }
+    return [];
+  }
+}

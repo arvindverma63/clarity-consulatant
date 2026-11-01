@@ -16,8 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $input = ResponseHelper::getJsonInput();
 
-$email    = trim($input['email'] ?? '');
-$password = trim($input['password'] ?? '');
+$email         = trim($input['email'] ?? '');
+$password      = trim($input['password'] ?? '');
+$expectedRole  = trim($input['expected_role'] ?? $input['role'] ?? '');
 
 if (empty($email) || empty($password)) {
     ResponseHelper::error("Email and password are required.", 422);
@@ -42,6 +43,15 @@ try {
 
     if (!$user || !password_verify($password, $user['password_hash'])) {
         ResponseHelper::error("Invalid email or password.", 401);
+    }
+
+    // Role Enforcement: Ensure user logs into the correct application
+    if (!empty($expectedRole)) {
+        if ($expectedRole === 'client' && $user['role'] !== 'client') {
+            ResponseHelper::error("This account is registered as a Consultant. Please sign in using the Clarity Expert app.", 403);
+        } else if ($expectedRole === 'consultant' && $user['role'] !== 'consultant') {
+            ResponseHelper::error("This account is registered as a Client. Please sign in using the Clarity Client app.", 403);
+        }
     }
 
     // Update online status

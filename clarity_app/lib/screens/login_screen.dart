@@ -46,18 +46,18 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     super.dispose();
   }
 
-  void _fillCredentials(String email, String role) {
+  void _fillCredentials(String email) {
     setState(() {
       _emailController.text = email;
       _passwordController.text = 'password123';
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
+        content: const Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Text('Demo credentials for $role loaded!'),
+            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            SizedBox(width: 10),
+            Text('Client demo credentials loaded!'),
           ],
         ),
         behavior: SnackBarBehavior.floating,
@@ -76,7 +76,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
     setState(() => _isLoading = true);
 
-    final result = await ApiService().login(email, password);
+    // Enforce Client Role Login
+    final result = await ApiService().login(email, password, expectedRole: 'client');
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -84,8 +85,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     if (result['success'] == true) {
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const MainShellScreen(),
-          transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+          pageBuilder: (context, animation, secondaryAnimation) => const MainShellScreen(),
+          transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
           transitionDuration: const Duration(milliseconds: 500),
         ),
       );
@@ -131,8 +132,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'API Server Endpoint',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  'API Base URL Configuration',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -140,32 +141,23 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Connected to Hostinger Live Server:',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-            ),
             const SizedBox(height: 12),
             TextField(
               controller: urlController,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                prefixIcon: const Icon(Icons.link_rounded),
-                labelText: 'Backend URL',
+              decoration: const InputDecoration(
+                labelText: 'Hostinger Backend Base URL',
+                hintText: 'https://darkorange-mink-211762.hostingersite.com/backend',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.cloud_queue_rounded),
               ),
             ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
+              height: 48,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppConstants.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
                 onPressed: () async {
-                  await ApiService().setCustomBaseUrl(urlController.text);
+                  await ApiService().setCustomBaseUrl(urlController.text.trim());
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -209,17 +201,45 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Brand Logo
+                    // Brand Logo with Client Tag
                     const Center(
                       child: ClarityLogo(
                         size: 72,
                         showText: true,
-                        subtitle: 'Sign in to access your consultations',
+                        subtitle: 'Client Portal • Live Video Advisory',
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 14),
 
-                    // Quick Demo Switcher
+                    // Client Portal Pill
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppConstants.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppConstants.primary.withValues(alpha: 0.25)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.person_rounded, size: 14, color: AppConstants.primary),
+                            SizedBox(width: 6),
+                            Text(
+                              'Client Application',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppConstants.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Quick Demo Credentials
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -229,53 +249,25 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           color: AppConstants.primary.withValues(alpha: 0.15),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.bolt_rounded, size: 16, color: AppConstants.primary),
-                              SizedBox(width: 6),
-                              Text(
-                                'Quick Demo Accounts (Live API):',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppConstants.primaryDark,
-                                ),
+                          const Icon(Icons.bolt_rounded, size: 18, color: AppConstants.primary),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Demo Client: client@clarity.com',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppConstants.primaryDark,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                ActionChip(
-                                  avatar: const Icon(Icons.person, size: 15, color: AppConstants.primary),
-                                  label: const Text('Client'),
-                                  backgroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  onPressed: () => _fillCredentials('client@clarity.com', 'Client'),
-                                ),
-                                const SizedBox(width: 8),
-                                ActionChip(
-                                  avatar: const Icon(Icons.health_and_safety, size: 15, color: AppConstants.primary),
-                                  label: const Text('Dr. Sarah (Doctor)'),
-                                  backgroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  onPressed: () => _fillCredentials('sarah.jenkins@clarity.com', 'Consultant'),
-                                ),
-                                const SizedBox(width: 8),
-                                ActionChip(
-                                  avatar: const Icon(Icons.memory, size: 15, color: AppConstants.primary),
-                                  label: const Text('Alex (Tech Architect)'),
-                                  backgroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  onPressed: () => _fillCredentials('alex.rivera@clarity.com', 'Consultant'),
-                                ),
-                              ],
                             ),
+                          ),
+                          ActionChip(
+                            label: const Text('Fill', style: TextStyle(fontSize: 12)),
+                            backgroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            onPressed: () => _fillCredentials('client@clarity.com'),
                           ),
                         ],
                       ),
@@ -292,7 +284,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         return null;
                       },
                       decoration: InputDecoration(
-                        labelText: 'Email Address',
+                        labelText: 'Client Email Address',
                         hintText: 'your.name@example.com',
                         prefixIcon: const Icon(Icons.mail_outline_rounded),
                         filled: true,
@@ -350,7 +342,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                     ),
                     const SizedBox(height: 24),
 
-                    // Submit Button with Smooth Loading State
+                    // Submit Button
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       height: 54,
@@ -373,7 +365,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'Sign In',
+                                    'Sign In as Client',
                                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                                   ),
                                   SizedBox(width: 8),
@@ -384,25 +376,25 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                     ),
                     const SizedBox(height: 24),
 
-                    // Register Link
+                    // Client Registration Link
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text(
-                          "Don't have an account? ",
+                          "Don't have a client account? ",
                           style: TextStyle(color: AppConstants.textSecondary),
                         ),
                         GestureDetector(
                           onTap: () {
                             Navigator.of(context).push(
                               PageRouteBuilder(
-                                pageBuilder: (context, _, __) => const RegisterScreen(),
+                                pageBuilder: (context, animation, secondaryAnimation) => const RegisterScreen(),
                                 transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
                               ),
                             );
                           },
                           child: const Text(
-                            'Create Account',
+                            'Sign Up',
                             style: TextStyle(
                               color: AppConstants.primary,
                               fontWeight: FontWeight.bold,
