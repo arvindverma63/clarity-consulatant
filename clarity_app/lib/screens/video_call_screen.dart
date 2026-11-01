@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/webrtc_service.dart';
@@ -43,11 +44,17 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   bool _isAudioMuted = false;
   bool _isVideoDisabled = false;
 
+  StreamSubscription? _chatSubscription;
+  final List<Map<String, dynamic>> _callMessages = [];
+  int _unreadMessageCount = 0;
+  bool _isChatOpen = false;
+
   @override
   void initState() {
     super.initState();
     CallNotificationService().cancelCallNotification();
     _initCall();
+    _initChatStream();
   }
 
   Future<void> _initCall() async {
@@ -270,6 +277,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     CallSoundService().stopAllSounds();
     _firebaseAnswerSub?.cancel();
     _firebaseCandidatesSub?.cancel();
+    _chatSubscription?.cancel();
     if (FirebaseSignalingService().isInitialized) {
       FirebaseSignalingService().endRoom(widget.roomId);
     }
@@ -290,8 +298,113 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _signalingTimer?.cancel();
     _callDurationTimer?.cancel();
     _statusCheckTimer?.cancel();
+    _chatSubscription?.cancel();
     _webrtcService.dispose();
     super.dispose();
+  }
+
+  void _initChatStream() {
+    _fetchBackendMessages();
+
+    if (FirebaseSignalingService().isInitialized) {
+      _chatSubscription = FirebaseSignalingService()
+          .listenCallChatMessages(widget.roomId)
+          ?.listen((snapshot) {
+        if (!mounted) return;
+        final myId = ApiService().currentUser?.id ?? 0;
+        final List<Map<String, dynamic>> newMsgs = [];
+        for (var doc in snapshot.docs) {
+          final data = doc.data() as Map<String, dynamic>;
+          newMsgs.add({
+            'sender_id': data['sender_id'],
+            'sender_name': data['sender_name'] ?? 'User',
+            'sender_role': data['sender_role'] ?? 'client',
+            'message': data['message'] ?? '',
+            'created_at': (data['timestamp'] as Timestamp?)?.toDate().toIso8601String() ??
+                DateTime.now().toIso8601String(),
+          });
+        }
+        setState(() {
+          if (!_isChatOpen && newMsgs.length > _callMessages.length) {
+            final added = newMsgs.sublist(_callMessages.length);
+            final peerMsgs = added.where((m) => m['sender_id'] != myId).length;
+            _unreadMessageCount += peerMsgs;
+          }
+          _callMessages
+            ..clear()
+            ..addAll(newMsgs);
+        });
+      }, onError: (e) {
+        debugPrint('Error in call chat listener: $e');
+      });
+    }
+  }
+
+  Future<void> _fetchBackendMessages() async {
+    final msgs = await ApiService().getCallMessages(widget.roomId);
+    if (mounted && msgs.isNotEmpty) {
+      setState(() {
+        _callMessages
+          ..clear()
+          ..addAll(msgs);
+      });
+    }
+  }
+
+  Future<void> _sendCallMessage(String text) async {
+    final currentUser = ApiService().currentUser;
+    final senderId = currentUser?.id ?? 0;
+    final senderName = currentUser?.name ?? 'User';
+    final senderRole = currentUser?.role ?? 'client';
+
+    // 1. Immediately record in MariaDB database for security auditing & admin dashboard
+    ApiService().sendCallMessage(roomId: widget.roomId, message: text);
+
+    // 2. Stream to Firebase for instant peer delivery
+    if (FirebaseSignalingService().isInitialized) {
+      await FirebaseSignalingService().sendCallChatMessage(
+        roomId: widget.roomId,
+        senderId: senderId,
+        senderName: senderName,
+        senderRole: senderRole,
+        message: text,
+      );
+    } else {
+      if (mounted) {
+        setState(() {
+          _callMessages.add({
+            'sender_id': senderId,
+            'sender_name': senderName,
+            'sender_role': senderRole,
+            'message': text,
+            'created_at': DateTime.now().toIso8601String(),
+          });
+        });
+      }
+    }
+  }
+
+  void _openChatModal() {
+    setState(() {
+      _unreadMessageCount = 0;
+      _isChatOpen = true;
+    });
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _InCallChatSheet(
+        roomId: widget.roomId,
+        peerName: widget.peerName,
+        messages: _callMessages,
+        onSendMessage: _sendCallMessage,
+      ),
+    ).then((_) {
+      if (mounted) {
+        setState(() => _isChatOpen = false);
+      }
+    });
   }
 
   String _formatTimer(int totalSeconds) {
@@ -481,6 +594,38 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         onTap: () => _webrtcService.switchCamera(),
                       ),
 
+                      // In-Call Chat & Security Notes
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          _buildControlButton(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            isActive: _unreadMessageCount > 0,
+                            onTap: _openChatModal,
+                          ),
+                          if (_unreadMessageCount > 0)
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEF4444),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  '$_unreadMessageCount',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+
                       // Hangup Call
                       Container(
                         decoration: const BoxDecoration(
@@ -519,5 +664,294 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         onPressed: onTap,
       ),
     );
+  }
+}
+
+class _InCallChatSheet extends StatefulWidget {
+  final String roomId;
+  final String peerName;
+  final List<Map<String, dynamic>> messages;
+  final Future<void> Function(String) onSendMessage;
+
+  const _InCallChatSheet({
+    required this.roomId,
+    required this.peerName,
+    required this.messages,
+    required this.onSendMessage,
+  });
+
+  @override
+  State<_InCallChatSheet> createState() => _InCallChatSheetState();
+}
+
+class _InCallChatSheetState extends State<_InCallChatSheet> {
+  final TextEditingController _msgController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  bool _isSending = false;
+
+  @override
+  void dispose() {
+    _msgController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent + 80,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUserId = ApiService().currentUser?.id ?? 0;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.70,
+      decoration: const BoxDecoration(
+        color: Color(0xFF0F172A),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          // Drag handle
+          Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 6),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          // Security Header
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.security_rounded, color: Color(0xFF10B981), size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Secure Call Chat & Notes',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        'Recorded for security, safety & admin audit',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.6),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          const Divider(color: Colors.white12, height: 1),
+
+          // Message List
+          Expanded(
+            child: widget.messages.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.lock_clock_outlined, size: 40, color: Colors.white.withValues(alpha: 0.3)),
+                        const SizedBox(height: 10),
+                        Text(
+                          'No messages yet in this call.',
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'All text exchanged is saved for security audit.',
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    itemCount: widget.messages.length,
+                    itemBuilder: (context, index) {
+                      final msg = widget.messages[index];
+                      final isMe = (msg['sender_id'] == currentUserId);
+                      final senderName = msg['sender_name'] ?? 'User';
+                      final senderRole = msg['sender_role'] ?? 'client';
+                      final text = msg['message'] ?? '';
+                      final isConsultant = (senderRole == 'consultant');
+
+                      return Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.of(context).size.width * 0.76,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isMe
+                                ? const Color(0xFF6366F1)
+                                : const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(16),
+                              topRight: const Radius.circular(16),
+                              bottomLeft: Radius.circular(isMe ? 16 : 4),
+                              bottomRight: Radius.circular(isMe ? 4 : 16),
+                            ),
+                            border: Border.all(
+                              color: isMe ? Colors.transparent : Colors.white12,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isMe ? 'You' : senderName,
+                                    style: TextStyle(
+                                      color: isMe ? Colors.white.withValues(alpha: 0.9) : const Color(0xFF94A3B8),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: isConsultant
+                                          ? const Color(0xFF0D9488).withValues(alpha: 0.3)
+                                          : const Color(0xFF64748B).withValues(alpha: 0.3),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      isConsultant ? 'PRO' : 'CLIENT',
+                                      style: TextStyle(
+                                        color: isConsultant ? const Color(0xFF2DD4BF) : Colors.white70,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                text,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+
+          // Message Input Field
+          Container(
+            padding: EdgeInsets.only(
+              left: 12,
+              right: 12,
+              top: 10,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 12,
+            ),
+            decoration: const BoxDecoration(
+              color: Color(0xFF1E293B),
+              border: Border(top: BorderSide(color: Colors.white12)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _msgController,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: 'Type secure note or message...',
+                      hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13),
+                      filled: true,
+                      fillColor: const Color(0xFF0F172A),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    onSubmitted: (val) {
+                      if (val.trim().isNotEmpty) {
+                        _sendMessage();
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF6366F1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    icon: _isSending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                    onPressed: _isSending ? null : _sendMessage,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _sendMessage() async {
+    final text = _msgController.text.trim();
+    if (text.isEmpty) return;
+
+    setState(() => _isSending = true);
+    _msgController.clear();
+    await widget.onSendMessage(text);
+    if (mounted) {
+      setState(() => _isSending = false);
+      _scrollToBottom();
+    }
   }
 }

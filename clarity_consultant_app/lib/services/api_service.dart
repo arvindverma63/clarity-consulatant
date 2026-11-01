@@ -549,6 +549,46 @@ class ApiService {
     }
   }
 
+  // --- In-Call Security Text & Audit Messages ---
+
+  Future<bool> sendCallMessage({
+    required String roomId,
+    required String message,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/send_message.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'room_id': roomId,
+          'message': message,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error sending call message: $e');
+      return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getCallMessages(String roomId) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/messages.php?room_id=$roomId');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null && data['data']['messages'] != null) {
+          return List<Map<String, dynamic>>.from(data['data']['messages']);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting call messages: $e');
+    }
+    return [];
+  }
+
   Future<List<CallSessionModel>> getCallHistory() async {
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/history.php');
     try {

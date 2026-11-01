@@ -75,6 +75,19 @@ CREATE TABLE IF NOT EXISTS `reviews` (
   CONSTRAINT `fk_reviews_client` FOREIGN KEY (`client_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 5. In-Call Security Messages & Conversation Transcripts
+CREATE TABLE IF NOT EXISTS `call_messages` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `room_id` VARCHAR(100) NOT NULL,
+  `sender_id` INT NOT NULL,
+  `sender_name` VARCHAR(100) NULL,
+  `sender_role` ENUM('client', 'consultant', 'system') NOT NULL DEFAULT 'client',
+  `message` TEXT NOT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_msg_room` (`room_id`),
+  INDEX `idx_msg_sender` (`sender_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ==============================================================
 -- Seed Sample Data
 -- Password for all seed accounts is: password123 (bcrypt hashed)

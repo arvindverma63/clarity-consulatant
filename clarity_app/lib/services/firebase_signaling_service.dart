@@ -311,4 +311,46 @@ class FirebaseSignalingService {
       debugPrint('FCM dispatch note: $e');
     }
   }
+
+  // --- Realtime In-Call Chat / Security Notes ---
+
+  Future<void> sendCallChatMessage({
+    required String roomId,
+    required int senderId,
+    required String senderName,
+    required String senderRole,
+    required String message,
+  }) async {
+    if (!isInitialized || _firestore == null) return;
+    try {
+      await _firestore!
+          .collection('call_rooms')
+          .doc(roomId)
+          .collection('messages')
+          .add({
+        'sender_id': senderId,
+        'sender_name': senderName,
+        'sender_role': senderRole,
+        'message': message,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('Error sending firestore call chat message: $e');
+    }
+  }
+
+  Stream<QuerySnapshot>? listenCallChatMessages(String roomId) {
+    if (!isInitialized || _firestore == null) return null;
+    try {
+      return _firestore!
+          .collection('call_rooms')
+          .doc(roomId)
+          .collection('messages')
+          .orderBy('timestamp', descending: false)
+          .snapshots();
+    } catch (e) {
+      debugPrint('Error listening to call messages: $e');
+      return null;
+    }
+  }
 }

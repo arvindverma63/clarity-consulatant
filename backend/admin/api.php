@@ -55,6 +55,9 @@ if ($action === 'live_stats') {
         ");
         $metrics = $metricsStmt->fetch();
 
+        // Total In-Call Security Messages Count
+        $totalMessages = (int) $conn->query("SELECT COUNT(*) FROM call_messages")->fetchColumn();
+
         // All Users for the live table
         $usersStmt = $conn->query("
             SELECT id, name, email, role, avatar, title, category, hourly_rate, is_online, device_token, created_at, updated_at
@@ -88,6 +91,7 @@ if ($action === 'live_stats') {
                 'lifetime_calls'     => (int) ($metrics['total_calls'] ?? 0),
                 'lifetime_minutes'   => round(((int) ($metrics['total_seconds'] ?? 0)) / 60),
                 'lifetime_revenue'   => (float) ($metrics['total_revenue'] ?? 0.0),
+                'total_messages'     => $totalMessages,
             ],
             'active_calls' => $activeCalls,
             'users'        => $allUsers,
@@ -199,6 +203,104 @@ if ($action === 'delete_user') {
         echo json_encode([
             'success' => true,
             'message' => "User ID {$userId} deleted from platform."
+        ]);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        exit;
+    }
+}
+
+// -------------------------------------------------------------
+// 5. GET: Security Call Transcripts List
+// -------------------------------------------------------------
+if ($action === 'transcripts') {
+    try {
+        $search = trim($_GET['search'] ?? '');
+        $sql = "
+            SELECT 
+                cm.room_id,
+                COUNT(cm.id) as message_count,
+                MAX(cm.created_at) as last_message_at,
+                (SELECT message FROM call_messages WHERE room_id = cm.room_id ORDER BY id DESC LIMIT 1) as snippet,
+                cs.call_type,
+                cs.status as call_status,
+                cs.duration_seconds,
+                cs.total_cost,
+                c.name as caller_name, c.avatar as caller_avatar,
+                r.name as receiver_name, r.avatar as receiver_avatar
+            FROM call_messages cm
+            LEFT JOIN call_sessions cs ON cm.room_id = cs.room_id
+            LEFT JOIN users c ON cs.caller_id = c.id
+            LEFT JOIN users r ON cs.receiver_id = r.id
+        ";
+
+        if (!empty($search)) {
+            $sql .= " WHERE cm.message LIKE :search OR cm.room_id LIKE :search OR c.name LIKE :search OR r.name LIKE :search";
+        }
+
+        $sql .= " GROUP BY cm.room_id ORDER BY last_message_at DESC LIMIT 50";
+
+        $stmt = $conn->prepare($sql);
+        if (!empty($search)) {
+            $stmt->execute([':search' => "%{$search}%"]);
+        } else {
+            $stmt->execute();
+        }
+        $transcripts = $stmt->fetchAll();
+
+        echo json_encode(['success' => true, 'transcripts' => $transcripts]);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        exit;
+    }
+}
+
+// -------------------------------------------------------------
+// 6. GET: Single Room Transcript Inspection
+// -------------------------------------------------------------
+if ($action === 'transcript_detail') {
+    $roomId = trim($_GET['room_id'] ?? '');
+    if (empty($roomId)) {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'room_id is required.']);
+        exit;
+    }
+
+    try {
+        // Call session info
+        $callStmt = $conn->prepare("
+            SELECT cs.*,
+                   c.name as caller_name, c.avatar as caller_avatar, c.role as caller_role,
+                   r.name as receiver_name, r.avatar as receiver_avatar, r.role as receiver_role, r.title as receiver_title
+            FROM call_sessions cs
+            LEFT JOIN users c ON cs.caller_id = c.id
+            LEFT JOIN users r ON cs.receiver_id = r.id
+            WHERE cs.room_id = :room_id
+            LIMIT 1
+        ");
+        $callStmt->execute([':room_id' => $roomId]);
+        $call = $callStmt->fetch();
+
+        // Messages
+        $msgStmt = $conn->prepare("
+            SELECT cm.id, cm.room_id, cm.sender_id, cm.sender_name, cm.sender_role, cm.message, cm.created_at,
+                   u.avatar as sender_avatar
+            FROM call_messages cm
+            LEFT JOIN users u ON cm.sender_id = u.id
+            WHERE cm.room_id = :room_id
+            ORDER BY cm.created_at ASC
+        ");
+        $msgStmt->execute([':room_id' => $roomId]);
+        $messages = $msgStmt->fetchAll();
+
+        echo json_encode([
+            'success'  => true,
+            'call'     => $call,
+            'messages' => $messages
         ]);
         exit;
     } catch (Exception $e) {
