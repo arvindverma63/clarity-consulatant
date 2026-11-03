@@ -18,7 +18,9 @@ Future<void> main() async {
 }
 
 class ConnectCareEmployeeApp extends StatelessWidget {
-  const ConnectCareEmployeeApp({super.key});
+  const ConnectCareEmployeeApp({super.key, this.testMode = false});
+
+  final bool testMode;
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +32,13 @@ class ConnectCareEmployeeApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF7FAF9),
         useMaterial3: true,
       ),
-      home: supabase.auth.currentSession == null
-          ? const EmployeeAuthScreen()
-          : const EmployeeStatusScreen(),
+      home: testMode
+          ? const Scaffold(
+              body: Center(child: Text('ConnectCare Employee')),
+            )
+          : supabase.auth.currentSession == null
+              ? const EmployeeAuthScreen()
+              : const EmployeeStatusScreen(),
     );
   }
 }
