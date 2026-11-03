@@ -6,16 +6,15 @@ import 'token_store.dart';
 
 class ApiClient {
   ApiClient({
-    required TokenStore tokenStore,
+    required this._tokenStore,
     http.Client? httpClient,
-    String baseUrl = ApiConfig.baseUrl,
-  })  : _tokenStore = tokenStore,
-        _httpClient = httpClient ?? http.Client(),
-        _baseUrl = baseUrl;
+    this._baseUrl = ApiConfig.baseUrl,
+  }) : _httpClient = httpClient ?? http.Client();
 
   final TokenStore _tokenStore;
   final http.Client _httpClient;
   final String _baseUrl;
+
   Future<String?> get token => _tokenStore.read();
   Future<void> saveToken(String token) => _tokenStore.write(token);
   Future<void> clearToken() => _tokenStore.clear();
