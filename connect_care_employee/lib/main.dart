@@ -709,72 +709,166 @@ class _EmployeeVerificationFormState extends State<EmployeeVerificationForm> {
 }
 
 class EmployeeDashboard extends StatelessWidget {
-  const EmployeeDashboard({
-    super.key,
-    required this.name,
-    required this.category,
-  });
-
+  const EmployeeDashboard({super.key, required this.name, required this.category});
   final String name;
   final String category;
 
   @override
   Widget build(BuildContext context) {
+    final firstName = name.trim().split(' ').first;
+    final width = MediaQuery.sizeOf(context).width;
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 24),
-            const Icon(
-              Icons.health_and_safety,
-              size: 52,
-              color: Color(0xFF176B68),
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF176B68), Color(0xFF104B49)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(children: [
+                        Icon(Icons.health_and_safety_outlined,
+                            color: Colors.white, size: 30),
+                        Spacer(),
+                        Text('EMPLOYEE PORTAL',
+                            style: TextStyle(color: Colors.white,
+                                fontWeight: FontWeight.w700, fontSize: 11)),
+                      ]),
+                      const SizedBox(height: 26),
+                      Text('Welcome back, $firstName',
+                          style: const TextStyle(color: Colors.white,
+                              fontSize: 27, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      const Text('Your ConnectCare workspace at a glance.',
+                          style: TextStyle(color: Colors.white70)),
+                      const SizedBox(height: 16),
+                      Chip(
+                        avatar: const Icon(Icons.work_outline, size: 17,
+                            color: Color(0xFF176B68)),
+                        label: Text(category),
+                        backgroundColor: Colors.white,
+                        side: BorderSide.none,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 26),
+                const Text('Your workspace',
+                    style: TextStyle(fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF173D3A))),
+                const SizedBox(height: 6),
+                const Text('Quick access to your employee tools.',
+                    style: TextStyle(color: Colors.black54)),
+                const SizedBox(height: 16),
+                GridView.count(
+                  crossAxisCount: width >= 900 ? 4 : 2,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
+                  childAspectRatio: width < 380 ? 1.1 : 1.28,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: const [
+                    _EmployeeFeatureCard(icon: Icons.chat_bubble_outline,
+                        title: 'Messages', subtitle: 'Client conversations'),
+                    _EmployeeFeatureCard(icon: Icons.calendar_month_outlined,
+                        title: 'Appointments', subtitle: 'Your schedule'),
+                    _EmployeeFeatureCard(icon: Icons.video_call_outlined,
+                        title: 'Calls', subtitle: 'Audio and video sessions'),
+                    _EmployeeFeatureCard(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Earnings', subtitle: 'Payout overview'),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF4F2),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline, color: Color(0xFF176B68)),
+                      SizedBox(width: 12),
+                      Expanded(child: Text(
+                        'These sections are visual placeholders until their services are connected. Your account and verification status are unchanged.',
+                        style: TextStyle(color: Color(0xFF315B57), height: 1.4),
+                      )),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Welcome, $name',
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text('Category: $category'),
-            const SizedBox(height: 28),
-            const Text(
-              'Employee Dashboard',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 16),
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.chat_bubble_outline),
-                title: Text('Messages'),
-                subtitle: Text('Messaging will be connected next.'),
-              ),
-            ),
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.calendar_month_outlined),
-                title: Text('Appointments'),
-                subtitle: Text('Appointment management will be added next.'),
-              ),
-            ),
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.call_outlined),
-                title: Text('Calls'),
-                subtitle: Text('Audio and video calls will be connected next.'),
-              ),
-            ),
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.account_balance_wallet_outlined),
-                title: Text('Earnings'),
-                subtitle: Text('Earnings and wallet will be added next.'),
-              ),
-            ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _EmployeeFeatureCard extends StatelessWidget {
+  const _EmployeeFeatureCard({required this.icon, required this.title,
+      required this.subtitle});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5ECEA)),
+        boxShadow: [BoxShadow(
+          color: const Color(0xFF173D3A).withAlpha(10),
+          blurRadius: 16, offset: const Offset(0, 6),
+        )],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF4F2),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: const Color(0xFF176B68), size: 24),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(
+              color: Color(0xFF173D3A), fontWeight: FontWeight.w800,
+              fontSize: 16,
+            )),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(
+                color: Colors.black54, fontSize: 12)),
+            const SizedBox(height: 9),
+            const Text('Coming soon', style: TextStyle(
+              color: Color(0xFF176B68), fontWeight: FontWeight.w700,
+              fontSize: 11,
+            )),
+          ]),
+        ],
       ),
     );
   }
