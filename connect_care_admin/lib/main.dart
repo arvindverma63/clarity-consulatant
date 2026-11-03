@@ -324,9 +324,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
     String userId,
     String status,
   ) async {
+    String? previousVerificationStatus;
+    var profileWasUpdated = false;
+
     try {
       if (userId.isEmpty) {
         throw Exception('Employee account ID is missing.');
+      }
+      if (status != 'approved' && status != 'rejected') {
+        throw Exception('Invalid application status.');
       }
 
       final client = Supabase.instance.client;
@@ -342,29 +348,46 @@ class _AdminDashboardState extends State<AdminDashboard> {
         );
       }
 
-      final previousVerificationStatus =
+      previousVerificationStatus =
           profile?['verification_status']?.toString();
 
       if (profile != null) {
-        await client
+        final updatedProfile = await client
             .from('professional_profiles')
             .update({
               'verification_status':
                   status == 'approved' ? 'verified' : 'rejected',
             })
-            .eq('user_id', userId);
+            .eq('user_id', userId)
+            .select('user_id')
+            .maybeSingle();
+
+        if (updatedProfile == null) {
+          throw Exception(
+            'Professional profile was not updated. Check admin database permissions.',
+          );
+        }
+        profileWasUpdated = true;
       }
 
       try {
-        await client
+        final updatedApplication = await client
             .from('employee_applications')
             .update({
               'status': status,
               'updated_at': DateTime.now().toUtc().toIso8601String(),
             })
-            .eq('id', id);
+            .eq('id', id)
+            .select('id')
+            .maybeSingle();
+
+        if (updatedApplication == null) {
+          throw Exception(
+            'Application was not updated. Check admin database permissions.',
+          );
+        }
       } catch (_) {
-        if (profile != null && previousVerificationStatus != null) {
+        if (profileWasUpdated && previousVerificationStatus != null) {
           await client
               .from('professional_profiles')
               .update({'verification_status': previousVerificationStatus})
