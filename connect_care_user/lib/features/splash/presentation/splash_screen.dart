@@ -8,6 +8,7 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F4FF),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -19,22 +20,13 @@ class SplashScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        height: 100,
-                        width: 100,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryColor,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        child: const Icon(
-                          Icons.health_and_safety_rounded,
-                          color: Colors.white,
-                          size: 58,
-                        ),
+                      Image.asset(
+                        'assets/branding/connect_care_icon.png',
+                        width: 132,
+                        height: 132,
+                        fit: BoxFit.contain,
                       ),
-
-                      const SizedBox(height: 28),
-
+                      const SizedBox(height: 24),
                       const Text(
                         'ConnectCare',
                         style: TextStyle(
@@ -44,9 +36,7 @@ class SplashScreen extends StatelessWidget {
                           color: Color(0xFF173D3A),
                         ),
                       ),
-
                       const SizedBox(height: 10),
-
                       Text(
                         'Care. Connect. Grow.',
                         style: TextStyle(
@@ -55,9 +45,7 @@ class SplashScreen extends StatelessWidget {
                           letterSpacing: 0.8,
                         ),
                       ),
-
                       const SizedBox(height: 48),
-
                       Text(
                         'Your support journey starts here.',
                         textAlign: TextAlign.center,
