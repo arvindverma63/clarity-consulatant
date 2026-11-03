@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "423755670572",
+    "project_id": "clarity-7ee08",
+    "storage_bucket": "clarity-7ee08.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:423755670572:android:e0ff00f68d6825e2109d89",
+        "android_client_info": {
+          "package_name": "com.clarity.consultant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:423755670572:android:e0ff00f68d6825e2109d89",
+        "android_client_info": {
+          "package_name": "com.clarity.client"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:423755670572:android:e0ff00f68d6825e2109d89",
+        "android_client_info": {
+          "package_name": "com.clarity.consultant.clarity_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
