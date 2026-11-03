@@ -30,6 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   AuthUser? _profile;
   bool _isLoading = true;
   bool _hasError = false;
+  bool _isSavingName = false;
 
   @override
   void initState() {
@@ -55,6 +56,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _hasError = true;
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _editName() async {
+    final controller = TextEditingController(text: _profile?.name ?? widget.userName);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Personal information'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 80,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Full name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty || !mounted) return;
+
+    setState(() => _isSavingName = true);
+    try {
+      final updated = await _repository.updateName(name);
+      if (!mounted) return;
+      setState(() {
+        _profile = updated;
+        _isSavingName = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Name updated successfully.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSavingName = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to update name: $error')),
+      );
     }
   }
 
@@ -96,6 +148,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final displayName = _profile?.name ?? widget.userName;
     final displayEmail = _profile?.email ?? widget.email;
+    final avatarUrl = _profile?.avatar;
+    final hasAvatar = avatarUrl != null &&
+        Uri.tryParse(avatarUrl)?.hasAbsolutePath == true;
 
     return SafeArea(
       child: RefreshIndicator(
@@ -116,14 +171,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     CircleAvatar(
                       radius: 48,
                       backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-                      backgroundImage: _profile?.avatar != null &&
-                              Uri.tryParse(_profile!.avatar!)?.hasAbsolutePath == true
-                          ? NetworkImage(_profile!.avatar!)
-                          : null,
-                      child: _profile?.avatar == null
-                          ? const Icon(Icons.person, size: 55,
-                              color: AppTheme.primaryColor)
-                          : null,
+                      backgroundImage: hasAvatar ? NetworkImage(avatarUrl!) : null,
+                      child: hasAvatar
+                          ? null
+                          : const Icon(Icons.person, size: 55,
+                              color: AppTheme.primaryColor),
                     ),
                     const SizedBox(height: 12),
                     Text(displayName, style: const TextStyle(
@@ -137,7 +189,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 5),
                     Text('Welcome to ConnectCare',
                         style: TextStyle(color: Colors.grey.shade600)),
-                    if (_isLoading) ...[
+                    if (_isLoading || _isSavingName) ...[
                       const SizedBox(height: 12),
                       const SizedBox(
                         width: 18,
@@ -223,6 +275,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             } else if (title == 'Call History') {
               Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const CallHistoryScreen()));
+            } else if (title == 'Personal Information') {
+              _editName();
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('$title feature coming soon!')),
