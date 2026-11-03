@@ -6,6 +6,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../data/models/professional.dart';
 import '../../../data/repositories/professional_repository.dart';
 import '../../../data/repositories/professional_repository_provider.dart';
+import '../../appointments/presentation/appointment_booking_screen.dart';
 import '../../messages/presentation/messages_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
@@ -202,12 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context) =>
             ProfessionalDetailsScreen(professionalId: professional.id),
       ),
-    );
-  }
-
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$feature feature will be connected soon.')),
     );
   }
 
@@ -620,13 +615,30 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontSize: 12,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${professional.experienceYears} years experience',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 11,
+                      if (professional.experienceYears > 0) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          '${professional.experienceYears} years experience',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 11,
+                          ),
                         ),
+                      ],
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _statusChip(
+                            professional.isVerified ? 'Verified' : 'Not verified',
+                            professional.isVerified,
+                          ),
+                          _statusChip(
+                            professional.isAvailable ? 'Available' : 'Unavailable',
+                            professional.isAvailable,
+                          ),
+                        ],
                       ),
                       if (isDemo) ...[
                         const SizedBox(height: 5),
@@ -673,16 +685,47 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () => _showComingSoon('Contact'),
+                    onPressed: professional.isAvailable
+                        ? () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AppointmentBookingScreen(
+                                  professional: professional,
+                                ),
+                              ),
+                            );
+                          }
+                        : null,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.primaryColor,
                     ),
-                    child: const Text('Contact'),
+                    child: const Text('Book Session'),
                   ),
                 ),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusChip(String label, bool positive) {
+    final color = positive ? AppTheme.primaryColor : Colors.grey.shade700;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
