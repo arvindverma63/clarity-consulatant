@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_theme.dart';
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -9,7 +11,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
-  bool _darkModeEnabled = false;
+  bool _darkModeEnabled = AppTheme.themeMode.value == ThemeMode.dark;
 
   void _showInfo(String title, String message) {
     showDialog(
@@ -63,12 +65,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) {
                 setState(() {
                   _darkModeEnabled = value;
+                  AppTheme.themeMode.value =
+                      value ? ThemeMode.dark : ThemeMode.light;
                 });
-                _showInfo(
-                  'Demo Setting',
-                  'Dark Mode preference is currently a UI demo. '
-                      'Theme switching will be connected later.',
-                );
               },
             ),
           ),
