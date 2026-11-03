@@ -382,7 +382,7 @@ class _EmployeeStatusScreenState extends State<EmployeeStatusScreen> {
 
     final application = await supabase
         .from('employee_applications')
-        .select('full_name, category')
+        .select('full_name, category, status')
         .eq('user_id', user.id)
         .maybeSingle();
 
@@ -501,6 +501,17 @@ class _EmployeeStatusScreenState extends State<EmployeeStatusScreen> {
           final name = application['full_name'] as String? ?? 'Employee';
           final category =
               application['category'] as String? ?? 'General Consultation';
+          final applicationStatus =
+              application['status'] as String? ?? 'pending';
+
+          if (applicationStatus == 'rejected') {
+            return _statusMessage(
+              Icons.info_outline,
+              'Employee Application Rejected',
+              'Your employee application was not approved. Please contact support for further information.',
+              showRefresh: true,
+            );
+          }
 
           if (profile == null) {
             return EmployeeVerificationForm(
