@@ -171,7 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     CircleAvatar(
                       radius: 48,
                       backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-                      backgroundImage: hasAvatar ? NetworkImage(avatarUrl!) : null,
+                      backgroundImage: hasAvatar ? NetworkImage(avatarUrl) : null,
                       child: hasAvatar
                           ? null
                           : const Icon(Icons.person, size: 55,
