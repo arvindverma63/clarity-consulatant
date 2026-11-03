@@ -6,6 +6,9 @@ class AppTheme {
   static const Color primaryColor = Color(0xFF176B68);
   static const Color backgroundColor = Color(0xFFF7FAF9);
 
+  static final ValueNotifier<ThemeMode> themeMode =
+      ValueNotifier<ThemeMode>(ThemeMode.system);
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
