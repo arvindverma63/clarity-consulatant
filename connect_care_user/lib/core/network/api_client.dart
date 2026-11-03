@@ -6,23 +6,25 @@ import 'token_store.dart';
 
 class ApiClient {
   ApiClient({
-    required this._tokenStore,
+    required this.tokenStore,
     http.Client? httpClient,
-    this._baseUrl = ApiConfig.baseUrl,
+    this.baseUrl = ApiConfig.baseUrl,
   }) : _httpClient = httpClient ?? http.Client();
 
-  final TokenStore _tokenStore;
+  final TokenStore tokenStore;
   final http.Client _httpClient;
-  final String _baseUrl;
+  final String baseUrl;
 
-  Future<String?> get token => _tokenStore.read();
-  Future<void> saveToken(String token) => _tokenStore.write(token);
-  Future<void> clearToken() => _tokenStore.clear();
+  Future<String?> get token => tokenStore.read();
+  Future<void> saveToken(String token) => tokenStore.write(token);
+  Future<void> clearToken() => tokenStore.clear();
 
   Uri _uri(String path, [Map<String, String>? query]) {
-    final base = _baseUrl.endsWith('/') ? _baseUrl : '$_baseUrl/';
-    final normalized = path.startsWith('/') ? path.substring(1) : path;
-    return Uri.parse(base).resolve(normalized).replace(queryParameters: query);
+    final normalizedBase = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+    final normalizedPath = path.startsWith('/') ? path.substring(1) : path;
+    return Uri.parse(normalizedBase)
+        .resolve(normalizedPath)
+        .replace(queryParameters: query);
   }
 
   Future<Map<String, dynamic>> get(String path,
@@ -51,9 +53,9 @@ class ApiClient {
       'Content-Type': 'application/json',
     };
     if (authenticated) {
-      final value = await _tokenStore.read();
-      if (value != null && value.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $value';
+      final accessToken = await tokenStore.read();
+      if (accessToken != null && accessToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $accessToken';
       }
     }
     return headers;
@@ -73,10 +75,10 @@ class ApiClient {
         response.statusCode,
       );
     }
-    final ok = response.statusCode >= 200 &&
+    final successful = response.statusCode >= 200 &&
         response.statusCode < 300 &&
         payload['success'] != false;
-    if (!ok) {
+    if (!successful) {
       throw ApiException(
         payload['message']?.toString() ??
             'Request failed (${response.statusCode}).',
