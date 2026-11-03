@@ -31,10 +31,14 @@ class CallSession {
       status: json['status']?.toString() ?? 'unknown',
       peerName: receiver is Map<String, dynamic>
           ? receiver['name']?.toString()
-          : json['peer_name']?.toString(),
+          : json['caller_name']?.toString() ??
+              json['receiver_name']?.toString() ??
+              json['peer_name']?.toString(),
       peerAvatar: receiver is Map<String, dynamic>
           ? receiver['avatar']?.toString()
-          : json['peer_avatar']?.toString(),
+          : json['caller_avatar']?.toString() ??
+              json['receiver_avatar']?.toString() ??
+              json['peer_avatar']?.toString(),
     );
   }
 }

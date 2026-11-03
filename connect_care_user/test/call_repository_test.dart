@@ -75,6 +75,56 @@ void main() {
     expect(call.peerName, 'Dr Asha');
   });
 
+  test('finds an incoming call and maps the caller details', () async {
+    final client = _FakeClient([
+      {
+        'success': true,
+        'data': {
+          'has_incoming': true,
+          'call': {
+            'id': 14,
+            'room_id': 'room_incoming',
+            'caller_id': 9,
+            'receiver_id': 4,
+            'call_type': 'audio',
+            'status': 'ringing',
+            'caller_name': 'Dr Asha',
+            'caller_avatar': 'caller.png',
+          },
+        },
+      },
+    ]);
+    final repository = CallRepository(ApiClient(
+      tokenStore: _MemoryTokenStore()..value = 'jwt',
+      httpClient: client,
+      baseUrl: 'https://example.test/backend/',
+    ));
+
+    final incoming = await repository.getIncomingCall();
+
+    expect(client.requests.single.url.queryParameters, {'check_incoming': '1'});
+    expect(client.requests.single.headers['Authorization'], 'Bearer jwt');
+    expect(incoming?.roomId, 'room_incoming');
+    expect(incoming?.peerName, 'Dr Asha');
+    expect(incoming?.peerAvatar, 'caller.png');
+  });
+
+  test('returns null when there is no incoming call', () async {
+    final client = _FakeClient([
+      {
+        'success': true,
+        'data': {'has_incoming': false, 'call': null},
+      },
+    ]);
+    final repository = CallRepository(ApiClient(
+      tokenStore: _MemoryTokenStore(),
+      httpClient: client,
+      baseUrl: 'https://example.test/backend/',
+    ));
+
+    expect(await repository.getIncomingCall(), isNull);
+  });
+
   test('responds to an incoming call and reads the new status', () async {
     final client = _FakeClient([
       {'success': true, 'data': {'room_id': 'room_123', 'status': 'accepted'}},

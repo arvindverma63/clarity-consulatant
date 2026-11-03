@@ -35,6 +35,25 @@ class CallRepository {
     return session;
   }
 
+  /// Returns the newest pending incoming call for the authenticated user.
+  /// The PHP endpoint only exposes calls created in the last 45 seconds.
+  Future<CallSession?> getIncomingCall() async {
+    final data = _data(await _apiClient.get(
+      'api/calls/status.php',
+      query: {'check_incoming': '1'},
+    ));
+    if (data['has_incoming'] != true) return null;
+    final call = data['call'];
+    if (call is! Map<String, dynamic>) {
+      throw const FormatException('Incoming call response is missing call details.');
+    }
+    final session = CallSession.fromJson(call);
+    if (session.roomId.isEmpty || session.callerId <= 0) {
+      throw const FormatException('Incoming call details are incomplete.');
+    }
+    return session;
+  }
+
   Future<String> respond({
     required String roomId,
     required bool accept,
