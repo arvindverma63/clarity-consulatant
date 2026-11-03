@@ -23,7 +23,7 @@ class Database {
                 $this->host = $data['host'] ?? 'localhost';
                 $this->db_name = $data['db_name'] ?? 'u527601478_clarity';
                 $this->username = $data['username'] ?? 'u527601478_clarity';
-                $this->password = $data['password'] ?? (getenv('DB_PASS') ?: '');
+                $this->password = $data['password'] ?? 'Test@102030';
                 $this->charset = 'utf8mb4';
                 return;
             }
@@ -33,7 +33,7 @@ class Database {
         $this->host = getenv('DB_HOST') ?: 'localhost';
         $this->db_name = getenv('DB_NAME') ?: 'u527601478_clarity';
         $this->username = getenv('DB_USER') ?: 'u527601478_clarity';
-        $this->password = getenv('DB_PASS') ?: '';
+        $this->password = getenv('DB_PASS') ?: 'Test@102030';
         $this->charset = 'utf8mb4';
     }
 
