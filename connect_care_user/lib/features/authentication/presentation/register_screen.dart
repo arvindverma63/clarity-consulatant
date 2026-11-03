@@ -1,286 +1,170 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-import '../../../app/theme/app_theme.dart';
-import '../data/phone_auth_service.dart';
-import 'login_screen.dart';
+import '../../../core/network/auth_dependencies.dart';
 import '../../home/presentation/home_screen.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
-
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _otpController = TextEditingController();
-
-  bool _otpSent = false;
-  bool _isLoading = false;
-
-  String get _phone =>
-      PhoneAuthService.formatPhone(_phoneController.text.trim());
-
-  void _showMessage(String message) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _sendOtp() async {
-    FocusScope.of(context).unfocus();
-
-    final name = _nameController.text.trim();
-    final number = _phoneController.text.trim();
-
-    if (name.length < 2) {
-      _showMessage('Please enter your name.');
-      return;
-    }
-
-    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(number)) {
-      _showMessage('Enter a valid 10-digit mobile number.');
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    try {
-      await PhoneAuthService.sendOtp(
-        phone: _phone,
-        shouldCreateUser: true,
-        displayName: name,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _otpSent = true;
-        _otpController.clear();
-      });
-
-      _showMessage('OTP request sent successfully.');
-    } catch (e) {
-      _showMessage('Could not send OTP: $e');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _verifyOtp() async {
-    FocusScope.of(context).unfocus();
-
-    final otp = _otpController.text.trim();
-
-    if (!RegExp(r'^[0-9]{6}$').hasMatch(otp)) {
-      _showMessage('Enter the 6-digit OTP.');
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    try {
-      final name = _nameController.text.trim();
-
-      await PhoneAuthService.verifyOtp(
-        phone: _phone,
-        token: otp,
-        displayName: name,
-      );
-
-      if (!mounted) return;
-
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(
-          builder: (_) => HomeScreen(
-            userName: name,
-            phoneNumber: _phoneController.text.trim(),
-          ),
-        ),
-        (route) => false,
-      );
-    } catch (e) {
-      _showMessage('OTP verification failed: $e');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  void _openLogin() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
-  }
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _loading = false;
+  bool _obscure = true;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _otpController.dispose();
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
+    try {
+      final user = await AuthDependencies.authRepository.register(
+        name: _name.text,
+        email: _email.text,
+        password: _password.text,
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HomeScreen(userName: user.name, userEmail: user.email),
+        ),
+        (_) => false,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(
-                    Icons.health_and_safety_rounded,
-                    size: 65,
-                    color: AppTheme.primaryColor,
-                  ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Join ConnectCare',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 28),
-                  const Text(
-                    'Full Name',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 9),
-                  TextField(
-                    controller: _nameController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      hintText: 'Enter your name',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Mobile Number',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 9),
-                  Row(
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Create Account')),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        height: 56,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Text('+91'),
+                      const Icon(Icons.health_and_safety_rounded, size: 65,
+                          color: Color(0xFF176B68)),
+                      const SizedBox(height: 18),
+                      const Text('Join ConnectCare', textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 28),
+                      TextFormField(
+                        controller: _name,
+                        enabled: !_loading,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(labelText: 'Full Name',
+                            border: OutlineInputBorder()),
+                        validator: (value) => (value?.trim().length ?? 0) < 2
+                            ? 'Enter your full name' : null,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          maxLength: 10,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: InputDecoration(
-                            hintText: 'Mobile number',
-                            counterText: '',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
+                      const SizedBox(height: 18),
+                      TextFormField(
+                        controller: _email,
+                        enabled: !_loading,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(labelText: 'Email address',
+                            border: OutlineInputBorder()),
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+                          return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)
+                              ? null : 'Enter a valid email address';
+                        },
+                      ),
+                      const SizedBox(height: 18),
+                      TextFormField(
+                        controller: _password,
+                        enabled: !_loading,
+                        obscureText: _obscure,
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(() => _obscure = !_obscure),
+                            icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          ),
+                        ),
+                        validator: (value) => (value?.length ?? 0) < 6
+                            ? 'Password must be at least 6 characters' : null,
+                      ),
+                      const SizedBox(height: 18),
+                      TextFormField(
+                        controller: _confirm,
+                        enabled: !_loading,
+                        obscureText: true,
+                        onFieldSubmitted: (_) => _register(),
+                        decoration: const InputDecoration(labelText: 'Confirm Password',
+                            border: OutlineInputBorder()),
+                        validator: (value) => value != _password.text
+                            ? 'Passwords do not match' : null,
+                      ),
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _loading ? null : _register,
+                          child: _loading
+                              ? const SizedBox(height: 22, width: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Text('Create Account'),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text('Already have an account?'),
+                          TextButton(
+                            onPressed: _loading ? null : () => Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(builder: (_) => const LoginScreen()),
                             ),
+                            child: const Text('Login'),
                           ),
-                          onChanged: (_) {
-                            if (_otpSent) {
-                              setState(() {
-                                _otpSent = false;
-                                _otpController.clear();
-                              });
-                            }
-                          },
-                        ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'A profile avatar is generated automatically for your account.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 50,
-                    child: OutlinedButton(
-                      onPressed: _isLoading ? null : _sendOtp,
-                      child: Text(_otpSent ? 'Resend OTP' : 'Send OTP'),
-                    ),
-                  ),
-                  if (_otpSent) ...[
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Enter OTP',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 9),
-                    TextField(
-                      controller: _otpController,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        hintText: 'Enter 6-digit OTP',
-                        counterText: '',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 54,
-                      child: FilledButton(
-                        onPressed: _isLoading ? null : _verifyOtp,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppTheme.primaryColor,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: _isLoading
-                            ? const CircularProgressIndicator(
-                                color: Colors.white,
-                              )
-                            : const Text('Verify OTP & Create Account'),
-                      ),
-                    ),
-                  ],
-                  if (_isLoading && !_otpSent)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  const SizedBox(height: 25),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Flexible(child: Text('Already have an account?')),
-                      TextButton(
-                        onPressed: _openLogin,
-                        child: const Text('Login'),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
