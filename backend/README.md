@@ -21,10 +21,8 @@ Configured in `config/database.php`:
 - **DB Host:** `srv2109.hstgr.io` (or `localhost` when hosted on Hostinger)
 - **DB Name:** `u527601478_clarity`
 - **Username:** `u527601478_clarity`
-- **Password:** Configure `DB_PASS` securely on the server; do not commit it.
+- **Password:** `Test@102030`
 
-> **Security:** Never store database passwords in source control. Set `DB_PASS` in the server environment or use the ignored `config/db_credentials.json` file.
->
 > **Hostinger Remote MySQL Note:**
 > If you connect remotely from your local development machine, you must whitelist your external IP address or `%` (allow all) in Hostinger hPanel under **Databases > Remote MySQL**.
 > When the PHP backend is uploaded directly to your Hostinger server (e.g. `public_html/api/`), it connects via `localhost` without needing Remote MySQL.
