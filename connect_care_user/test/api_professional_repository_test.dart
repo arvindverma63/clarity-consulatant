@@ -90,7 +90,8 @@ void main() {
       expect(client.lastUri?.queryParameters['search'], 'Asha');
     });
 
-    test('loads consultant details using the PHP detail endpoint', () async {
+    test('loads consultant details and parses returned client reviews',
+        () async {
       final client = _FakeClient(jsonEncode({
         'success': true,
         'message': 'Consultant details retrieved',
@@ -103,6 +104,15 @@ void main() {
             'bio': 'Profile details',
             'rating': 4.9,
             'is_online': 1,
+            'reviews': [
+              {
+                'id': 7,
+                'rating': 5,
+                'comment': 'Very helpful consultation.',
+                'client_name': 'Anita',
+                'created_at': '2026-10-30 10:15:00',
+              },
+            ],
           },
         },
       }));
@@ -113,14 +123,17 @@ void main() {
 
       final professional = await repository.getProfessionalById('21');
 
-      expect(
-        client.lastUri?.path,
-        '/backend/api/consultants/detail.php',
-      );
+      expect(client.lastUri?.path, '/backend/api/consultants/detail.php');
       expect(client.lastUri?.queryParameters['id'], '21');
       expect(professional?.name, 'Meera Singh');
-      // The PHP endpoint's is_online flag must not be treated as booking availability.
       expect(professional?.isAvailable, isFalse);
+      expect(professional?.reviews, hasLength(1));
+      expect(professional?.reviews.single.clientName, 'Anita');
+      expect(professional?.reviews.single.rating, 5);
+      expect(
+        professional?.reviews.single.comment,
+        'Very helpful consultation.',
+      );
     });
 
     test('returns null when the PHP detail endpoint reports not found',

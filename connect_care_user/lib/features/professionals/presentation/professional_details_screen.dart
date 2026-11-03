@@ -176,6 +176,18 @@ class _ProfessionalDetailsScreenState extends State<ProfessionalDetailsScreen> {
           const SizedBox(height: 16),
 
           _infoCard(
+            title: 'Client Reviews',
+            children: [
+              if (professional.reviews.isEmpty)
+                const Text('No reviews available yet.')
+              else
+                ...professional.reviews.map(_buildReview),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          _infoCard(
             title: 'Qualifications',
             children: [
               if (professional.qualifications.isEmpty)
@@ -223,7 +235,6 @@ class _ProfessionalDetailsScreenState extends State<ProfessionalDetailsScreen> {
 
           const SizedBox(height: 24),
 
-          // Appointment Booking Button
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -250,7 +261,6 @@ class _ProfessionalDetailsScreenState extends State<ProfessionalDetailsScreen> {
 
           const SizedBox(height: 12),
 
-          // Contact Button
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -271,6 +281,50 @@ class _ProfessionalDetailsScreenState extends State<ProfessionalDetailsScreen> {
           ),
 
           const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReview(ProfessionalReview review) {
+    final date = review.createdAt;
+    final dateLabel = date == null
+        ? ''
+        : '${date.day.toString().padLeft(2, '0')}/'
+            '${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  review.clientName,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const Icon(Icons.star, color: Colors.amber, size: 17),
+              const SizedBox(width: 4),
+              Text(review.rating.toStringAsFixed(1)),
+            ],
+          ),
+          if (dateLabel.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              dateLabel,
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            ),
+          ],
+          if (review.comment.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              review.comment,
+              style: TextStyle(color: Colors.grey.shade700, height: 1.4),
+            ),
+          ],
         ],
       ),
     );

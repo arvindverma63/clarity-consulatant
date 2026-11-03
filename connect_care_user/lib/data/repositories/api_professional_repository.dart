@@ -36,6 +36,7 @@ class ApiProfessionalRepository implements ProfessionalRepository {
   }
 
   Professional _toProfessional(Map<String, dynamic> json) {
+    final rawReviews = json['reviews'];
     return Professional(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Professional',
@@ -53,6 +54,12 @@ class ApiProfessionalRepository implements ProfessionalRepository {
       // Online presence is not the same as appointment availability.
       // Keep availability false until the backend exposes a booking status.
       isAvailable: false,
+      reviews: rawReviews is List
+          ? rawReviews
+              .whereType<Map<String, dynamic>>()
+              .map(ProfessionalReview.fromJson)
+              .toList()
+          : const [],
     );
   }
 

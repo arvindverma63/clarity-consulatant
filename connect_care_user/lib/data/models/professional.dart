@@ -1,3 +1,29 @@
+class ProfessionalReview {
+  final int id;
+  final double rating;
+  final String comment;
+  final String clientName;
+  final DateTime? createdAt;
+
+  const ProfessionalReview({
+    required this.id,
+    required this.rating,
+    required this.comment,
+    required this.clientName,
+    this.createdAt,
+  });
+
+  factory ProfessionalReview.fromJson(Map<String, dynamic> json) {
+    return ProfessionalReview(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      comment: json['comment']?.toString() ?? '',
+      clientName: json['client_name']?.toString() ?? 'Client',
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+    );
+  }
+}
+
 class Professional {
   final String id;
   final String name;
@@ -11,6 +37,7 @@ class Professional {
   final List<String> consultationModes;
   final bool isVerified;
   final bool isAvailable;
+  final List<ProfessionalReview> reviews;
 
   const Professional({
     required this.id,
@@ -25,9 +52,11 @@ class Professional {
     this.consultationModes = const [],
     this.isVerified = false,
     this.isAvailable = false,
+    this.reviews = const [],
   });
 
   factory Professional.fromJson(Map<String, dynamic> json) {
+    final rawReviews = json['reviews'];
     return Professional(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
@@ -41,6 +70,12 @@ class Professional {
       consultationModes: List<String>.from(json['consultationModes'] ?? []),
       isVerified: json['isVerified'] == true,
       isAvailable: json['isAvailable'] == true,
+      reviews: rawReviews is List
+          ? rawReviews
+              .whereType<Map<String, dynamic>>()
+              .map(ProfessionalReview.fromJson)
+              .toList()
+          : const [],
     );
   }
 
@@ -58,6 +93,15 @@ class Professional {
       'consultationModes': consultationModes,
       'isVerified': isVerified,
       'isAvailable': isAvailable,
+      'reviews': reviews
+          .map((review) => {
+                'id': review.id,
+                'rating': review.rating,
+                'comment': review.comment,
+                'client_name': review.clientName,
+                'created_at': review.createdAt?.toIso8601String(),
+              })
+          .toList(),
     };
   }
 }
