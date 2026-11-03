@@ -14,8 +14,9 @@ import '../../professionals/presentation/professional_details_screen.dart';
 class HomeScreen extends StatefulWidget {
   final String userName;
   final String phoneNumber;
+  final String userEmail;
 
-  const HomeScreen({super.key, this.userName = 'User', this.phoneNumber = ''});
+  const HomeScreen({super.key, this.userName = 'User', this.phoneNumber = '', this.userEmail = ''});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -247,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ProfileScreen(
               userName: widget.userName,
               phoneNumber: widget.phoneNumber,
+              email: widget.userEmail,
             ),
           ],
         ),
