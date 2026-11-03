@@ -259,11 +259,36 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool loading = true;
   String? error;
   List<Map<String, dynamic>> applications = [];
+  final TextEditingController searchController = TextEditingController();
+  String searchQuery = '';
+  String selectedStatus = 'all';
+
+  List<Map<String, dynamic>> get filteredApplications {
+    final query = searchQuery.trim().toLowerCase();
+
+    return applications.where((application) {
+      final name = application['full_name']?.toString().toLowerCase() ?? '';
+      final category = application['category']?.toString().toLowerCase() ?? '';
+      final status = application['status']?.toString() ?? 'pending';
+      final matchesStatus =
+          selectedStatus == 'all' || status == selectedStatus;
+      final matchesQuery =
+          query.isEmpty || name.contains(query) || category.contains(query);
+
+      return matchesStatus && matchesQuery;
+    }).toList();
+  }
 
   @override
   void initState() {
     super.initState();
     loadApplications();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   Future<void> loadApplications() async {
@@ -348,6 +373,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final visibleApplications = filteredApplications;
     final pendingCount = applications.where((a) => a['status'] == 'pending').length;
     final approvedCount = applications.where((a) => a['status'] == 'approved').length;
     final rejectedCount = applications.where((a) => a['status'] == 'rejected').length;
@@ -441,10 +467,55 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style: TextStyle(fontSize: 20,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF173D3A)))),
-                  Text(applications.length.toString() + ' records',
-                      style: const TextStyle(color: Colors.black54,
-                          fontSize: 12)),
+                  Text(
+                    '${visibleApplications.length} shown / ${applications.length} total',
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
                 ]),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: searchController,
+                  onChanged: (value) => setState(() => searchQuery = value),
+                  decoration: InputDecoration(
+                    hintText: 'Search by employee name or category',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              searchController.clear();
+                              setState(() => searchQuery = '');
+                            },
+                            icon: const Icon(Icons.close),
+                          ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ('all', 'All'),
+                    ('pending', 'Pending'),
+                    ('approved', 'Approved'),
+                    ('rejected', 'Rejected'),
+                  ].map((filter) {
+                    final selected = selectedStatus == filter.$1;
+                    return ChoiceChip(
+                      label: Text(filter.$2),
+                      selected: selected,
+                      onSelected: (_) =>
+                          setState(() => selectedStatus = filter.$1),
+                    );
+                  }).toList(),
+                ),
                 const SizedBox(height: 12),
                 if (loading)
                   const Padding(padding: EdgeInsets.all(36),
@@ -476,8 +547,41 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           style: TextStyle(color: Colors.black54)),
                     ]),
                   ))
+                else if (visibleApplications.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.search_off, size: 38,
+                              color: Color(0xFF176B68)),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'No matching applications',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Try another name or choose a different status filter.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.black54),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              searchController.clear();
+                              setState(() {
+                                searchQuery = '';
+                                selectedStatus = 'all';
+                              });
+                            },
+                            child: const Text('Clear filters'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 else
-                  ...applications.map((application) {
+                  ...visibleApplications.map((application) {
                     final id = application['id'].toString();
                     final name = application['full_name']?.toString() ?? '';
                     final category = application['category']?.toString() ?? '';
