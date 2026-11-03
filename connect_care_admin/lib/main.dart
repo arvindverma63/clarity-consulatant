@@ -348,146 +348,204 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final pendingCount = applications
-        .where((a) => a['status'] == 'pending')
-        .length;
+    final pendingCount = applications.where((a) => a['status'] == 'pending').length;
+    final approvedCount = applications.where((a) => a['status'] == 'approved').length;
+    final rejectedCount = applications.where((a) => a['status'] == 'rejected').length;
+
+    Widget stat(String label, int value, IconData icon, Color color) =>
+        Card(child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(width: 10),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value.toString(), style: const TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(label, style: const TextStyle(
+                    color: Colors.black54, fontSize: 11)),
+              ],
+            )),
+          ]),
+        ));
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F8F7),
       appBar: AppBar(
-        title: const Text('ConnectCare Admin'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('ConnectCare Admin',
+            style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
-          IconButton(
-            onPressed: loadApplications,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-          IconButton(
-            onPressed: logout,
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-          ),
+          IconButton(onPressed: loading ? null : loadApplications,
+              icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
+          IconButton(onPressed: logout, icon: const Icon(Icons.logout),
+              tooltip: 'Logout'),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: loadApplications,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.pending_actions,
-                  color: Color(0xFF176B68),
-                  size: 36,
-                ),
-                title: const Text('Pending Applications'),
-                subtitle: const Text('Employee approval requests'),
-                trailing: Text(
-                  '$pendingCount',
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1150),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF176B68), Color(0xFF104B49)],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Employee Applications',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            if (loading)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (error != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Applications load nahi ho paayi.'),
-                      const SizedBox(height: 8),
-                      Text(error!, textAlign: TextAlign.center),
-                      TextButton(
-                        onPressed: loadApplications,
-                        child: const Text('Retry'),
-                      ),
+                      Text('Overview', style: TextStyle(
+                        color: Colors.white, fontSize: 25,
+                        fontWeight: FontWeight.w800)),
+                      SizedBox(height: 7),
+                      Text('Review and manage employee applications.',
+                          style: TextStyle(color: Colors.white70)),
                     ],
                   ),
                 ),
-              )
-            else if (applications.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: Text('Abhi koi application nahi hai.')),
-                ),
-              )
-            else
-              ...applications.map((application) {
-                final id = application['id'].toString();
-                final name = application['full_name']?.toString() ?? '';
-                final category = application['category']?.toString() ?? '';
-                final status = application['status']?.toString() ?? 'pending';
-
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text('Category: $category'),
-                        const SizedBox(height: 8),
-                        Chip(
-                          label: Text(status.toUpperCase()),
-                          backgroundColor: statusColor(status).withAlpha(35),
-                          labelStyle: TextStyle(
-                            color: statusColor(status),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (status == 'pending') ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: () =>
-                                      updateApplication(id, 'approved'),
-                                  icon: const Icon(Icons.check),
-                                  label: const Text('Approve'),
+                const SizedBox(height: 16),
+                LayoutBuilder(builder: (context, constraints) {
+                  final count = constraints.maxWidth >= 760 ? 4 : 2;
+                  return GridView.count(
+                    crossAxisCount: count,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: count == 4 ? 1.8 : 1.65,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      stat('Total', applications.length, Icons.groups_outlined,
+                          const Color(0xFF176B68)),
+                      stat('Pending', pendingCount, Icons.pending_actions,
+                          const Color(0xFFB7791F)),
+                      stat('Approved', approvedCount, Icons.check_circle_outline,
+                          const Color(0xFF27845A)),
+                      stat('Rejected', rejectedCount, Icons.cancel_outlined,
+                          const Color(0xFFB94B4B)),
+                    ],
+                  );
+                }),
+                const SizedBox(height: 24),
+                Row(children: [
+                  const Expanded(child: Text('Employee applications',
+                      style: TextStyle(fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF173D3A)))),
+                  Text(applications.length.toString() + ' records',
+                      style: const TextStyle(color: Colors.black54,
+                          fontSize: 12)),
+                ]),
+                const SizedBox(height: 12),
+                if (loading)
+                  const Padding(padding: EdgeInsets.all(36),
+                      child: Center(child: CircularProgressIndicator()))
+                else if (error != null)
+                  Card(child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(children: [
+                      const Text('Applications could not be loaded'),
+                      const SizedBox(height: 8),
+                      Text(error!, textAlign: TextAlign.center),
+                      TextButton.icon(onPressed: loadApplications,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Try again')),
+                    ]),
+                  ))
+                else if (applications.isEmpty)
+                  const Card(child: Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Column(children: [
+                      Icon(Icons.inbox_outlined, size: 42,
+                          color: Color(0xFF176B68)),
+                      SizedBox(height: 10),
+                      Text('No applications yet',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                      SizedBox(height: 5),
+                      Text('New employee requests will appear here.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.black54)),
+                    ]),
+                  ))
+                else
+                  ...applications.map((application) {
+                    final id = application['id'].toString();
+                    final name = application['full_name']?.toString() ?? '';
+                    final category = application['category']?.toString() ?? '';
+                    final status = application['status']?.toString() ?? 'pending';
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              CircleAvatar(
+                                backgroundColor: const Color(0xFFEAF4F2),
+                                child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Color(0xFF176B68),
+                                      fontWeight: FontWeight.w800)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(name, style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16)),
+                                  const SizedBox(height: 3),
+                                  Text(category, style: const TextStyle(
+                                      color: Colors.black54)),
+                                ],
+                              )),
+                              Chip(
+                                label: Text(status.toUpperCase()),
+                                backgroundColor: statusColor(status).withAlpha(24),
+                                labelStyle: TextStyle(
+                                  color: statusColor(status),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10,
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () =>
-                                      updateApplication(id, 'rejected'),
-                                  icon: const Icon(Icons.close),
+                            ]),
+                            if (status == 'pending') ...[
+                              const SizedBox(height: 14),
+                              Wrap(spacing: 10, runSpacing: 8, children: [
+                                FilledButton.icon(
+                                  onPressed: () => updateApplication(id, 'approved'),
+                                  icon: const Icon(Icons.check, size: 18),
+                                  label: const Text('Approve'),
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xFF176B68)),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => updateApplication(id, 'rejected'),
+                                  icon: const Icon(Icons.close, size: 18),
                                   label: const Text('Reject'),
                                 ),
-                              ),
+                              ]),
                             ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              }),
-          ],
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
         ),
       ),
     );
