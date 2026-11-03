@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_theme.dart';
-
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
