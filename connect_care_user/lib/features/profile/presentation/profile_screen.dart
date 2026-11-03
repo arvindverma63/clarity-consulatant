@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../app/theme/app_theme.dart';
 import '../../../core/network/auth_dependencies.dart';
+import '../../../data/models/auth_user.dart';
+import '../../../data/repositories/profile_repository.dart';
 import '../../authentication/presentation/login_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../calls/presentation/call_history_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final String userName;
   final String phoneNumber;
   final String email;
@@ -16,6 +19,44 @@ class ProfileScreen extends StatelessWidget {
     this.phoneNumber = '',
     this.email = '',
   });
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late final ProfileRepository _repository =
+      ProfileRepository(AuthDependencies.apiClient);
+  AuthUser? _profile;
+  bool _isLoading = true;
+  bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+    try {
+      final profile = await _repository.getProfile();
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _hasError = true;
+        _isLoading = false;
+      });
+    }
+  }
 
   Future<void> _logout(BuildContext context) async {
     final confirm = await showDialog<bool>(
@@ -52,8 +93,15 @@ class ProfileScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) {
+    final displayName = _profile?.name ?? widget.userName;
+    final displayEmail = _profile?.email ?? widget.email;
+
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: _loadProfile,
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,21 +116,43 @@ class ProfileScreen extends StatelessWidget {
                     CircleAvatar(
                       radius: 48,
                       backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-                      child: const Icon(Icons.person, size: 55,
-                          color: AppTheme.primaryColor),
+                      backgroundImage: _profile?.avatar != null &&
+                              Uri.tryParse(_profile!.avatar!)?.hasAbsolutePath == true
+                          ? NetworkImage(_profile!.avatar!)
+                          : null,
+                      child: _profile?.avatar == null
+                          ? const Icon(Icons.person, size: 55,
+                              color: AppTheme.primaryColor)
+                          : null,
                     ),
                     const SizedBox(height: 12),
-                    Text(userName, style: const TextStyle(
+                    Text(displayName, style: const TextStyle(
                         fontSize: 21, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 5),
-                    if (email.isNotEmpty)
-                      Text(email, style: TextStyle(color: Colors.grey.shade600))
-                    else if (phoneNumber.isNotEmpty)
-                      Text('+91 $phoneNumber',
+                    if (displayEmail.isNotEmpty)
+                      Text(displayEmail, style: TextStyle(color: Colors.grey.shade600))
+                    else if (widget.phoneNumber.isNotEmpty)
+                      Text('+91 ${widget.phoneNumber}',
                           style: TextStyle(color: Colors.grey.shade600)),
                     const SizedBox(height: 5),
                     Text('Welcome to ConnectCare',
                         style: TextStyle(color: Colors.grey.shade600)),
+                    if (_isLoading) ...[
+                      const SizedBox(height: 12),
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ],
+                    if (_hasError) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: _loadProfile,
+                        icon: const Icon(Icons.refresh, size: 16),
+                        label: const Text('Profile refresh failed · Retry'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -132,7 +202,9 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _profileTile(BuildContext context, IconData icon, String title,
       String subtitle) => Card(
