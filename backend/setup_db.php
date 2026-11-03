@@ -14,6 +14,13 @@ $statusType = 'info';
 
 // Handle Form Submission from Browser UI
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $setupToken = getenv('SETUP_DB_TOKEN') ?: '';
+    $providedToken = (string)($_POST['setup_token'] ?? '');
+
+    if ($setupToken === '' || !hash_equals($setupToken, $providedToken)) {
+        $statusMsg = 'Browser setup is disabled or the setup token is invalid. Configure SETUP_DB_TOKEN on the server or run this script from the command line.';
+        $statusType = 'error';
+    } else {
     $dbHost = trim($_POST['db_host'] ?? 'localhost');
     $dbName = trim($_POST['db_name'] ?? 'u527601478_clarity');
     $dbUser = trim($_POST['db_user'] ?? 'u527601478_clarity');
@@ -49,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (PDOException $e) {
         $statusMsg = "Connection Failed: " . $e->getMessage();
         $statusType = 'error';
+    }
     }
 }
 
@@ -243,7 +251,11 @@ if (php_sapi_name() === 'cli') {
     </div>
     <div class="form-group">
       <label>Database Password</label>
-      <input type="text" name="db_pass" value="Test@102030" placeholder="Enter Hostinger MySQL Password" required>
+      <input type="password" name="db_pass" value="" placeholder="Enter Hostinger MySQL Password" autocomplete="new-password" required>
+    </div>
+    <div class="form-group">
+      <label>Setup Access Token (SETUP_DB_TOKEN)</label>
+      <input type="password" name="setup_token" value="" placeholder="Enter server setup token" autocomplete="off" required>
     </div>
     <button type="submit" class="btn">Test & Connect MySQL Database</button>
   </form>
@@ -254,7 +266,8 @@ if (php_sapi_name() === 'cli') {
       <li>Log in to <strong>Hostinger hPanel</strong> ➔ <strong>Databases</strong> ➔ <strong>MySQL Databases</strong>.</li>
       <li>Locate database <code>u527601478_clarity</code>.</li>
       <li>Click the three dots (<code>...</code>) next to user <code>u527601478_clarity</code> ➔ <strong>Change Password</strong>.</li>
-      <li>Set it to <code>Test@102030</code> (or your chosen password) and enter it above.</li>
+      <li>Use the current database password from Hostinger hPanel. Never place it in source code or share it publicly.</li>
+      <li>Browser setup also requires a server-side <code>SETUP_DB_TOKEN</code>. If it is not configured, run this setup script from the command line.</li>
     </ol>
   </div>
 </div>
