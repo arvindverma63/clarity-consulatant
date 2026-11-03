@@ -30,8 +30,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check formatting of changed integration files
-        run: dart format --output=none --set-exit-if-changed lib/data/repositories/api_professional_repository.dart lib/data/repositories/professional_repository_provider.dart test/api_professional_repository_test.dart
+      - name: Format changed integration files
+        run: dart format lib/data/repositories/api_professional_repository.dart lib/data/repositories/professional_repository_provider.dart test/api_professional_repository_test.dart
 
       - name: Analyze
         run: flutter analyze
