@@ -119,7 +119,8 @@ void main() {
       );
       expect(client.lastUri?.queryParameters['id'], '21');
       expect(professional?.name, 'Meera Singh');
-      expect(professional?.isAvailable, isTrue);
+      // The PHP endpoint's is_online flag must not be treated as booking availability.
+      expect(professional?.isAvailable, isFalse);
     });
 
     test('returns null when the PHP detail endpoint reports not found',

@@ -36,7 +36,6 @@ class ApiProfessionalRepository implements ProfessionalRepository {
   }
 
   Professional _toProfessional(Map<String, dynamic> json) {
-    final online = json['is_online'];
     return Professional(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Professional',
@@ -51,7 +50,9 @@ class ApiProfessionalRepository implements ProfessionalRepository {
       languages: const [],
       consultationModes: const ['Online'],
       isVerified: false,
-      isAvailable: online == true || online == 1 || online == '1',
+      // Online presence is not the same as appointment availability.
+      // Keep availability false until the backend exposes a booking status.
+      isAvailable: false,
     );
   }
 
