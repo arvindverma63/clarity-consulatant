@@ -1,0 +1,41 @@
+name: ConnectCare Employee and Admin Checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "connect_care_employee/**"
+      - "connect_care_admin/**"
+      - ".github/workflows/connect-care-roles.yml"
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - connect_care_employee
+          - connect_care_admin
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
