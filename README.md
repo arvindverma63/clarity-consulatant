@@ -31,7 +31,7 @@ The PHP API is preconfigured with the provided database credentials:
 - **Host:** `srv2109.hstgr.io` (or `localhost` when hosted on Hostinger)
 - **Database:** `u527601478_clarity`
 - **Username:** `u527601478_clarity`
-- **Password:** `Test@102030`
+- **Password:** Configure `DB_PASS` securely on the server; do not commit it.
 
 ### Database Setup
 1. **Automated Migration**: Visit `http://your-server/backend/setup_db.php` in your browser or run `php backend/setup_db.php` via CLI.
