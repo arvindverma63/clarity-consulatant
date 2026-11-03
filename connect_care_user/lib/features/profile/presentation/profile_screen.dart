@@ -3,6 +3,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/network/auth_dependencies.dart';
 import '../../authentication/presentation/login_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../calls/presentation/call_history_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   final String userName;
@@ -105,6 +106,8 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _profileTile(context, Icons.settings_outlined, 'Settings',
                   'Manage app preferences'),
+              _profileTile(context, Icons.history, 'Call History',
+                  'View your consultation calls'),
               _profileTile(context, Icons.info_outline, 'About ConnectCare',
                   'App information'),
               _profileTile(context, Icons.help_outline, 'Help & Support',
@@ -145,6 +148,9 @@ class ProfileScreen extends StatelessWidget {
             if (title == 'Settings') {
               Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SettingsScreen()));
+            } else if (title == 'Call History') {
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const CallHistoryScreen()));
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('$title feature coming soon!')),
