@@ -300,7 +300,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     try {
       final result = await Supabase.instance.client
           .from('employee_applications')
-          .select('id, full_name, category, status, created_at')
+          .select('id, user_id, full_name, category, status, created_at')
           .order('created_at', ascending: false);
 
       if (mounted) {
@@ -319,15 +319,59 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  Future<void> updateApplication(String id, String status) async {
+  Future<void> updateApplication(
+    String id,
+    String userId,
+    String status,
+  ) async {
     try {
-      await Supabase.instance.client
-          .from('employee_applications')
-          .update({
-            'status': status,
-            'updated_at': DateTime.now().toUtc().toIso8601String(),
-          })
-          .eq('id', id);
+      if (userId.isEmpty) {
+        throw Exception('Employee account ID is missing.');
+      }
+
+      final client = Supabase.instance.client;
+      final profile = await client
+          .from('professional_profiles')
+          .select('verification_status')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+      if (status == 'approved' && profile == null) {
+        throw Exception(
+          'Employee has not submitted professional details yet. Ask them to complete verification first.',
+        );
+      }
+
+      final previousVerificationStatus =
+          profile?['verification_status']?.toString();
+
+      if (profile != null) {
+        await client
+            .from('professional_profiles')
+            .update({
+              'verification_status':
+                  status == 'approved' ? 'verified' : 'rejected',
+            })
+            .eq('user_id', userId);
+      }
+
+      try {
+        await client
+            .from('employee_applications')
+            .update({
+              'status': status,
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            })
+            .eq('id', id);
+      } catch (_) {
+        if (profile != null && previousVerificationStatus != null) {
+          await client
+              .from('professional_profiles')
+              .update({'verification_status': previousVerificationStatus})
+              .eq('user_id', userId);
+        }
+        rethrow;
+      }
 
       await loadApplications();
 
@@ -336,7 +380,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           SnackBar(
             content: Text(
               status == 'approved'
-                  ? 'Application approved.'
+                  ? 'Application and professional profile approved.'
                   : 'Application rejected.',
             ),
           ),
@@ -583,6 +627,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 else
                   ...visibleApplications.map((application) {
                     final id = application['id'].toString();
+                    final userId = application['user_id']?.toString() ?? '';
                     final name = application['full_name']?.toString() ?? '';
                     final category = application['category']?.toString() ?? '';
                     final status = application['status']?.toString() ?? 'pending';
@@ -629,14 +674,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               const SizedBox(height: 14),
                               Wrap(spacing: 10, runSpacing: 8, children: [
                                 FilledButton.icon(
-                                  onPressed: () => updateApplication(id, 'approved'),
+                                  onPressed: () => updateApplication(id, userId, 'approved'),
                                   icon: const Icon(Icons.check, size: 18),
                                   label: const Text('Approve'),
                                   style: FilledButton.styleFrom(
                                       backgroundColor: const Color(0xFF176B68)),
                                 ),
                                 OutlinedButton.icon(
-                                  onPressed: () => updateApplication(id, 'rejected'),
+                                  onPressed: () => updateApplication(id, userId, 'rejected'),
                                   icon: const Icon(Icons.close, size: 18),
                                   label: const Text('Reject'),
                                 ),
