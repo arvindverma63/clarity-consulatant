@@ -24,6 +24,3 @@ Thumbs.db
 .vscode/
 *.swp
 
-# Backend secrets and local database files
-backend/config/db_credentials.json
-backend/data/
