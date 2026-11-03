@@ -5,21 +5,28 @@ import '../../home/presentation/home_screen.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+  const AuthGate({super.key, this.restoreSession});
+
+  final Future<AuthUser?> Function()? restoreSession;
+
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
 
 class _AuthGateState extends State<AuthGate> {
   late Future<AuthUser?> _session;
+
+  Future<AuthUser?> _restore() =>
+      widget.restoreSession?.call() ??
+      AuthDependencies.authRepository.restoreSession();
+
   @override
   void initState() {
     super.initState();
-    _session = AuthDependencies.authRepository.restoreSession();
+    _session = _restore();
   }
 
-  void _retry() => setState(
-      () => _session = AuthDependencies.authRepository.restoreSession());
+  void _retry() => setState(() => _session = _restore());
 
   @override
   Widget build(BuildContext context) => FutureBuilder<AuthUser?>(
