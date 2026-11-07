@@ -284,7 +284,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     ),
                   ),
                   Text(
-                    user?.email ?? 'client@clarity.com',
+                    user?.contactLabel ?? '',
                     style: const TextStyle(color: Colors.white60, fontSize: 12),
                   ),
                   const SizedBox(height: 14),

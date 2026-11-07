@@ -29,6 +29,18 @@ class UserModel {
 
   bool get isConsultant => role == 'consultant';
 
+  bool get isGuest => email.endsWith('@guest.clarity.app');
+
+  /// Phone number for OTP users, "Guest" for guests, otherwise the email.
+  String get contactLabel {
+    if (isGuest) return 'Guest';
+    const phoneSuffix = '@phone.clarity.app';
+    if (email.endsWith(phoneSuffix)) {
+      return '+${email.substring(0, email.length - phoneSuffix.length)}';
+    }
+    return email;
+  }
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: int.tryParse(json['id']?.toString() ?? '0') ?? 0,

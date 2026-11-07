@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/call_notification_service.dart';
 import '../widgets/clarity_logo.dart';
 import 'main_shell_screen.dart';
-import 'register_screen.dart';
 
+/// Client sign-in: mobile number + SMS OTP, or continue as guest.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -15,12 +16,12 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'client@clarity.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  final _phoneController = TextEditingController();
+  final _otpController = TextEditingController();
 
+  bool _otpSent = false;
   bool _isLoading = false;
-  bool _obscurePassword = true;
+  bool _isGuestLoading = false;
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
@@ -43,75 +44,106 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   @override
   void dispose() {
     _animController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
+    _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
-  void _fillCredentials(String email) {
-    setState(() {
-      _emailController.text = email;
-      _passwordController.text = 'password123';
-    });
+  bool get _busy => _isLoading || _isGuestLoading;
+
+  void _showMessage(String text, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
+        content: Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Text('Client demo credentials loaded!'),
+            Icon(isError ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+                color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text)),
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppConstants.primaryDark,
+        backgroundColor: isError ? Colors.redAccent.shade700 : AppConstants.primaryDark,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+  Future<void> _sendOtp() async {
+    final phone = _phoneController.text.trim();
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+      _showMessage('Enter a valid 10-digit mobile number.', isError: true);
+      return;
+    }
 
     setState(() => _isLoading = true);
-
-    // Enforce Client Role Login
-    final result = await ApiService().login(email, password, expectedRole: 'client');
-
+    final result = await ApiService().sendOtp(phone);
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     if (result['success'] == true) {
-      FirebaseMessaging.instance.getToken().then((token) {
-        if (token != null) CallNotificationService().saveDeviceToken(token);
-      }).catchError((_) {});
-
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const MainShellScreen(),
-          transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
-          transitionDuration: const Duration(milliseconds: 500),
-        ),
-      );
+      setState(() => _otpSent = true);
+      _showMessage('OTP sent to +91 $phone');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(child: Text(result['message'] ?? 'Login failed. Check server connection.')),
-            ],
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.redAccent.shade700,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      _showMessage(result['message'] ?? 'Could not send OTP.', isError: true);
     }
+  }
+
+  Future<void> _verifyOtp() async {
+    final code = _otpController.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      _showMessage('Enter the 6-digit OTP.', isError: true);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    final result = await ApiService().verifyOtp(
+      _phoneController.text.trim(),
+      code,
+      expectedRole: 'client',
+    );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (result['success'] == true) {
+      _goHome();
+    } else {
+      _showMessage(result['message'] ?? 'OTP verification failed.', isError: true);
+    }
+  }
+
+  Future<void> _continueAsGuest() async {
+    setState(() => _isGuestLoading = true);
+    final result = await ApiService().guestLogin();
+    if (!mounted) return;
+    setState(() => _isGuestLoading = false);
+
+    if (result['success'] == true) {
+      _goHome();
+    } else {
+      _showMessage(result['message'] ?? 'Guest login failed.', isError: true);
+    }
+  }
+
+  void _goHome() {
+    FirebaseMessaging.instance.getToken().then((token) {
+      if (token != null) CallNotificationService().saveDeviceToken(token);
+    }).catchError((_) {});
+
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => const MainShellScreen(),
+        transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
+  }
+
+  void _changeNumber() {
+    setState(() {
+      _otpSent = false;
+      _otpController.clear();
+    });
   }
 
   void _showApiSettingsModal() {
@@ -180,6 +212,35 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     );
   }
 
+  InputDecoration _fieldDecoration({
+    required String label,
+    String? hint,
+    required Widget prefixIcon,
+    String? prefixText,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: prefixIcon,
+      prefixText: prefixText,
+      counterText: '',
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.grey.shade200),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.grey.shade200),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppConstants.primary, width: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -202,215 +263,151 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             opacity: _fadeAnimation,
             child: SlideTransition(
               position: _slideAnimation,
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Brand Logo with Client Tag
-                    const Center(
-                      child: ClarityLogo(
-                        size: 72,
-                        showText: true,
-                        subtitle: 'Client Portal • Live Video Advisory',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(
+                    child: ClarityLogo(
+                      size: 72,
+                      showText: true,
+                      subtitle: 'Client Portal • Live Video Advisory',
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+                  Text(
+                    _otpSent ? 'Enter verification code' : 'Sign in with your mobile number',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppConstants.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _otpSent
+                        ? 'We sent a 6-digit code to +91 ${_phoneController.text.trim()}'
+                        : 'We will send you a one-time password by SMS.',
+                    style: const TextStyle(color: AppConstants.textSecondary),
+                  ),
+                  const SizedBox(height: 20),
+
+                  TextField(
+                    controller: _phoneController,
+                    enabled: !_otpSent && !_busy,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 10,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: _fieldDecoration(
+                      label: 'Mobile Number',
+                      hint: '98765 43210',
+                      prefixIcon: const Icon(Icons.phone_iphone_rounded),
+                      prefixText: '+91 ',
+                    ),
+                  ),
+
+                  if (_otpSent) ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _otpController,
+                      enabled: !_busy,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      style: const TextStyle(fontSize: 20, letterSpacing: 8, fontWeight: FontWeight.w700),
+                      decoration: _fieldDecoration(
+                        label: 'OTP',
+                        prefixIcon: const Icon(Icons.sms_outlined),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                  ],
+                  const SizedBox(height: 24),
 
-                    // Client Portal Pill
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: AppConstants.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppConstants.primary.withValues(alpha: 0.25)),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.person_rounded, size: 14, color: AppConstants.primary),
-                            SizedBox(width: 6),
-                            Text(
-                              'Client Application',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppConstants.primary,
-                              ),
+                  SizedBox(
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _busy ? null : (_otpSent ? _verifyOtp : _sendOtp),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppConstants.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        elevation: 2,
+                        shadowColor: AppConstants.primary.withValues(alpha: 0.4),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 22,
+                              width: 22,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                            )
+                          : Text(
+                              _otpSent ? 'Verify & Continue' : 'Send OTP',
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                             ),
-                          ],
-                        ),
-                      ),
                     ),
-                    const SizedBox(height: 24),
+                  ),
 
-                    // Quick Demo Credentials
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppConstants.primary.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppConstants.primary.withValues(alpha: 0.15),
-                        ),
-                      ),
+                  if (_otpSent)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
                       child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Icon(Icons.bolt_rounded, size: 18, color: AppConstants.primary),
-                          const SizedBox(width: 8),
-                          const Expanded(
-                            child: Text(
-                              'Demo Client: client@clarity.com',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppConstants.primaryDark,
-                              ),
-                            ),
+                          TextButton(
+                            onPressed: _busy ? null : _changeNumber,
+                            child: const Text('Change number'),
                           ),
-                          ActionChip(
-                            label: const Text('Fill', style: TextStyle(fontSize: 12)),
-                            backgroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            onPressed: () => _fillCredentials('client@clarity.com'),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () {
+                                    _otpController.clear();
+                                    _sendOtp();
+                                  },
+                            child: const Text('Resend OTP'),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
 
-                    // Email Input
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Email is required';
-                        if (!val.contains('@')) return 'Enter a valid email address';
-                        return null;
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Client Email Address',
-                        hintText: 'your.name@example.com',
-                        prefixIcon: const Icon(Icons.mail_outline_rounded),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppConstants.primary, width: 2),
-                        ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: Colors.grey.shade300)),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('or', style: TextStyle(color: AppConstants.textSecondary)),
+                      ),
+                      Expanded(child: Divider(color: Colors.grey.shade300)),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _continueAsGuest,
+                      icon: _isGuestLoading
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.person_outline_rounded),
+                      label: const Text(
+                        'Continue as Guest',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppConstants.primary,
+                        side: BorderSide(color: AppConstants.primary.withValues(alpha: 0.4)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // Password Input
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Password is required';
-                        if (val.length < 6) return 'Password must be at least 6 characters';
-                        return null;
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                            color: AppConstants.textSecondary,
-                          ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppConstants.primary, width: 2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Submit Button
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      height: 54,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleLogin,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppConstants.primary,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          elevation: 2,
-                          shadowColor: AppConstants.primary.withValues(alpha: 0.4),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 22,
-                                width: 22,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                              )
-                            : const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Sign In as Client',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                                  ),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.arrow_forward_rounded, size: 18),
-                                ],
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Client Registration Link
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          "Don't have a client account? ",
-                          style: TextStyle(color: AppConstants.textSecondary),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              PageRouteBuilder(
-                                pageBuilder: (context, animation, secondaryAnimation) => const RegisterScreen(),
-                                transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            'Sign Up',
-                            style: TextStyle(
-                              color: AppConstants.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

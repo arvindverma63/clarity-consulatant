@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,6 +55,56 @@ class ApiService {
   }
 
   // --- Auth Endpoints ---
+
+  Future<Map<String, dynamic>> _postAuth(String path, Map<String, dynamic> body) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/$path');
+    try {
+      final response = await http.post(url, headers: _headers(), body: jsonEncode(body));
+      final data = jsonDecode(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300 && data['success'] == true) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Request failed'};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  Future<Map<String, dynamic>> _saveSession(Map<String, dynamic> result) async {
+    if (result['success'] != true) return result;
+    _authToken = result['data']['token'];
+    _currentUser = UserModel.fromJson(result['data']['user']);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', _authToken!);
+    await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+    return {'success': true, 'user': _currentUser};
+  }
+
+  /// Sends an SMS OTP. [phone] is a 10-digit Indian number or full E.164.
+  Future<Map<String, dynamic>> sendOtp(String phone) => _postAuth('send_otp.php', {'phone': phone});
+
+  /// Verifies the OTP and signs in, creating the account on first login.
+  Future<Map<String, dynamic>> verifyOtp(String phone, String code, {String? expectedRole}) async {
+    final result = await _postAuth('verify_otp.php', {
+      'phone': phone,
+      'code': code,
+      'expected_role': ?expectedRole,
+    });
+    return _saveSession(result);
+  }
+
+  /// Signs in as a guest. The same device gets the same guest account back.
+  Future<Map<String, dynamic>> guestLogin() async {
+    final prefs = await SharedPreferences.getInstance();
+    var deviceId = prefs.getString('guest_device_id');
+    if (deviceId == null) {
+      final rnd = Random.secure();
+      deviceId = List.generate(32, (_) => rnd.nextInt(16).toRadixString(16)).join();
+      await prefs.setString('guest_device_id', deviceId);
+    }
+    final result = await _postAuth('guest.php', {'device_id': deviceId});
+    return _saveSession(result);
+  }
 
   Future<Map<String, dynamic>> login(String email, String password, {String? expectedRole}) async {
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/login.php');
