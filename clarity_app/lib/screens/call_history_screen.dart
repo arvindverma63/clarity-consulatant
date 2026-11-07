@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui.dart';
 
 class CallHistoryScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -35,159 +37,98 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
   String _formatDuration(int seconds) {
     if (seconds <= 0) return '0s';
     final mins = seconds ~/ 60;
-    final remainingSecs = seconds % 60;
-    if (mins > 0) {
-      return '${mins}m ${remainingSecs}s';
+    final secs = seconds % 60;
+    return mins > 0 ? '${mins}m ${secs}s' : '${secs}s';
+  }
+
+  (String, Color) _statusLabel(String status) {
+    switch (status) {
+      case 'ended':
+        return ('Completed', AppConstants.success);
+      case 'missed':
+        return ('Missed', AppConstants.callHangup);
+      case 'rejected':
+        return ('Declined', AppConstants.callHangup);
+      case 'accepted':
+        return ('In progress', AppConstants.primary);
+      default:
+        return (status.isEmpty ? 'Unknown' : '${status[0].toUpperCase()}${status.substring(1)}', AppConstants.textSecondary);
     }
-    return '${remainingSecs}s';
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
-      backgroundColor: AppConstants.background,
-      appBar: AppBar(
-        title: const Text('Consultation Logs', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded, size: 26, color: AppConstants.textPrimary),
-                tooltip: 'Open Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-      ),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Call history')),
       body: RefreshIndicator(
-        color: AppConstants.primary,
         onRefresh: _fetchHistory,
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: AppConstants.primary))
+            ? const Center(child: CircularProgressIndicator())
             : _history.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.history_toggle_off_rounded, size: 64, color: Colors.grey.shade300),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'No consultation records found',
-                          style: TextStyle(fontSize: 16, color: AppConstants.textSecondary, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      SizedBox(height: 80),
+                      EmptyState(
+                        icon: Icons.history_rounded,
+                        title: 'No calls yet',
+                        message: 'Your consultations will appear here.',
+                      ),
+                    ],
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppSpacing.gutter),
                     itemCount: _history.length,
-                    separatorBuilder: (context, _) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (context, index) {
                       final call = _history[index];
                       final isVideo = call.callType == 'video';
+                      final (label, color) = _statusLabel(call.status);
 
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 24,
-                              backgroundImage: call.peerAvatar != null
-                                  ? NetworkImage(call.peerAvatar!)
-                                  : null,
-                              child: call.peerAvatar == null
-                                  ? const Icon(Icons.person)
-                                  : null,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    call.peerName ?? 'Consultation',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: AppConstants.textPrimary,
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Row(
+                            children: [
+                              AppAvatar(name: call.peerName ?? '?', url: call.peerAvatar, size: 44),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      call.peerName ?? 'Consultation',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: textTheme.titleSmall,
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    call.peerTitle ?? 'Expert Consultation',
-                                    style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        isVideo ? Icons.videocam_outlined : Icons.call_outlined,
-                                        size: 14,
-                                        color: AppConstants.primary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        _formatDuration(call.durationSeconds),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppConstants.primary,
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          isVideo ? Icons.videocam_outlined : Icons.call_outlined,
+                                          size: 16,
+                                          color: AppConstants.textSecondary,
                                         ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: call.status == 'ended'
-                                              ? Colors.green.shade50
-                                              : Colors.red.shade50,
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: Text(
-                                          call.status.toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: call.status == 'ended'
-                                                ? Colors.green.shade700
-                                                : Colors.red.shade700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (call.totalCost > 0)
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    '\$${call.totalCost.toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppConstants.textPrimary,
+                                        const SizedBox(width: 4),
+                                        Text(_formatDuration(call.durationSeconds), style: textTheme.bodySmall),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Tag(label, color: color),
+                                      ],
                                     ),
-                                  ),
-                                  const Text(
-                                    'Billed',
-                                    style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                          ],
+                              if (call.totalCost > 0)
+                                Text(
+                                  '${AppConstants.currencySymbol}${call.totalCost.toStringAsFixed(2)}',
+                                  style: textTheme.titleSmall,
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     },

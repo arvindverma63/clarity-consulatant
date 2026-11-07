@@ -8,10 +8,13 @@ import 'wallet_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'login_screen.dart';
+import '../constants.dart';
 import '../models/call_session_model.dart';
+import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/firebase_signaling_service.dart';
 import '../services/call_notification_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/whatsapp_call_notification_overlay.dart';
 
 class MainShellScreen extends StatefulWidget {
@@ -28,8 +31,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Timer? _incomingCallTimer;
   bool _isCheckingCall = false;
 
-  double _walletBalance = 500.0;
-  int _availableMinutes = 30;
+  double _walletBalance = 0;
+  int _availableMinutes = 0;
 
   @override
   void initState() {
@@ -44,8 +47,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
       final data = await ApiService().getWalletDetails();
       if (data != null && mounted) {
         setState(() {
-          _walletBalance = (data['wallet_balance_inr'] as num?)?.toDouble() ?? 500.0;
-          _availableMinutes = (data['available_minutes'] as num?)?.toInt() ?? 30;
+          _walletBalance = (data['wallet_balance_inr'] as num?)?.toDouble() ?? 0;
+          _availableMinutes = (data['available_minutes'] as num?)?.toInt() ?? 0;
         });
       }
     } catch (_) {}
@@ -84,7 +87,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             callType: session.callType,
           );
 
-          // 2. WhatsApp in-app heads-up call banner
+          // 2. In-app heads-up call banner
           WhatsAppCallNotificationOverlay().show(
             context: context,
             callSession: session,
@@ -104,7 +107,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
         if (incoming != null && mounted) {
           _incomingCallTimer?.cancel();
 
-          // 1. Android System-level Heads-Up Call Notification
           CallNotificationService().showIncomingCallNotification(
             roomId: incoming.roomId,
             callerName: incoming.peerName ?? 'Clarity Call',
@@ -113,7 +115,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
             callType: incoming.callType,
           );
 
-          // 2. WhatsApp in-app heads-up call banner
           WhatsAppCallNotificationOverlay().show(
             context: context,
             callSession: incoming,
@@ -139,20 +140,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to end your current session?'),
+        title: const Text('Sign out?'),
+        content: const Text('You will need to sign in again to book consultations.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppConstants.callHangup),
             onPressed: () async {
               Navigator.pop(ctx);
               await ApiService().logout();
@@ -166,277 +159,135 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 );
               }
             },
-            child: const Text('Sign Out'),
+            child: const Text('Sign out'),
           ),
         ],
       ),
     );
   }
 
+  void _openDrawer() {
+    _loadWalletStats();
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final user = ApiService().currentUser;
-
     return Scaffold(
       key: _scaffoldKey,
-      drawer: _buildProfessionalClientSidebar(user),
+      drawer: _buildDrawer(ApiService().currentUser),
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          HomeScreen(onOpenDrawer: () {
-            _loadWalletStats();
-            _scaffoldKey.currentState?.openDrawer();
-          }),
-          UsersScreen(onOpenDrawer: () {
-            _loadWalletStats();
-            _scaffoldKey.currentState?.openDrawer();
-          }),
-          CallHistoryScreen(onOpenDrawer: () {
-            _loadWalletStats();
-            _scaffoldKey.currentState?.openDrawer();
-          }),
-          WalletScreen(onOpenDrawer: () {
-            _loadWalletStats();
-            _scaffoldKey.currentState?.openDrawer();
-          }),
-          ProfileScreen(onOpenDrawer: () {
-            _loadWalletStats();
-            _scaffoldKey.currentState?.openDrawer();
-          }),
-          SettingsScreen(onOpenDrawer: () {
-            _loadWalletStats();
-            _scaffoldKey.currentState?.openDrawer();
-          }),
+          HomeScreen(onOpenDrawer: _openDrawer),
+          UsersScreen(onOpenDrawer: _openDrawer),
+          CallHistoryScreen(onOpenDrawer: _openDrawer),
+          WalletScreen(onOpenDrawer: _openDrawer),
+          ProfileScreen(onOpenDrawer: _openDrawer),
+          SettingsScreen(onOpenDrawer: _openDrawer),
         ],
       ),
     );
   }
 
-  Widget _buildProfessionalClientSidebar(dynamic user) {
+  Widget _buildDrawer(UserModel? user) {
+    final textTheme = Theme.of(context).textTheme;
+    final name = user?.name.trim().isNotEmpty == true ? user!.name.trim() : 'Guest';
+
     return Drawer(
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Luxury User Profile Header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+            // Profile header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: AppConstants.primarySoft,
+                    backgroundImage: user?.avatar?.isNotEmpty == true ? CachedNetworkImageProvider(user!.avatar!) : null,
+                    child: user?.avatar?.isNotEmpty == true
+                        ? null
+                        : Text(
+                            name[0].toUpperCase(),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppConstants.primaryDark),
+                          ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleMedium),
+                        if (user != null && user.contactLabel.isNotEmpty && user.contactLabel != name)
+                          Text(
+                            user.contactLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Wallet summary
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Material(
+                color: AppConstants.background,
+                borderRadius: AppRadius.mdAll,
+                child: InkWell(
+                  borderRadius: AppRadius.mdAll,
+                  onTap: () => _select(3),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.account_balance_wallet_outlined, color: AppConstants.primary, size: 20),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: Text('$_availableMinutes min available', style: textTheme.titleSmall)),
+                        Text(
+                          '${AppConstants.currencySymbol}${_walletBalance.toStringAsFixed(0)}',
+                          style: textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF10B981), width: 2),
-                        ),
-                        child: CircleAvatar(
-                          radius: 26,
-                          backgroundColor: const Color(0xFF334155),
-                          backgroundImage: user?.avatar != null ? CachedNetworkImageProvider(user!.avatar!) : null,
-                          child: user?.avatar == null
-                              ? Text(
-                                  user?.name?.isNotEmpty == true ? user.name[0] : 'C',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.white),
-                                )
-                              : null,
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.5)),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.shield_rounded, size: 12, color: Color(0xFF10B981)),
-                            SizedBox(width: 4),
-                            Text('Client', style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  Text(
-                    user?.name ?? 'Client Account',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    user?.contactLabel ?? '',
-                    style: const TextStyle(color: Colors.white60, fontSize: 12),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Wallet Minutes & Rupee Preview Chip
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pop(context);
-                      setState(() => _currentIndex = 3);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white12),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                const Icon(Icons.flash_on_rounded, size: 16, color: Color(0xFF38BDF8)),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    '$_availableMinutes Mins Available',
-                                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '₹${_walletBalance.toStringAsFixed(0)}',
-                            style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 13, fontWeight: FontWeight.w900),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
+            const SizedBox(height: AppSpacing.md),
+            const Divider(),
 
-            // Sidebar Menu Items
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
-                  _buildSectionLabel('CONSULTATION & DIRECTORY'),
-                  _buildDrawerItem(
-                    index: 0,
-                    icon: Icons.search_rounded,
-                    title: 'Browse Advisors',
-                    subtitle: 'Find experts, dynamic filters',
+                  _drawerItem(0, Icons.search_rounded, 'Find an expert'),
+                  _drawerItem(1, Icons.people_outline_rounded, 'All consultants'),
+                  _drawerItem(2, Icons.history_rounded, 'Call history'),
+                  _drawerItem(3, Icons.account_balance_wallet_outlined, 'Wallet'),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(),
                   ),
-                  _buildDrawerItem(
-                    index: 1,
-                    icon: Icons.people_alt_rounded,
-                    title: 'Advisors Directory',
-                    subtitle: 'Explore certified consultants',
-                  ),
-                  _buildDrawerItem(
-                    index: 2,
-                    icon: Icons.history_rounded,
-                    title: 'Call History',
-                    subtitle: 'Logs & minutes spent',
-                  ),
-
-                  const SizedBox(height: 10),
-                  const Divider(height: 1),
-                  const SizedBox(height: 10),
-
-                  _buildSectionLabel('WALLET & RECHARGE'),
-                  _buildDrawerItem(
-                    index: 3,
-                    icon: Icons.account_balance_wallet_rounded,
-                    title: 'Recharge Minutes (₹)',
-                    subtitle: 'Buy talk & video time',
-                    badge: '$_availableMinutes Mins',
-                  ),
-
-                  const SizedBox(height: 10),
-                  const Divider(height: 1),
-                  const SizedBox(height: 10),
-
-                  _buildSectionLabel('ACCOUNT & SUPPORT'),
-                  _buildDrawerItem(
-                    index: 4,
-                    icon: Icons.person_outline_rounded,
-                    title: 'My Profile',
-                    subtitle: 'Personal details & avatar',
-                  ),
-                  _buildDrawerItem(
-                    index: 5,
-                    icon: Icons.tune_rounded,
-                    title: 'Settings',
-                    subtitle: 'Server & audio preferences',
-                  ),
+                  _drawerItem(4, Icons.person_outline_rounded, 'Profile'),
+                  _drawerItem(5, Icons.settings_outlined, 'Settings'),
                 ],
               ),
             ),
 
-            // Drawer Footer
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                border: Border(top: BorderSide(color: Colors.grey.shade200)),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Live Hostinger Cloud Connected',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF047857)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Clarity Client v1.2.0',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
-                      ),
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFEF4444),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        ),
-                        onPressed: _confirmSignOut,
-                        icon: const Icon(Icons.logout_rounded, size: 16),
-                        label: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: AppConstants.callHangup),
+              title: const Text('Sign out', style: TextStyle(color: AppConstants.callHangup, fontWeight: FontWeight.w600)),
+              onTap: _confirmSignOut,
             ),
           ],
         ),
@@ -444,86 +295,24 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
   }
 
-  Widget _buildSectionLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 8, bottom: 6, top: 4),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF94A3B8),
-          letterSpacing: 1.0,
-        ),
-      ),
-    );
+  void _select(int index) {
+    Navigator.pop(context);
+    setState(() => _currentIndex = index);
   }
 
-  Widget _buildDrawerItem({
-    required int index,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    String? badge,
-  }) {
-    final isSelected = _currentIndex == index;
-
+  Widget _drawerItem(int index, IconData icon, String title) {
+    final selected = _currentIndex == index;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: isSelected ? const Color(0xFF0F766E).withValues(alpha: 0.1) : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: isSelected
-              ? const BorderSide(color: Color(0x4D0F766E), width: 1)
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          leading: Icon(
-            icon,
-            color: isSelected ? const Color(0xFF0F766E) : const Color(0xFF64748B),
-            size: 22,
-          ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            fontSize: 14,
-            color: isSelected ? const Color(0xFF0F766E) : const Color(0xFF0F172A),
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: 11,
-            color: isSelected ? const Color(0xFF0F766E).withValues(alpha: 0.8) : const Color(0xFF94A3B8),
-          ),
-        ),
-        trailing: badge != null
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F766E).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  badge,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F766E),
-                  ),
-                ),
-              )
-            : null,
-        onTap: () {
-          Navigator.pop(context);
-          setState(() => _currentIndex = index);
-        },
+      padding: const EdgeInsets.only(bottom: 2),
+      child: ListTile(
+        selected: selected,
+        selectedTileColor: AppConstants.primarySoft,
+        selectedColor: AppConstants.primaryDark,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        leading: Icon(icon, size: 22),
+        title: Text(title, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+        onTap: () => _select(index),
       ),
-    ),
-  );
+    );
   }
 }

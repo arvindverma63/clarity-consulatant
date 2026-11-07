@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../constants.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui.dart';
 
 class WalletScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -11,11 +14,18 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   bool _isLoading = true;
-  double _walletBalance = 500.0;
-  int _availableMinutes = 30;
+  bool _loadFailed = false;
+  double _walletBalance = 0;
+  int _availableMinutes = 0;
   List<dynamic> _packages = [];
   List<dynamic> _transactions = [];
-  String? _selectedPaymentMethod = 'UPI';
+  String _selectedPaymentMethod = 'UPI';
+
+  static const _paymentMethods = [
+    ('UPI', 'Google Pay, PhonePe, Paytm, BHIM', Icons.qr_code_2_rounded),
+    ('Card', 'Debit or credit card', Icons.credit_card_rounded),
+    ('NetBanking', 'All major Indian banks', Icons.account_balance_outlined),
+  ];
 
   @override
   void initState() {
@@ -29,9 +39,10 @@ class _WalletScreenState extends State<WalletScreen> {
     if (!mounted) return;
 
     setState(() {
+      _loadFailed = data == null;
       if (data != null) {
-        _walletBalance = (data['wallet_balance_inr'] as num?)?.toDouble() ?? 500.0;
-        _availableMinutes = (data['available_minutes'] as num?)?.toInt() ?? 30;
+        _walletBalance = (data['wallet_balance_inr'] as num?)?.toDouble() ?? 0;
+        _availableMinutes = (data['available_minutes'] as num?)?.toInt() ?? 0;
         _packages = data['packages'] ?? [];
         _transactions = data['transactions'] ?? [];
       }
@@ -47,132 +58,81 @@ class _WalletScreenState extends State<WalletScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
+          final textTheme = Theme.of(context).textTheme;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Checkout', style: textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.lg),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(4),
+                      color: AppConstants.background,
+                      borderRadius: AppRadius.mdAll,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Recharge $title',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Package Summary Banner
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF0F766E), Color(0xFF14B8A6)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Consultation Call Time', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$minutes Minutes',
-                            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: textTheme.titleSmall),
+                              Text('$minutes minutes of call time', style: textTheme.bodySmall),
+                            ],
                           ),
-                        ],
-                      ),
-                      Text(
-                        '₹$price',
-                        style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                const Text('Select Payment Method', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF334155))),
-                const SizedBox(height: 10),
-
-                _buildPaymentOption(setSheetState, 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', Icons.qr_code_scanner_rounded),
-                _buildPaymentOption(setSheetState, 'Card', 'Debit / Credit Card (Visa, RuPay, MC)', Icons.credit_card_rounded),
-                _buildPaymentOption(setSheetState, 'NetBanking', 'All Major Indian Banks', Icons.account_balance_rounded),
-
-                const SizedBox(height: 24),
-
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F766E),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    final messenger = ScaffoldMessenger.of(context);
-                    final res = await ApiService().topupWallet(
-                      packageId: package['id'],
-                      minutes: minutes,
-                      amountInr: price.toDouble(),
-                      paymentMethod: _selectedPaymentMethod ?? 'UPI',
-                    );
-
-                    if (res['success'] == true) {
-                      _fetchWallet();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text('✓ Success! $minutes calling minutes added to your wallet!'),
-                          backgroundColor: const Color(0xFF10B981),
-                          behavior: SnackBarBehavior.floating,
                         ),
+                        Text('${AppConstants.currencySymbol}$price', style: textTheme.titleLarge),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text('Payment method', style: textTheme.titleSmall),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (final (key, label, icon) in _paymentMethods)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: _PaymentOption(
+                        title: key,
+                        subtitle: label,
+                        icon: icon,
+                        selected: _selectedPaymentMethod == key,
+                        onTap: () => setSheetState(() => _selectedPaymentMethod = key),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  ElevatedButton(
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      final messenger = ScaffoldMessenger.of(this.context);
+                      final res = await ApiService().topupWallet(
+                        packageId: package['id'],
+                        minutes: minutes,
+                        amountInr: price.toDouble(),
+                        paymentMethod: _selectedPaymentMethod,
                       );
-                    } else {
-                      messenger.showSnackBar(
-                        SnackBar(
+                      if (res['success'] == true) {
+                        _fetchWallet();
+                        messenger.showSnackBar(SnackBar(
+                          content: Text('$minutes minutes added to your wallet'),
+                          backgroundColor: AppConstants.success,
+                        ));
+                      } else {
+                        messenger.showSnackBar(SnackBar(
                           content: Text(res['message'] ?? 'Payment failed'),
-                          backgroundColor: Colors.redAccent,
-                        ),
-                      );
-                    }
-                  },
-                  child: Text(
-                    'Pay ₹$price & Add $minutes Mins',
-                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                          backgroundColor: AppConstants.callHangup,
+                        ));
+                      }
+                    },
+                    child: Text('Pay ${AppConstants.currencySymbol}$price'),
                   ),
-                ),
-                const SizedBox(height: 10),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -180,310 +140,234 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
-  Widget _buildPaymentOption(StateSetter setSheetState, String key, String label, IconData icon) {
-    final isSelected = _selectedPaymentMethod == key;
-    return GestureDetector(
-      onTap: () => setSheetState(() => _selectedPaymentMethod = key),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F766E).withValues(alpha: 0.08) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF0F766E) : const Color(0xFFE2E8F0),
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Wallet')),
+      body: RefreshIndicator(
+        onRefresh: _fetchWallet,
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _loadFailed
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 80),
+                      EmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Could not load your wallet',
+                        message: 'Check your connection and try again.',
+                        action: OutlinedButton(onPressed: _fetchWallet, child: const Text('Retry')),
+                      ),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppSpacing.gutter),
+                    children: [
+                      // Balance
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        decoration: BoxDecoration(
+                          color: AppConstants.primaryDark,
+                          borderRadius: AppRadius.lgAll,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Available call time', style: textTheme.bodyMedium?.copyWith(color: Colors.white70)),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text.rich(
+                              TextSpan(children: [
+                                TextSpan(
+                                  text: '$_availableMinutes',
+                                  style: textTheme.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                                ),
+                                TextSpan(
+                                  text: ' min',
+                                  style: textTheme.titleMedium?.copyWith(color: Colors.white70),
+                                ),
+                              ]),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            const Divider(color: Colors.white24),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              'Wallet balance  ${AppConstants.currencySymbol}${_walletBalance.toStringAsFixed(2)}',
+                              style: textTheme.bodyMedium?.copyWith(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+
+                      const SectionHeader('Add minutes'),
+                      if (_packages.isEmpty)
+                        Text('No packages available right now.', style: textTheme.bodyMedium)
+                      else
+                        for (final pkg in _packages)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                            child: _PackageCard(package: pkg, onBuy: () => _showCheckoutSheet(pkg)),
+                          ),
+
+                      if (_transactions.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        const SectionHeader('Recent activity'),
+                        Card(
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < _transactions.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                _TransactionTile(tx: _transactions[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.xl),
+                    ],
+                  ),
+      ),
+    );
+  }
+}
+
+class _PackageCard extends StatelessWidget {
+  final Map<String, dynamic> package;
+  final VoidCallback onBuy;
+  const _PackageCard({required this.package, required this.onBuy});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final isPopular = package['is_popular'] == true;
+    final discount = package['discount'];
+
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.lgAll,
+        side: BorderSide(color: isPopular ? AppConstants.primary : AppConstants.border, width: isPopular ? 1.5 : 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           children: [
-            Icon(icon, color: isSelected ? const Color(0xFF0F766E) : Colors.grey.shade600, size: 22),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  Text(label, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                  Row(
+                    children: [
+                      Flexible(child: Text('${package['title']}', style: textTheme.titleMedium)),
+                      if (isPopular) ...[const SizedBox(width: AppSpacing.sm), const Tag('Popular')],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text('${package['minutes']} minutes', style: textTheme.bodyMedium?.copyWith(color: AppConstants.textSecondary)),
+                  if (discount != null) Text('$discount', style: textTheme.bodySmall?.copyWith(color: AppConstants.success)),
                 ],
               ),
             ),
-            Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-              color: isSelected ? const Color(0xFF0F766E) : Colors.grey.shade400,
-              size: 20,
+            const SizedBox(width: AppSpacing.md),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${AppConstants.currencySymbol}${package['price_inr']}', style: textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.xs),
+                ElevatedButton(
+                  onPressed: onBuy,
+                  style: ElevatedButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  child: const Text('Buy'),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _TransactionTile extends StatelessWidget {
+  final dynamic tx;
+  const _TransactionTile({required this.tx});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded, size: 26, color: Color(0xFF0F172A)),
-                tooltip: 'Open Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-        title: const Text(
-          'Wallet & Call Minutes',
-          style: TextStyle(
-            color: Color(0xFF0F172A),
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+    final textTheme = Theme.of(context).textTheme;
+    final isCredit = tx['type'] == 'credit';
+    final color = isCredit ? AppConstants.success : AppConstants.callHangup;
+    final date = '${tx['created_at'] ?? ''}';
+
+    return ListTile(
+      leading: CircleAvatar(
+        radius: 18,
+        backgroundColor: color.withValues(alpha: 0.1),
+        child: Icon(isCredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded, size: 18, color: color),
+      ),
+      title: Text('${tx['description'] ?? ''}', style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+      subtitle: date.isNotEmpty ? Text(date, style: textTheme.bodySmall) : null,
+      trailing: Text(
+        '${isCredit ? '+' : '−'}${tx['minutes_added'] ?? 0} min',
+        style: textTheme.labelLarge?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
+class _PaymentOption extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PaymentOption({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: selected ? AppConstants.primarySoft : AppConstants.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.mdAll,
+        side: BorderSide(color: selected ? AppConstants.primary : AppConstants.border),
+      ),
+      child: InkWell(
+        borderRadius: AppRadius.mdAll,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, color: selected ? AppConstants.primary : AppConstants.textSecondary),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: textTheme.titleSmall),
+                    Text(subtitle, style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              Icon(
+                selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                color: selected ? AppConstants.primary : AppConstants.textMuted,
+                size: 20,
+              ),
+            ],
           ),
         ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _fetchWallet,
-        color: const Color(0xFF0F766E),
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF0F766E)))
-            : ListView(
-                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                children: [
-                  // Hero Balance Card
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF042F2E),
-                          Color(0xFF0F766E),
-                          Color(0xFF134E4A),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF0F766E).withValues(alpha: 0.28),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('AVAILABLE CALL TIME', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(Icons.videocam_rounded, color: Color(0xFF10B981), size: 14),
-                                  SizedBox(width: 4),
-                                  Text('Active for Video Calls', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '$_availableMinutes',
-                              style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w900),
-                            ),
-                            const SizedBox(width: 6),
-                            const Text('Minutes Available', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        const Divider(color: Colors.white12, height: 1),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Wallet Balance: ₹${_walletBalance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
-                            const Text('Auto-Refill: OFF', style: TextStyle(color: Colors.white54, fontSize: 11)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Packages Section
-                  const Text('BUY CALL MINUTES PACKAGES', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 1.0)),
-                  const SizedBox(height: 12),
-
-                  ..._packages.map((pkg) {
-                    final isPopular = pkg['is_popular'] == true;
-                    final mins = pkg['minutes'] as int;
-                    final price = pkg['price_inr'];
-                    final title = pkg['title'];
-                    final discount = pkg['discount'];
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isPopular ? const Color(0xFF0F766E) : const Color(0xFFE2E8F0),
-                          width: isPopular ? 1.8 : 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isPopular
-                                  ? const Color(0xFF0F766E).withValues(alpha: 0.1)
-                                  : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(
-                              Icons.timer_rounded,
-                              color: isPopular ? const Color(0xFF0F766E) : Colors.grey.shade700,
-                              size: 26,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                                    if (isPopular) ...[
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFF59E0B),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: const Text('BEST VALUE', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text('$mins Minutes Talk Time', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F766E))),
-                                if (discount != null)
-                                  Text(discount, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '₹$price',
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-                              ),
-                              const SizedBox(height: 6),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0F766E),
-                                  elevation: 0,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                onPressed: () => _showCheckoutSheet(pkg),
-                                child: const Text('Buy Now', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                  const SizedBox(height: 24),
-
-                  // Transactions History
-                  if (_transactions.isNotEmpty) ...[
-                    const Text('RECENT RECHARGES & USAGE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF64748B), letterSpacing: 1.0)),
-                    const SizedBox(height: 12),
-                    ..._transactions.map((tx) {
-                      final isCredit = tx['type'] == 'credit';
-                      final desc = tx['description'] ?? '';
-                      final mins = tx['minutes_added'] ?? 0;
-                      final date = tx['created_at'] ?? '';
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: isCredit
-                                    ? const Color(0xFF10B981).withValues(alpha: 0.1)
-                                    : Colors.redAccent.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                isCredit ? Icons.add_rounded : Icons.remove_rounded,
-                                color: isCredit ? const Color(0xFF10B981) : Colors.redAccent,
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(desc, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                  if (date.isNotEmpty)
-                                    Text(date, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              isCredit ? '+$mins Mins' : '-$mins Mins',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: isCredit ? const Color(0xFF10B981) : Colors.redAccent,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
-                  const SizedBox(height: 30),
-                ],
-              ),
       ),
     );
   }
