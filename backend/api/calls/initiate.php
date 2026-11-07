@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/chat_helper.php';
 
 ResponseHelper::initCors();
 
@@ -45,6 +46,11 @@ try {
 
     if (!$receiver) {
         ResponseHelper::error("Receiver not found", 404);
+    }
+
+    // Blocked in chat (either side) -> no calls either.
+    if (ChatHelper::isBlockedBetween($conn, $callerId, $receiverId)) {
+        ResponseHelper::error("This call can't be placed.", 403);
     }
 
     // Generate unique Room ID

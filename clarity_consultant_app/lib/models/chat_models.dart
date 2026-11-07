@@ -33,6 +33,7 @@ class ChatConversation {
   final int? lastSenderId;
   final DateTime? lastMessageAt;
   final int unread;
+  final bool blockedByMe;
 
   const ChatConversation({
     required this.id,
@@ -41,6 +42,7 @@ class ChatConversation {
     this.lastSenderId,
     this.lastMessageAt,
     this.unread = 0,
+    this.blockedByMe = false,
   });
 
   factory ChatConversation.fromJson(Map<String, dynamic> j) => ChatConversation(
@@ -50,6 +52,7 @@ class ChatConversation {
         lastSenderId: j['last_sender_id'] == null ? null : int.tryParse('${j['last_sender_id']}'),
         lastMessageAt: _parseUtc(j['last_message_at']),
         unread: int.tryParse('${j['unread'] ?? 0}') ?? 0,
+        blockedByMe: j['blocked_by_me'] == true,
       );
 }
 
@@ -62,6 +65,12 @@ class ChatMessage {
   final String body;
   final DateTime createdAt;
   final ChatMessageStatus status;
+  final String? imageUrl;
+  final int? imageWidth;
+  final int? imageHeight;
+  final bool deleted; // deleted for everyone
+  final String? localImagePath; // photo being uploaded from this phone
+  final String? pendingImageBase64; // kept so a failed photo can be retried
 
   const ChatMessage({
     required this.id,
@@ -70,7 +79,15 @@ class ChatMessage {
     required this.body,
     required this.createdAt,
     this.status = ChatMessageStatus.sent,
+    this.imageUrl,
+    this.imageWidth,
+    this.imageHeight,
+    this.deleted = false,
+    this.localImagePath,
+    this.pendingImageBase64,
   });
+
+  bool get hasImage => imageUrl != null || localImagePath != null;
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
         id: int.tryParse('${j['id']}') ?? 0,
@@ -78,6 +95,10 @@ class ChatMessage {
         senderId: int.tryParse('${j['sender_id']}') ?? 0,
         body: '${j['body'] ?? ''}',
         createdAt: _parseUtc(j['created_at']) ?? DateTime.now(),
+        imageUrl: (j['image_url'] as String?)?.isNotEmpty == true ? j['image_url'] : null,
+        imageWidth: j['image_w'] == null ? null : int.tryParse('${j['image_w']}'),
+        imageHeight: j['image_h'] == null ? null : int.tryParse('${j['image_h']}'),
+        deleted: j['deleted'] == true,
       );
 
   ChatMessage copyWith({int? id, DateTime? createdAt, ChatMessageStatus? status}) => ChatMessage(
@@ -87,7 +108,44 @@ class ChatMessage {
         body: body,
         createdAt: createdAt ?? this.createdAt,
         status: status ?? this.status,
+        imageUrl: imageUrl,
+        imageWidth: imageWidth,
+        imageHeight: imageHeight,
+        deleted: deleted,
+        localImagePath: localImagePath,
+        pendingImageBase64: pendingImageBase64,
       );
+
+  /// Same message shown as "This message was deleted".
+  ChatMessage asDeleted() => ChatMessage(
+        id: id,
+        conversationId: conversationId,
+        senderId: senderId,
+        body: '',
+        createdAt: createdAt,
+        deleted: true,
+      );
+}
+
+/// Result of loading/polling messages.
+class ChatPage {
+  final List<ChatMessage> messages;
+  final bool hasMore;
+  final List<int> deletedIds;
+  final String? serverTime;
+  final bool blockedByMe;
+  final bool canSend;
+  final Duration deleteWindow;
+
+  const ChatPage({
+    required this.messages,
+    required this.hasMore,
+    required this.deletedIds,
+    required this.serverTime,
+    required this.blockedByMe,
+    required this.canSend,
+    required this.deleteWindow,
+  });
 }
 
 DateTime? _parseUtc(dynamic v) {

@@ -17,6 +17,7 @@ $fields = [
     'twilio_verify_service_sid' => ['label' => 'Twilio Verify Service SID', 'secret' => false, 'placeholder' => 'VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
     'razorpay_key_id'           => ['label' => 'Razorpay Key ID', 'secret' => false, 'placeholder' => 'rzp_test_xxxxxxxxxxxxxx'],
     'razorpay_key_secret'       => ['label' => 'Razorpay Key Secret', 'secret' => true,  'placeholder' => ''],
+    'imgbb_api_key'             => ['label' => 'imgbb API key (chat photos)', 'secret' => true, 'placeholder' => ''],
     'firebase_service_account'  => ['label' => 'Firebase service account JSON (for push notifications)', 'secret' => true, 'placeholder' => '', 'multiline' => true],
 ];
 

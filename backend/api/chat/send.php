@@ -1,14 +1,16 @@
 <?php
 /**
- * Send a chat message. Saved in our database; the recipient gets an FCM push (if configured).
+ * Send a chat message (text and/or one photo). Saved in our database; photos are hosted on imgbb
+ * (or our server as a fallback). The recipient gets an FCM push.
  * Endpoint: POST /api/chat/send.php
- * Body: { "conversation_id": 1, "body": "Hello" }
+ * Body: { "conversation_id": 1, "body": "Hello", "image_base64": "<optional base64 JPG/PNG/WEBP/GIF>" }
  */
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
 require_once __DIR__ . '/../../helpers/chat_helper.php';
+require_once __DIR__ . '/../../helpers/image_host.php';
 require_once __DIR__ . '/../../helpers/push_helper.php';
 
 ResponseHelper::initCors();
@@ -22,8 +24,9 @@ $userId = intval($auth['sub']);
 $input = ResponseHelper::getJsonInput();
 $conversationId = intval($input['conversation_id'] ?? 0);
 $body = trim((string)($input['body'] ?? ''));
+$imageBase64 = (string)($input['image_base64'] ?? '');
 
-if ($body === '') {
+if ($body === '' && $imageBase64 === '') {
     ResponseHelper::error("Message is empty.", 422);
 }
 if (mb_strlen($body) > ChatHelper::MAX_LENGTH) {
@@ -40,25 +43,41 @@ try {
     ChatHelper::ensureSchema($conn, $db->getDriver());
     $conv = ChatHelper::requireMembership($conn, $conversationId, $userId);
 
-    $isClient = intval($conv['client_id']) === $userId;
+    $block = ChatHelper::blockState($conv, $userId);
+    if ($block['blocked_by_me']) {
+        ResponseHelper::error("You blocked this contact. Unblock to send a message.", 403);
+    }
+    if ($block['blocked_by_peer']) {
+        ResponseHelper::error("You can't send messages to this chat.", 403);
+    }
+
+    $image = $imageBase64 !== '' ? ImageHost::uploadBase64($imageBase64) : null;
+
+    $isClient = ChatHelper::isClient($conv, $userId);
     $peerId = intval($isClient ? $conv['consultant_id'] : $conv['client_id']);
     $peerUnreadCol = $isClient ? 'consultant_unread' : 'client_unread';
     $now = ChatHelper::nowUtc();
 
     $conn->beginTransaction();
-    $conn->prepare("INSERT INTO chat_messages (conversation_id, sender_id, body, created_at) VALUES (:c, :s, :b, :t)")
-         ->execute([':c' => $conversationId, ':s' => $userId, ':b' => $body, ':t' => $now]);
+    $conn->prepare("INSERT INTO chat_messages (conversation_id, sender_id, body, image_url, image_w, image_h, created_at)
+                    VALUES (:c, :s, :b, :u, :w, :h, :t)")
+         ->execute([
+             ':c' => $conversationId, ':s' => $userId, ':b' => $body,
+             ':u' => $image['url'] ?? null, ':w' => $image['width'] ?? null, ':h' => $image['height'] ?? null,
+             ':t' => $now,
+         ]);
     $messageId = intval($conn->lastInsertId());
     $conn->prepare("
         UPDATE chat_conversations
         SET last_message = :b, last_sender_id = :s, last_message_at = :t, $peerUnreadCol = $peerUnreadCol + 1
         WHERE id = :c
-    ")->execute([':b' => mb_substr($body, 0, 200), ':s' => $userId, ':t' => $now, ':c' => $conversationId]);
+    ")->execute([':b' => ChatHelper::preview($body, $image !== null), ':s' => $userId, ':t' => $now, ':c' => $conversationId]);
     $conn->commit();
 
     $message = ChatHelper::messageToApi([
-        'id' => $messageId, 'conversation_id' => $conversationId, 'sender_id' => $userId,
-        'body' => $body, 'created_at' => $now,
+        'id' => $messageId, 'conversation_id' => $conversationId, 'sender_id' => $userId, 'body' => $body,
+        'image_url' => $image['url'] ?? null, 'image_w' => $image['width'] ?? null, 'image_h' => $image['height'] ?? null,
+        'deleted_at' => null, 'created_at' => $now,
     ]);
 
     // Push to the other person (best effort; message is already saved).
@@ -71,7 +90,8 @@ try {
         if (intval($u['id']) === $userId) $sender = $u; else $peer = $u;
     }
     if ($peer && !empty($peer['device_token'])) {
-        $preview = mb_strlen($body) > 120 ? mb_substr($body, 0, 117) . '…' : $body;
+        $text = $image ? ($body !== '' ? '📷 ' . $body : '📷 Photo') : $body;
+        $preview = mb_strlen($text) > 120 ? mb_substr($text, 0, 117) . '…' : $text;
         $push = PushHelper::send(
             $peer['device_token'],
             $sender['name'] ?? 'New message',
@@ -87,7 +107,7 @@ try {
         );
     }
 
-    ResponseHelper::success("Sent", ['message' => $message, 'push' => $push], 201);
+    ResponseHelper::success("Sent", ['message' => $message, 'push' => $push, 'image_host' => $image['host'] ?? null], 201);
 } catch (PDOException $e) {
     if ($conn->inTransaction()) $conn->rollBack();
     ResponseHelper::error("Could not send message: " . $e->getMessage(), 500);

@@ -24,3 +24,6 @@ Thumbs.db
 .vscode/
 *.swp
 
+
+# Chat photos stored on this server when imgbb is unavailable
+backend/uploads/chat/

@@ -69,40 +69,82 @@ class ChatService {
     }
   }
 
-  /// Messages oldest-first. Use [afterId] to poll for new ones, [beforeId] to page older.
-  Future<({List<ChatMessage> messages, bool hasMore})?> messages(int conversationId, {int? afterId, int? beforeId}) async {
+  /// Messages oldest-first. Use [afterId] to poll for new ones, [beforeId] to page older,
+  /// [since] (a previous serverTime) to learn which messages were deleted for everyone.
+  Future<ChatPage?> messages(int conversationId, {int? afterId, int? beforeId, String? since}) async {
     try {
       final data = _decode(await http.get(
         _uri('messages.php', {
           'conversation_id': '$conversationId',
           if (afterId != null) 'after_id': '$afterId',
           if (beforeId != null) 'before_id': '$beforeId',
+          'since': ?since,
         }),
         headers: _headers,
       ));
       if (data['success'] != true) return null;
-      final list = (data['data']['messages'] as List)
-          .map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-      return (messages: list, hasMore: data['data']['has_more'] == true);
+      final d = data['data'];
+      return ChatPage(
+        messages: (d['messages'] as List).map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e))).toList(),
+        hasMore: d['has_more'] == true,
+        deletedIds: ((d['deleted_ids'] as List?) ?? []).map((e) => int.tryParse('$e') ?? 0).toList(),
+        serverTime: d['server_time'] as String?,
+        blockedByMe: d['blocked_by_me'] == true,
+        canSend: d['can_send'] != false,
+        deleteWindow: Duration(seconds: int.tryParse('${d['delete_window_seconds'] ?? 0}') ?? 0),
+      );
     } catch (e) {
       debugPrint('chat messages error: $e');
       return null;
     }
   }
 
-  Future<ChatMessage?> send(int conversationId, String body) async {
+  /// Sends text and/or a photo (base64 JPG/PNG). Returns the saved message, or an error text.
+  Future<(ChatMessage?, String?)> send(int conversationId, String body, {String? imageBase64}) async {
     try {
-      final data = _decode(await http.post(
-        _uri('send.php'),
-        headers: _headers,
-        body: jsonEncode({'conversation_id': conversationId, 'body': body}),
-      ));
-      if (data['success'] != true) return null;
-      return ChatMessage.fromJson(Map<String, dynamic>.from(data['data']['message']));
+      final data = _decode(await http
+          .post(
+            _uri('send.php'),
+            headers: _headers,
+            body: jsonEncode({
+              'conversation_id': conversationId,
+              'body': body,
+              'image_base64': ?imageBase64,
+            }),
+          )
+          .timeout(const Duration(seconds: 90)));
+      if (data['success'] != true) return (null, '${data['message'] ?? 'Could not send'}');
+      return (ChatMessage.fromJson(Map<String, dynamic>.from(data['data']['message'])), null);
     } catch (e) {
       debugPrint('chat send error: $e');
-      return null;
+      return (null, 'Network error. Tap to retry.');
+    }
+  }
+
+  /// [everyone] = delete for both sides (sender only, within the time limit).
+  Future<String?> deleteMessage(int messageId, {required bool everyone}) async {
+    try {
+      final data = _decode(await http.post(
+        _uri('delete.php'),
+        headers: _headers,
+        body: jsonEncode({'message_id': messageId, 'scope': everyone ? 'everyone' : 'me'}),
+      ));
+      return data['success'] == true ? null : '${data['message'] ?? 'Could not delete'}';
+    } catch (e) {
+      return 'Network error. Try again.';
+    }
+  }
+
+  Future<String?> setBlocked(int conversationId, bool blocked) async {
+    try {
+      final data = _decode(await http.post(
+        _uri('block.php'),
+        headers: _headers,
+        body: jsonEncode({'conversation_id': conversationId, 'blocked': blocked}),
+      ));
+      return data['success'] == true ? null : '${data['message'] ?? 'Could not update'}';
+    } catch (e) {
+      return 'Network error. Try again.';
     }
   }
 }
