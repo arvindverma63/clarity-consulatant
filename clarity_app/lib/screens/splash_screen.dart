@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../widgets/clarity_logo.dart';
 import 'main_shell_screen.dart';
 import 'login_screen.dart';
 
+/// Brand splash. The mark sits exactly where Android's launch screen draws it
+/// (centred, 112dp), so the handover from the native splash is seamless;
+/// the wordmark and tagline then fade in underneath.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -13,11 +17,21 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  // Matches the size Android 12+ draws the system splash icon, so the mark doesn't jump at handover.
+  static const double _markSize = 136;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 600),
+    duration: const Duration(milliseconds: 900),
   )..forward();
-  late final Animation<double> _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+
+  late final Animation<double> _textFade = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.25, 1, curve: Curves.easeOut),
+  );
+  late final Animation<Offset> _textSlide = Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(
+    CurvedAnimation(parent: _controller, curve: const Interval(0.25, 1, curve: Curves.easeOutCubic)),
+  );
 
   @override
   void initState() {
@@ -28,7 +42,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Future<void> _initializeApp() async {
     await Future.wait([
       ApiService().init(),
-      Future.delayed(const Duration(milliseconds: 1000)),
+      Future.delayed(const Duration(milliseconds: 1400)),
     ]);
     if (!mounted) return;
 
@@ -37,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       PageRouteBuilder(
         pageBuilder: (context, _, _) => destination,
         transitionsBuilder: (context, animation, _, child) => FadeTransition(opacity: animation, child: child),
-        transitionDuration: const Duration(milliseconds: 300),
+        transitionDuration: const Duration(milliseconds: 350),
       ),
     );
   }
@@ -50,26 +64,75 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppConstants.surface,
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _fade,
-          child: const Column(
-            children: [
-              Spacer(),
-              ClarityLogo(size: 72, showText: true, subtitle: 'Expert video consultations'),
-              Spacer(),
-              Padding(
-                padding: EdgeInsets.only(bottom: 40),
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: AppConstants.primary,
+      ),
+      child: Scaffold(
+        backgroundColor: AppConstants.primary,
+        body: Stack(
+          children: [
+            // Mark: dead centre, same as the native launch screen.
+            const Center(child: ClarityLogo(size: _markSize, onBrand: true)),
+
+            // Wordmark + tagline below the mark.
+            Align(
+              alignment: Alignment.center,
+              child: Padding(
+                padding: const EdgeInsets.only(top: _markSize + 40),
+                child: FadeTransition(
+                  opacity: _textFade,
+                  child: SlideTransition(
+                    position: _textSlide,
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Clarity',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          'Expert advice, face to face',
+                          style: TextStyle(color: Colors.white70, fontSize: 15, letterSpacing: 0.2),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+
+            // Quiet progress indicator near the bottom.
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 48),
+                  child: FadeTransition(
+                    opacity: _textFade,
+                    child: const SizedBox(
+                      width: 120,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.all(Radius.circular(2)),
+                        child: LinearProgressIndicator(
+                          minHeight: 3,
+                          color: Colors.white,
+                          backgroundColor: Colors.white24,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
