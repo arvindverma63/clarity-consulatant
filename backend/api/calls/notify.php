@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/push_helper.php';
 
 ResponseHelper::initCors();
 
@@ -57,56 +58,25 @@ try {
         exit;
     }
 
-    $deviceToken = $receiver['device_token'];
-
-    // 3. Send FCM High-Priority Push Notification
-    $fcmServerKey = 'AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA'; // Project API Key / Server Key
-    $fcmUrl = 'https://fcm.googleapis.com/fcm/send';
-
-    $payload = [
-        'to' => $deviceToken,
-        'priority' => 'high',
-        'content_available' => true,
-        'notification' => [
-            'title' => '📞 Incoming ' . ucfirst($callType) . ' Call',
-            'body' => $callerName . ' is calling you on Clarity...',
-            'sound' => 'whatsapp_ringtone',
-            'android_channel_id' => 'clarity_incoming_calls',
-            'click_action' => 'FLUTTER_NOTIFICATION_CLICK'
-        ],
-        'data' => [
-            'type' => 'incoming_call',
-            'room_id' => $roomId,
-            'caller_id' => strval($callerId),
-            'caller_name' => $callerName,
+    // 3. Send FCM push (HTTP v1; the legacy /fcm/send API was shut down by Google).
+    $push = PushHelper::send(
+        $receiver['device_token'],
+        'Incoming ' . $callType . ' call',
+        $callerName . ' is calling you on Clarity',
+        [
+            'type'          => 'incoming_call',
+            'room_id'       => $roomId,
+            'caller_id'     => $callerId,
+            'caller_name'   => $callerName,
             'caller_avatar' => $callerAvatar,
-            'caller_title' => $callerTitle,
-            'call_type' => $callType,
-            'click_action' => 'FLUTTER_NOTIFICATION_CLICK'
-        ]
-    ];
+            'caller_title'  => $callerTitle,
+            'call_type'     => $callType,
+        ],
+        'clarity_incoming_calls',
+        'whatsapp_ringtone'
+    );
 
-    $headers = [
-        'Authorization: key=' . $fcmServerKey,
-        'Content-Type: application/json'
-    ];
-
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $fcmUrl);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-    $result = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    ResponseHelper::success("Call notification dispatched", [
-        'sent' => true,
-        'http_code' => $httpCode,
-        'fcm_response' => json_decode($result, true)
-    ]);
+    ResponseHelper::success($push['sent'] ? "Call notification dispatched" : "Call notification not sent", $push);
 
 } catch (Exception $e) {
     ResponseHelper::error("Notification failed: " . $e->getMessage(), 500);

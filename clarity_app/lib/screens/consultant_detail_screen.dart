@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
+import '../services/chat_service.dart';
+import 'chat_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui.dart';
 import 'video_call_screen.dart';
@@ -60,6 +62,26 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
         backgroundColor: AppConstants.callHangup,
       ));
     }
+  }
+
+  bool _openingChat = false;
+
+  Future<void> _openChat() async {
+    if (_openingChat) return;
+    setState(() => _openingChat = true);
+    final (conv, error) = await ChatService().start(widget.consultantId);
+    if (!mounted) return;
+    setState(() => _openingChat = false);
+    if (conv == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error ?? 'Could not open chat'),
+        backgroundColor: AppConstants.callHangup,
+      ));
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ChatScreen(conversationId: conv.id, peer: conv.peer)),
+    );
   }
 
   @override
@@ -193,6 +215,19 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
           top: false,
           child: Row(
             children: [
+              IconButton.outlined(
+                onPressed: _openingChat ? null : _openChat,
+                tooltip: 'Message',
+                style: IconButton.styleFrom(
+                  fixedSize: const Size(48, 48),
+                  side: const BorderSide(color: AppConstants.border),
+                  shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+                ),
+                icon: _openingChat
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _startCall('audio'),
@@ -200,7 +235,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                   label: const Text('Audio'),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 flex: 2,
                 child: ElevatedButton.icon(

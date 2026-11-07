@@ -7,7 +7,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'call_sound_service.dart';
 import '../models/call_session_model.dart';
+import '../models/chat_models.dart';
+import '../screens/chat_screen.dart';
 import '../screens/incoming_call_screen.dart';
+import 'chat_service.dart';
 import 'api_service.dart';
 
 @pragma('vm:entry-point')
@@ -17,6 +20,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   } catch (_) {}
 
   final data = message.data;
+  // Chat pushes carry a notification block, so Android shows them itself in the background.
+  if (data['type'] == 'chat_message') return;
   final roomId = data['room_id'] ?? message.notification?.title;
   if (roomId != null && roomId.toString().isNotEmpty) {
     await CallNotificationService().showIncomingCallNotification(
@@ -38,6 +43,7 @@ class CallNotificationService {
   static const int notificationId = 8888;
   static const String channelId = 'clarity_incoming_calls';
   static const String channelName = 'Incoming Video Calls';
+  static const String messagesChannelId = 'clarity_messages';
 
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
@@ -74,6 +80,14 @@ class CallNotificationService {
           vibrationPattern: Int64List.fromList([0, 1000, 500, 1000, 500, 1000]),
         ),
       );
+      await androidPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          messagesChannelId,
+          'Messages',
+          description: 'New chat messages from consultants and clients',
+          importance: Importance.high,
+        ),
+      );
       await androidPlugin.requestNotificationsPermission();
     }
 
@@ -103,6 +117,10 @@ class CallNotificationService {
       // Foreground Message Handler
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         final data = message.data;
+        if (data['type'] == 'chat_message') {
+          _onChatPushInForeground(data, message.notification);
+          return;
+        }
         if (data['type'] == 'incoming_call' || data['room_id'] != null) {
           showIncomingCallNotification(
             roomId: data['room_id'] ?? '',
@@ -116,13 +134,14 @@ class CallNotificationService {
 
       // Message Opened App Handler (when user taps push notification while app is in background/closed)
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        _handleCallFromData(message.data);
+        _routeFromData(message.data);
       });
 
       // Check initial message if app launched from terminated state
       final initialMessage = await messaging.getInitialMessage();
       if (initialMessage != null) {
-        _handleCallFromData(initialMessage.data);
+        // Wait for the first screen so the navigator exists.
+        Future.delayed(const Duration(seconds: 2), () => _routeFromData(initialMessage.data));
       }
     } catch (e) {
       debugPrint('ℹ Firebase Messaging init error (non-fatal): $e');
@@ -218,12 +237,77 @@ class CallNotificationService {
     await CallSoundService().stopAllSounds();
   }
 
+  // ---------------------------------------------------------------------------
+  // Chat
+  // ---------------------------------------------------------------------------
+
+  /// Chat push while the app is open: refresh the open chat, or show a notification.
+  Future<void> _onChatPushInForeground(Map<String, dynamic> data, RemoteNotification? n) async {
+    final convId = int.tryParse('${data['conversation_id']}') ?? 0;
+    if (convId <= 0) return;
+    final chat = ChatService();
+    chat.notifyIncoming(convId);
+    chat.conversations(); // refresh unread badge
+    if (chat.activeConversationId == convId) return;
+
+    await _localNotifications.show(
+      id: 9000 + convId % 1000,
+      title: n?.title ?? data['sender_name'] ?? 'New message',
+      body: n?.body ?? '',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          messagesChannelId,
+          'Messages',
+          channelDescription: 'New chat messages from consultants and clients',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.message,
+        ),
+      ),
+      payload: jsonEncode({...data, 'type': 'chat_message'}),
+    );
+  }
+
+  void _openChatFromData(Map<String, dynamic> data) {
+    final convId = int.tryParse('${data['conversation_id']}') ?? 0;
+    if (convId <= 0) return;
+    if (ChatService().activeConversationId == convId) return;
+    navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          conversationId: convId,
+          peer: ChatPeer(
+            id: int.tryParse('${data['sender_id']}') ?? 0,
+            name: '${data['sender_name'] ?? 'Chat'}',
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the right screen for a tapped push (chat or call).
+  void _routeFromData(Map<String, dynamic> data) {
+    if (data['type'] == 'chat_message') {
+      _openChatFromData(data);
+    } else {
+      _handleCallFromData(data);
+    }
+  }
+
   /// Handle notification tap or action button
   void _onNotificationTapped(NotificationResponse response) async {
-    await cancelCallNotification();
-
     final payload = response.payload;
     if (payload == null || payload.isEmpty) return;
+
+    try {
+      final peek = jsonDecode(payload) as Map<String, dynamic>;
+      if (peek['type'] == 'chat_message') {
+        _openChatFromData(peek);
+        return;
+      }
+    } catch (_) {}
+
+    await cancelCallNotification();
 
     try {
       final data = jsonDecode(payload) as Map<String, dynamic>;

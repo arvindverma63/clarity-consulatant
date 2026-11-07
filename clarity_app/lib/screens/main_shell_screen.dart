@@ -7,6 +7,8 @@ import 'call_history_screen.dart';
 import 'wallet_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
+import 'chats_screen.dart';
+import '../services/chat_service.dart';
 import 'login_screen.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
@@ -168,6 +170,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   void _openDrawer() {
     _loadWalletStats();
+    ChatService().conversations(); // refreshes the unread badge
     _scaffoldKey.currentState?.openDrawer();
   }
 
@@ -185,6 +188,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           WalletScreen(onOpenDrawer: _openDrawer),
           ProfileScreen(onOpenDrawer: _openDrawer),
           SettingsScreen(onOpenDrawer: _openDrawer),
+          ChatsScreen(onOpenDrawer: _openDrawer),
         ],
       ),
     );
@@ -270,6 +274,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
                   _drawerItem(0, Icons.search_rounded, 'Find an expert'),
+                  _drawerItem(6, Icons.chat_bubble_outline_rounded, 'Messages', badge: ChatService().unreadCount),
                   _drawerItem(1, Icons.people_outline_rounded, 'All consultants'),
                   _drawerItem(2, Icons.history_rounded, 'Call history'),
                   _drawerItem(3, Icons.account_balance_wallet_outlined, 'Wallet'),
@@ -300,7 +305,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     setState(() => _currentIndex = index);
   }
 
-  Widget _drawerItem(int index, IconData icon, String title) {
+  Widget _drawerItem(int index, IconData icon, String title, {ValueNotifier<int>? badge}) {
     final selected = _currentIndex == index;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
@@ -311,6 +316,21 @@ class _MainShellScreenState extends State<MainShellScreen> {
         shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         leading: Icon(icon, size: 22),
         title: Text(title, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+        trailing: badge == null
+            ? null
+            : ValueListenableBuilder<int>(
+                valueListenable: badge,
+                builder: (_, count, _) => count <= 0
+                    ? const SizedBox.shrink()
+                    : Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: AppConstants.primary, borderRadius: BorderRadius.circular(10)),
+                        child: Text(
+                          count > 99 ? '99+' : '$count',
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+              ),
         onTap: () => _select(index),
       ),
     );

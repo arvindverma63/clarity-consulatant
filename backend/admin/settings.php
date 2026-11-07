@@ -17,6 +17,7 @@ $fields = [
     'twilio_verify_service_sid' => ['label' => 'Twilio Verify Service SID', 'secret' => false, 'placeholder' => 'VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
     'razorpay_key_id'           => ['label' => 'Razorpay Key ID', 'secret' => false, 'placeholder' => 'rzp_test_xxxxxxxxxxxxxx'],
     'razorpay_key_secret'       => ['label' => 'Razorpay Key Secret', 'secret' => true,  'placeholder' => ''],
+    'firebase_service_account'  => ['label' => 'Firebase service account JSON (for push notifications)', 'secret' => true, 'placeholder' => '', 'multiline' => true],
 ];
 
 $conn = getAdminDb();
@@ -83,7 +84,11 @@ $configured = $current['twilio_account_sid'] !== '' && $current['twilio_auth_tok
             <?php foreach ($fields as $key => $meta): ?>
                 <label class="block">
                     <span class="text-xs font-bold text-slate-600"><?= htmlspecialchars($meta['label']) ?></span>
-                    <?php if ($meta['secret']): ?>
+                    <?php if (!empty($meta['multiline'])): ?>
+                        <textarea name="<?= $key ?>" rows="5" spellcheck="false"
+                                  placeholder="<?= $current[$key] !== '' ? 'Saved — leave blank to keep. Paste the whole downloaded JSON file to replace.' : 'Paste the whole JSON file from Firebase console → Project settings → Service accounts → Generate new private key' ?>"
+                                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <?php elseif ($meta['secret']): ?>
                         <input type="password" name="<?= $key ?>" value=""
                                placeholder="<?= $current[$key] !== '' ? '•••••••• saved — leave blank to keep' : 'Paste auth token' ?>"
                                class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">

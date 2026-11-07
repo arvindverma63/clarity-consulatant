@@ -7,6 +7,8 @@ import 'consultant_earnings_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'login_screen.dart';
+import 'chats_screen.dart';
+import '../services/chat_service.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/firebase_signaling_service.dart';
@@ -37,6 +39,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _isOnline = ApiService().currentUser?.isOnline ?? true;
+    ChatService().conversations(); // load unread count for the menu badge
     _startIncomingCallListener();
     _loadLiveEarnings();
   }
@@ -163,6 +166,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   void _openDrawer() {
+    ChatService().conversations(); // refreshes the unread badge
     _scaffoldKey.currentState?.openDrawer();
   }
 
@@ -173,6 +177,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ConsultantEarningsScreen(onOpenDrawer: _openDrawer),
       ProfileScreen(onOpenDrawer: _openDrawer),
       SettingsScreen(onOpenDrawer: _openDrawer),
+      ChatsScreen(onOpenDrawer: _openDrawer),
     ];
   }
 
@@ -495,6 +500,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     icon: Icons.dashboard_rounded,
                     title: 'Advisor Studio',
                     subtitle: 'Real-time consult controls',
+                  ),
+                  ValueListenableBuilder<int>(
+                    valueListenable: ChatService().unreadCount,
+                    builder: (_, unread, _) => _buildDrawerItem(
+                      index: 5,
+                      icon: Icons.chat_bubble_rounded,
+                      title: 'Messages',
+                      subtitle: 'Chat with your clients',
+                      badge: unread > 0 ? '$unread new' : null,
+                    ),
                   ),
                   _buildDrawerItem(
                     index: 1,
