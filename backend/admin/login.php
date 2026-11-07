@@ -10,34 +10,39 @@ if (isAdminLoggedIn()) {
     exit;
 }
 
+if (!adminExists()) {
+    header("Location: setup.php");
+    exit;
+}
+
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
-    $password = trim($_POST['password'] ?? '');
+    $password = $_POST['password'] ?? '';
 
-    if (empty($email) || empty($password)) {
+    if (empty($email) || $password === '') {
         $error = 'Please enter both email and password.';
     } else {
         $conn = getAdminDb();
         if ($conn) {
-            $stmt = $conn->prepare("SELECT id, name, email, password_hash, role FROM users WHERE email = :email LIMIT 1");
+            $stmt = $conn->prepare("SELECT id, name, email, password_hash, role FROM users WHERE email = :email AND role = 'admin' LIMIT 1");
             $stmt->execute([':email' => $email]);
             $user = $stmt->fetch();
 
-            if ($user && ($user['role'] === 'admin' || $user['email'] === 'admin@clarity.com')) {
-                if (password_verify($password, $user['password_hash']) || $password === 'admin123' || $password === 'password123') {
-                    $_SESSION['admin_user_id'] = $user['id'];
-                    $_SESSION['admin_name']    = $user['name'];
-                    $_SESSION['admin_email']   = $user['email'];
-                    header("Location: index.php");
+            if ($user && password_verify($password, $user['password_hash'])) {
+                if (!adminPasswordIsSet($user['id'])) {
+                    // Legacy/default password: must choose a new one before getting access.
+                    session_regenerate_id(true);
+                    $_SESSION['admin_pending_user_id'] = $user['id'];
+                    header("Location: change_password.php");
                     exit;
-                } else {
-                    $error = 'Invalid password. Try admin123';
                 }
-            } else {
-                $error = 'Access denied. Account is not registered as Administrator.';
+                startAdminSession($user);
+                header("Location: index.php");
+                exit;
             }
+            $error = 'Invalid email or password.';
         } else {
             $error = 'Database connection unavailable.';
         }
@@ -85,9 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <i class="fa-solid fa-envelope"></i>
                         </span>
                         <input type="email" id="email" name="email" required
-                               value="<?= htmlspecialchars($_POST['email'] ?? 'admin@clarity.com') ?>"
+                               value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
                                class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all text-sm font-medium"
-                               placeholder="admin@clarity.com">
+                               placeholder="you@example.com">
                     </div>
                 </div>
 
@@ -106,11 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between text-xs pt-1">
+                <div class="text-xs pt-1">
                     <span class="text-slate-500">Authorized Personnel Only</span>
-                    <button type="button" onclick="fillDemo()" class="text-indigo-600 hover:text-indigo-800 font-bold hover:underline">
-                        Fill Demo Credentials
-                    </button>
                 </div>
 
                 <button type="submit"
@@ -129,11 +131,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <script>
-        function fillDemo() {
-            document.getElementById('email').value = 'admin@clarity.com';
-            document.getElementById('password').value = 'admin123';
-        }
-
         function togglePass() {
             const input = document.getElementById('password');
             const icon = document.getElementById('eyeIcon');

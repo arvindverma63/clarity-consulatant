@@ -75,7 +75,7 @@ You can initialize the database tables and seed consultants in two ways:
 - `GET /api/calls/messages.php?room_id={room_id}` - Fetch complete transcript history for any consultation session
 
 ### 6. Executive Light Mode Admin Console & Operations Monitor
-- `GET /admin/login.php` - Administrator login portal (default: `admin@clarity.com` / `admin123`)
+- `GET /admin/login.php` - Administrator login portal (first visit with no admin opens `/admin/setup.php` to create one; passwords are stored hashed in the database)
 - `GET /admin/index.php` - Responsive Light Mode Executive Dashboard with Sidebar:
   - **Dashboard Overview:** KPI metrics (Total Clients, Active Advisors, Online, In-Flight Calls, Transcripts)
   - **User Presence & Control:** Real-time online/offline presence toggling and account management

@@ -8,7 +8,7 @@ require_once __DIR__ . '/auth_check.php';
 requireAdmin();
 
 $adminName  = $_SESSION['admin_name'] ?? 'System Administrator';
-$adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
+$adminEmail = $_SESSION['admin_email'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -116,6 +116,12 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                    class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
                     <i class="fa-solid fa-key text-sm w-5 text-slate-500"></i>
                     <span>OTP Settings</span>
+                </a>
+
+                <a href="change_password.php"
+                   class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-lock text-sm w-5 text-slate-500"></i>
+                    <span>Change Password</span>
                 </a>
 
                 <!-- Direct Link to Swagger API Documentation -->
