@@ -60,7 +60,17 @@ class ApiService {
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/$path');
     try {
       final response = await http.post(url, headers: _headers(), body: jsonEncode(body));
-      final data = jsonDecode(response.body);
+      final dynamic data;
+      try {
+        data = jsonDecode(response.body);
+      } on FormatException {
+        return {
+          'success': false,
+          'message': response.statusCode == 404
+              ? 'Server endpoint not found (404): $path is not deployed.'
+              : 'Unexpected server response (HTTP ${response.statusCode}).',
+        };
+      }
       if (response.statusCode >= 200 && response.statusCode < 300 && data['success'] == true) {
         return {'success': true, 'data': data['data'], 'message': data['message']};
       }
