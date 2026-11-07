@@ -357,34 +357,37 @@ class ApiService {
     return null;
   }
 
-  Future<Map<String, dynamic>> topupWallet({
-    required String packageId,
-    required int minutes,
-    required double amountInr,
-    String paymentMethod = 'UPI',
-  }) async {
-    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/topup.php');
+  Future<Map<String, dynamic>> _postWallet(String path, Map<String, dynamic> body) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/$path');
     try {
-      final response = await http.post(
-        url,
-        headers: _headers(needsAuth: true),
-        body: jsonEncode({
-          'package_id': packageId,
-          'minutes': minutes,
-          'amount_inr': amountInr,
-          'payment_method': paymentMethod,
-        }),
-      );
-
+      final response = await http.post(url, headers: _headers(needsAuth: true), body: jsonEncode(body));
       final data = jsonDecode(response.body);
-      if (response.statusCode == 200 && data['success'] == true) {
+      if (response.statusCode >= 200 && response.statusCode < 300 && data['success'] == true) {
         return {'success': true, 'data': data['data'], 'message': data['message']};
       }
-      return {'success': false, 'message': data['message'] ?? 'Recharge failed'};
+      return {'success': false, 'message': data['message'] ?? 'Request failed'};
+    } on FormatException {
+      return {'success': false, 'message': 'Unexpected server response.'};
     } catch (e) {
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
+
+  /// Creates a Razorpay order on the server. Price is decided server-side.
+  Future<Map<String, dynamic>> createPaymentOrder(String packageId) =>
+      _postWallet('create_order.php', {'package_id': packageId});
+
+  /// Sends Razorpay's success payload to the server, which verifies the signature and credits minutes.
+  Future<Map<String, dynamic>> verifyPayment({
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) =>
+      _postWallet('verify_payment.php', {
+        'razorpay_order_id': orderId,
+        'razorpay_payment_id': paymentId,
+        'razorpay_signature': signature,
+      });
 
   Future<bool> deductCallMinutes({
     required String roomId,

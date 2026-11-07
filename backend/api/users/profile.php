@@ -11,7 +11,7 @@ require_once __DIR__ . '/../../helpers/auth_helper.php';
 ResponseHelper::initCors();
 
 $authUser = AuthHelper::requireAuth();
-$userId = intval($authUser['user_id']);
+$userId = intval($authUser['sub']); // token stores the user id in "sub"
 
 $dbInstance = new Database();
 $conn = $dbInstance->getConnection();
@@ -73,14 +73,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $user['reviews_count'] = intval($user['reviews_count']);
         $user['is_online'] = intval($user['is_online']);
 
-        // Mock base wallet if no calls yet
-        $walletBalance = $totalRevenue > 0 ? $totalRevenue : ($user['role'] === 'consultant' ? 450.00 : 250.00);
+        // Real wallet balance from the users table (0 if the wallet columns don't exist yet).
+        $walletBalance = 0.0;
+        try {
+            $balStmt = $conn->prepare("SELECT wallet_balance FROM users WHERE id = :id");
+            $balStmt->execute([':id' => $userId]);
+            $walletBalance = floatval($balStmt->fetchColumn() ?: 0);
+        } catch (PDOException $e) {
+            $walletBalance = 0.0;
+        }
 
         ResponseHelper::success("Profile retrieved", [
             'user' => $user,
             'stats' => [
-                'total_calls' => $totalCalls > 0 ? $totalCalls : ($user['role'] === 'consultant' ? 34 : 12),
-                'total_minutes' => $totalMinutes > 0 ? $totalMinutes : ($user['role'] === 'consultant' ? 480 : 160),
+                'total_calls' => $totalCalls,
+                'total_minutes' => $totalMinutes,
+                'total_revenue' => $totalRevenue,
                 'wallet_balance' => $walletBalance,
                 'rating' => $user['rating'],
                 'reviews_count' => $user['reviews_count'],

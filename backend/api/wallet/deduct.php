@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $authUser = AuthHelper::requireAuth();
-$callerId = intval($authUser['user_id']);
+$callerId = intval($authUser['sub']); // token stores the user id in "sub"
 
 $input = ResponseHelper::getJsonInput();
 $roomId = trim($input['room_id'] ?? '');

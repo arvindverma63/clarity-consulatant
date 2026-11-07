@@ -3,10 +3,15 @@
  * Users Listing & Discovery API
  * Endpoint: GET /api/users/index.php
  * Query params: role (all|client|consultant), search (string)
+ *
+ * Privacy: anyone (including unauthenticated callers and clients) only sees consultants.
+ * Consultants and admins with a valid Bearer token may also list clients.
+ * Email addresses are never returned (phone/guest accounts store the phone number there).
  */
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
+require_once __DIR__ . '/../../helpers/auth_helper.php';
 
 ResponseHelper::initCors();
 
@@ -16,6 +21,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 $role = trim($_GET['role'] ?? '');
 $search = trim($_GET['search'] ?? '');
+
+$auth = AuthHelper::validateToken(AuthHelper::getBearerToken());
+$canSeeClients = $auth && in_array($auth['role'] ?? '', ['consultant', 'admin'], true);
 
 $dbInstance = new Database();
 $conn = $dbInstance->getConnection();
@@ -28,22 +36,24 @@ try {
     $where = [];
     $params = [];
 
-    if (!empty($role) && in_array($role, ['client', 'consultant'])) {
+    if ($canSeeClients && in_array($role, ['client', 'consultant'], true)) {
         $where[] = "role = :role";
         $params[':role'] = $role;
+    } elseif ($canSeeClients) {
+        $where[] = "role IN ('client', 'consultant')";
+    } else {
+        $where[] = "role = 'consultant'";
     }
 
     if (!empty($search)) {
-        $where[] = "(name LIKE :search OR email LIKE :search OR title LIKE :search OR category LIKE :search)";
+        $where[] = "(name LIKE :search OR title LIKE :search OR category LIKE :search)";
         $params[':search'] = '%' . $search . '%';
     }
 
-    $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
-
     $sql = "
-        SELECT id, name, email, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online, created_at
+        SELECT id, name, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online, created_at
         FROM users
-        {$whereClause}
+        WHERE " . implode(" AND ", $where) . "
         ORDER BY is_online DESC, rating DESC, id DESC
     ";
 
@@ -53,6 +63,7 @@ try {
 
     foreach ($users as &$u) {
         $u['id'] = intval($u['id']);
+        $u['email'] = '';
         $u['hourly_rate'] = floatval($u['hourly_rate']);
         $u['rating'] = floatval($u['rating']);
         $u['reviews_count'] = intval($u['reviews_count']);

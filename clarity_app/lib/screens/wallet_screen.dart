@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -19,18 +20,90 @@ class _WalletScreenState extends State<WalletScreen> {
   int _availableMinutes = 0;
   List<dynamic> _packages = [];
   List<dynamic> _transactions = [];
-  String _selectedPaymentMethod = 'UPI';
 
-  static const _paymentMethods = [
-    ('UPI', 'Google Pay, PhonePe, Paytm, BHIM', Icons.qr_code_2_rounded),
-    ('Card', 'Debit or credit card', Icons.credit_card_rounded),
-    ('NetBanking', 'All major Indian banks', Icons.account_balance_outlined),
-  ];
+  final Razorpay _razorpay = Razorpay();
+  String? _payingPackageId; // package whose checkout is in progress
 
   @override
   void initState() {
     super.initState();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
     _fetchWallet();
+  }
+
+  @override
+  void dispose() {
+    _razorpay.clear();
+    super.dispose();
+  }
+
+  void _toast(String text, {bool error = false, bool success = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(text),
+      backgroundColor: error ? AppConstants.callHangup : (success ? AppConstants.success : null),
+    ));
+  }
+
+  /// 1. Ask the server for a Razorpay order, 2. open Razorpay Checkout.
+  Future<void> _buy(Map<String, dynamic> package) async {
+    if (_payingPackageId != null) return;
+    setState(() => _payingPackageId = package['id']);
+
+    final res = await ApiService().createPaymentOrder(package['id']);
+    if (!mounted) return;
+    if (res['success'] != true) {
+      setState(() => _payingPackageId = null);
+      _toast(res['message'] ?? 'Could not start payment', error: true);
+      return;
+    }
+
+    final order = res['data'];
+    final user = ApiService().currentUser;
+    final contact = user?.contactLabel ?? '';
+    try {
+      _razorpay.open({
+        'key': order['key_id'],
+        'order_id': order['order_id'],
+        'amount': order['amount'],
+        'currency': order['currency'],
+        'name': 'Clarity',
+        'description': '${package['minutes']} minutes of call time',
+        'prefill': {
+          if (contact.startsWith('+')) 'contact': contact,
+        },
+        'theme': {'color': '#0F766E'},
+      });
+    } catch (e) {
+      setState(() => _payingPackageId = null);
+      _toast('Could not open payment screen', error: true);
+    }
+  }
+
+  /// 3. Razorpay says paid -> server verifies the signature and credits minutes.
+  Future<void> _onPaymentSuccess(PaymentSuccessResponse r) async {
+    final res = await ApiService().verifyPayment(
+      orderId: r.orderId ?? '',
+      paymentId: r.paymentId ?? '',
+      signature: r.signature ?? '',
+    );
+    if (!mounted) return;
+    setState(() => _payingPackageId = null);
+    if (res['success'] == true) {
+      _toast(res['message'] ?? 'Payment successful', success: true);
+      _fetchWallet();
+    } else {
+      _toast(res['message'] ?? 'Payment could not be verified. Contact support if money was deducted.', error: true);
+    }
+  }
+
+  void _onPaymentError(PaymentFailureResponse r) {
+    if (!mounted) return;
+    setState(() => _payingPackageId = null);
+    // Code 2 = user closed the checkout; no need for an error colour.
+    final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
+    _toast(cancelled ? 'Payment cancelled' : (r.message ?? 'Payment failed'), error: !cancelled);
   }
 
   Future<void> _fetchWallet() async {
@@ -48,96 +121,6 @@ class _WalletScreenState extends State<WalletScreen> {
       }
       _isLoading = false;
     });
-  }
-
-  void _showCheckoutSheet(Map<String, dynamic> package) {
-    final minutes = package['minutes'] as int;
-    final price = package['price_inr'] as num;
-    final title = package['title'] as String;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final textTheme = Theme.of(context).textTheme;
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Checkout', style: textTheme.titleLarge),
-                  const SizedBox(height: AppSpacing.lg),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    decoration: BoxDecoration(
-                      color: AppConstants.background,
-                      borderRadius: AppRadius.mdAll,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(title, style: textTheme.titleSmall),
-                              Text('$minutes minutes of call time', style: textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                        Text('${AppConstants.currencySymbol}$price', style: textTheme.titleLarge),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text('Payment method', style: textTheme.titleSmall),
-                  const SizedBox(height: AppSpacing.sm),
-                  for (final (key, label, icon) in _paymentMethods)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: _PaymentOption(
-                        title: key,
-                        subtitle: label,
-                        icon: icon,
-                        selected: _selectedPaymentMethod == key,
-                        onTap: () => setSheetState(() => _selectedPaymentMethod = key),
-                      ),
-                    ),
-                  const SizedBox(height: AppSpacing.lg),
-                  ElevatedButton(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      final messenger = ScaffoldMessenger.of(this.context);
-                      final res = await ApiService().topupWallet(
-                        packageId: package['id'],
-                        minutes: minutes,
-                        amountInr: price.toDouble(),
-                        paymentMethod: _selectedPaymentMethod,
-                      );
-                      if (res['success'] == true) {
-                        _fetchWallet();
-                        messenger.showSnackBar(SnackBar(
-                          content: Text('$minutes minutes added to your wallet'),
-                          backgroundColor: AppConstants.success,
-                        ));
-                      } else {
-                        messenger.showSnackBar(SnackBar(
-                          content: Text(res['message'] ?? 'Payment failed'),
-                          backgroundColor: AppConstants.callHangup,
-                        ));
-                      }
-                    },
-                    child: Text('Pay ${AppConstants.currencySymbol}$price'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
   }
 
   @override
@@ -210,7 +193,11 @@ class _WalletScreenState extends State<WalletScreen> {
                         for (final pkg in _packages)
                           Padding(
                             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                            child: _PackageCard(package: pkg, onBuy: () => _showCheckoutSheet(pkg)),
+                            child: _PackageCard(
+                              package: pkg,
+                              busy: _payingPackageId == pkg['id'],
+                              onBuy: _payingPackageId == null ? () => _buy(pkg) : null,
+                            ),
                           ),
 
                       if (_transactions.isNotEmpty) ...[
@@ -237,8 +224,9 @@ class _WalletScreenState extends State<WalletScreen> {
 
 class _PackageCard extends StatelessWidget {
   final Map<String, dynamic> package;
-  final VoidCallback onBuy;
-  const _PackageCard({required this.package, required this.onBuy});
+  final VoidCallback? onBuy;
+  final bool busy;
+  const _PackageCard({required this.package, required this.onBuy, this.busy = false});
 
   @override
   Widget build(BuildContext context) {
@@ -279,8 +267,10 @@ class _PackageCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 ElevatedButton(
                   onPressed: onBuy,
-                  style: ElevatedButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 16)),
-                  child: const Text('Buy'),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size(64, 36), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  child: busy
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Buy'),
                 ),
               ],
             ),
@@ -318,57 +308,3 @@ class _TransactionTile extends StatelessWidget {
   }
 }
 
-class _PaymentOption extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _PaymentOption({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Material(
-      color: selected ? AppConstants.primarySoft : AppConstants.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.mdAll,
-        side: BorderSide(color: selected ? AppConstants.primary : AppConstants.border),
-      ),
-      child: InkWell(
-        borderRadius: AppRadius.mdAll,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Icon(icon, color: selected ? AppConstants.primary : AppConstants.textSecondary),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: textTheme.titleSmall),
-                    Text(subtitle, style: textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              Icon(
-                selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                color: selected ? AppConstants.primary : AppConstants.textMuted,
-                size: 20,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

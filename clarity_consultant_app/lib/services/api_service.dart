@@ -167,7 +167,8 @@ class ApiService {
         .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
     try {
-      final response = await http.get(uri, headers: _headers());
+      // Auth lets consultants list clients too; without it the API returns consultants only.
+      final response = await http.get(uri, headers: _headers(needsAuth: true));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true && data['data']['users'] != null) {

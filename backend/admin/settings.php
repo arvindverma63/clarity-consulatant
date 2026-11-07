@@ -15,6 +15,8 @@ $fields = [
     'twilio_account_sid'        => ['label' => 'Twilio Account SID', 'secret' => false, 'placeholder' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
     'twilio_auth_token'         => ['label' => 'Twilio Auth Token', 'secret' => true,  'placeholder' => ''],
     'twilio_verify_service_sid' => ['label' => 'Twilio Verify Service SID', 'secret' => false, 'placeholder' => 'VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
+    'razorpay_key_id'           => ['label' => 'Razorpay Key ID', 'secret' => false, 'placeholder' => 'rzp_test_xxxxxxxxxxxxxx'],
+    'razorpay_key_secret'       => ['label' => 'Razorpay Key Secret', 'secret' => true,  'placeholder' => ''],
 ];
 
 $conn = getAdminDb();
@@ -64,7 +66,7 @@ $configured = $current['twilio_account_sid'] !== '' && $current['twilio_auth_tok
 
     <div class="mt-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
         <div class="flex items-center justify-between pb-3 mb-5 border-b border-slate-100">
-            <h1 class="font-bold text-slate-900 text-lg">OTP Settings (Twilio Verify)</h1>
+            <h1 class="font-bold text-slate-900 text-lg">API Keys (Twilio OTP &amp; Razorpay)</h1>
             <span class="px-2.5 py-1 rounded-full text-xs font-bold <?= $configured ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' ?>">
                 <?= $configured ? 'Configured' : 'Not configured' ?>
             </span>
