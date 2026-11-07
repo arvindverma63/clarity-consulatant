@@ -112,6 +112,12 @@ $adminEmail = $_SESSION['admin_email'] ?? 'admin@clarity.com';
                     <span>System Diagnostics</span>
                 </button>
 
+                <a href="settings.php"
+                   class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-key text-sm w-5 text-slate-500"></i>
+                    <span>OTP Settings</span>
+                </a>
+
                 <!-- Direct Link to Swagger API Documentation -->
                 <div class="pt-2">
                     <a href="../swagger/index.php" target="_blank"

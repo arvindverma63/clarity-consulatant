@@ -107,3 +107,10 @@ INSERT IGNORE INTO `users` (`id`, `name`, `email`, `password_hash`, `role`, `ava
 (6, 'Demo Client', 'client@clarity.com', '$2y$10$d5ak8mxuV.AmOHZT6W3LIOlO3Ky2TnGv6ozXu6eMQ1cxwPa7pTXpa', 'client', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80', 'Tech Founder & Client', 'General', 'Looking for expert consultation on cloud architecture and legal setup.', 0.00, 5.00, 0, 1);
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- App Settings (server-side config such as Twilio OTP credentials)
+CREATE TABLE IF NOT EXISTS `app_settings` (
+  `setting_key` VARCHAR(100) NOT NULL PRIMARY KEY,
+  `setting_value` TEXT NOT NULL,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

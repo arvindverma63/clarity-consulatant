@@ -6,7 +6,7 @@
  * synthetic email (e.g. 919876543210@phone.clarity.app) so no schema change is needed.
  */
 
-require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/response.php';
 require_once __DIR__ . '/auth_helper.php';
 
@@ -32,12 +32,12 @@ class PhoneAuthHelper {
 
     /** Calls a Twilio Verify endpoint. Returns [httpStatus, decodedBody]. */
     public static function twilioVerify($path, array $fields) {
-        $sid     = Env::get('TWILIO_ACCOUNT_SID');
-        $token   = Env::get('TWILIO_AUTH_TOKEN');
-        $service = Env::get('TWILIO_VERIFY_SERVICE_SID');
+        $sid     = AppSettings::get('twilio_account_sid');
+        $token   = AppSettings::get('twilio_auth_token');
+        $service = AppSettings::get('twilio_verify_service_sid');
 
         if (!$sid || !$token || !$service) {
-            ResponseHelper::error("OTP service is not configured on the server.", 500);
+            ResponseHelper::error("OTP service is not configured. Add Twilio credentials in Admin → OTP Settings.", 500);
         }
 
         $url = "https://verify.twilio.com/v2/Services/{$service}/{$path}";
