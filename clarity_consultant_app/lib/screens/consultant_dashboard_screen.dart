@@ -56,7 +56,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
   }
 
   /// Amount, or "—" when earnings could not be loaded (never a made-up ₹0).
-  String _money(num? v) => v == null ? '—' : '${AppConstants.currencySymbol}${NumberFormat('#,##0').format(v)}';
+  String _money(num? v) => v == null ? '—' : '${AppConstants.currencySymbol}${NumberFormat('#,##0.##').format(v)}';
 
   /// "Dr. Sarah Jenkins" -> "Dr. Sarah"; "Alex Rivera" -> "Alex".
   static String _greetingName(String? full) {
