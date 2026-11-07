@@ -5,6 +5,7 @@
  * Body: { "phone": "9876543210" }  (10 digits = +91, or full E.164)
  */
 
+require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/phone_auth_helper.php';
 
@@ -19,6 +20,17 @@ $phone = PhoneAuthHelper::normalizePhone($input['phone'] ?? '');
 
 if (!$phone) {
     ResponseHelper::error("Enter a valid mobile number.", 422);
+}
+
+// Consultant app: only numbers linked to a consultant account may sign in (checked before spending an SMS).
+if (trim($input['expected_role'] ?? '') === 'consultant') {
+    $conn = (new Database())->getConnection();
+    if (!$conn) {
+        ResponseHelper::error("Database connection failed.", 500);
+    }
+    if (!PhoneAuthHelper::findConsultantByPhone($conn, $phone)) {
+        ResponseHelper::error("This number isn't registered as a Clarity consultant. Contact Clarity to link your number.", 403);
+    }
 }
 
 list($status, $body) = PhoneAuthHelper::twilioVerify('Verifications', [

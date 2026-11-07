@@ -1,11 +1,17 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../constants.dart';
 
+/// Clarity brand mark: a bold open "C" with a mint focal dot in its mouth.
+/// Geometry matches assets/brand/clarity_icon.svg and the Android launcher icons.
 class ClarityLogo extends StatelessWidget {
   final double size;
   final bool showText;
   final bool isDark;
   final String? subtitle;
+
+  /// Draw only the mark (white C) without the teal tile, for teal backgrounds.
+  final bool onBrand;
 
   const ClarityLogo({
     super.key,
@@ -13,97 +19,86 @@ class ClarityLogo extends StatelessWidget {
     this.showText = false,
     this.isDark = false,
     this.subtitle,
+    this.onBrand = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final mark = SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: ClarityMarkPainter(withTile: !onBrand)),
+    );
+    if (!showText) return mark;
+
+    final light = isDark || onBrand;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF0F766E), // Deep Teal
-                Color(0xFF14B8A6), // Mint Teal
-                Color(0xFF4F46E5), // Royal Indigo accent
-              ],
-            ),
-            borderRadius: BorderRadius.circular(size * 0.28),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0F766E).withValues(alpha: 0.35),
-                blurRadius: size * 0.3,
-                offset: Offset(0, size * 0.12),
-              ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Subtle inner geometric ring
-              Container(
-                width: size * 0.76,
-                height: size * 0.76,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.25),
-                    width: 1.5,
-                  ),
-                ),
-              ),
-              // Video / Crystal emblem
-              Icon(
-                Icons.videocam_rounded,
-                size: size * 0.52,
-                color: Colors.white,
-              ),
-              // Glowing accent spark
-              Positioned(
-                top: size * 0.2,
-                right: size * 0.22,
-                child: Container(
-                  width: size * 0.14,
-                  height: size * 0.14,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF59E0B), // Radiant Amber
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
+        mark,
+        SizedBox(height: size * 0.25),
+        Text(
+          'Clarity',
+          style: TextStyle(
+            fontSize: size * 0.4,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+            color: light ? Colors.white : AppConstants.textPrimary,
           ),
         ),
-        if (showText) ...[
-          SizedBox(height: size * 0.2),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
           Text(
-            'CLARITY',
-            style: TextStyle(
-              fontSize: size * 0.36,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 3.5,
-              color: isDark ? Colors.white : AppConstants.textPrimary,
-            ),
+            subtitle!,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: light ? Colors.white70 : AppConstants.textSecondary),
           ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle!,
-              style: TextStyle(
-                fontSize: size * 0.18,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.8,
-                color: isDark ? Colors.white.withValues(alpha: 0.75) : AppConstants.textSecondary,
-              ),
-            ),
-          ],
         ],
       ],
     );
   }
+}
+
+class ClarityMarkPainter extends CustomPainter {
+  final bool withTile;
+  const ClarityMarkPainter({this.withTile = true});
+
+  static const _mint = Color(0xFF5EEAD4);
+
+  // Geometry on a 1024 canvas (same numbers as the icon generator).
+  static const double _ringR = 245, _stroke = 110, _gapDeg = 40, _dotR = 55;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = size.shortestSide;
+    final c = Offset(size.width / 2, size.height / 2);
+
+    if (withTile) {
+      final rect = Rect.fromCenter(center: c, width: n, height: n);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(n * 0.225)),
+        Paint()..color = AppConstants.primary,
+      );
+    }
+
+    final s = n / 1024 * (withTile ? 0.92 : 1.0);
+    final r = _ringR * s;
+    final gap = _gapDeg * math.pi / 180;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      gap,
+      2 * math.pi - 2 * gap,
+      false,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _stroke * s
+        ..strokeCap = StrokeCap.round
+        ..isAntiAlias = true,
+    );
+    canvas.drawCircle(c + Offset(r, 0), _dotR * s, Paint()..color = _mint);
+  }
+
+  @override
+  bool shouldRepaint(ClarityMarkPainter old) => old.withTile != withTile;
 }

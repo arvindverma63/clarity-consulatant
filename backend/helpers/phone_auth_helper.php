@@ -30,6 +30,28 @@ class PhoneAuthHelper {
         return ltrim($e164, '+') . '@' . self::PHONE_EMAIL_DOMAIN;
     }
 
+    /** Adds users.phone (E.164, unique) if missing. Consultants are matched on this column. */
+    public static function ensurePhoneColumn($conn) {
+        try {
+            $conn->query("SELECT phone FROM users LIMIT 1");
+        } catch (PDOException $e) {
+            $conn->exec("ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL");
+            try {
+                $conn->exec("CREATE UNIQUE INDEX uq_users_phone ON users (phone)");
+            } catch (PDOException $e2) {
+                // index may already exist
+            }
+        }
+    }
+
+    /** Consultant account linked to this E.164 number, or null. */
+    public static function findConsultantByPhone($conn, $e164) {
+        self::ensurePhoneColumn($conn);
+        $stmt = $conn->prepare("SELECT id, role FROM users WHERE phone = :p AND role = 'consultant' LIMIT 1");
+        $stmt->execute([':p' => $e164]);
+        return $stmt->fetch() ?: null;
+    }
+
     /** Calls a Twilio Verify endpoint. Returns [httpStatus, decodedBody]. */
     public static function twilioVerify($path, array $fields) {
         $sid     = AppSettings::get('twilio_account_sid');
@@ -63,9 +85,10 @@ class PhoneAuthHelper {
     /** Builds the standard {user, token} login response shape used by login.php. */
     public static function respondWithUser($conn, $userId, $message, $statusCode = 200) {
         $conn->prepare("UPDATE users SET is_online = 1 WHERE id = :id")->execute([':id' => $userId]);
+        self::ensurePhoneColumn($conn);
 
         $stmt = $conn->prepare("
-            SELECT id, name, email, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online
+            SELECT id, name, email, phone, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online
             FROM users WHERE id = :id LIMIT 1
         ");
         $stmt->execute([':id' => $userId]);

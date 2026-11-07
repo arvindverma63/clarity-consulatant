@@ -11,12 +11,14 @@ class UserModel {
   final double rating;
   final int reviewsCount;
   final bool isOnline;
+  final String? phone;
 
   UserModel({
     required this.id,
     required this.name,
     required this.email,
     required this.role,
+    this.phone,
     this.avatar,
     this.title,
     this.category,
@@ -29,12 +31,16 @@ class UserModel {
 
   bool get isConsultant => role == 'consultant';
 
+  /// Linked mobile number if any, otherwise the email.
+  String get contactLabel => (phone?.isNotEmpty ?? false) ? phone! : email;
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: int.tryParse(json['id']?.toString() ?? '0') ?? 0,
       name: json['name']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString() ?? 'client',
+      phone: json['phone']?.toString(),
       avatar: json['avatar']?.toString(),
       title: json['title']?.toString(),
       category: json['category']?.toString(),
@@ -52,6 +58,7 @@ class UserModel {
       'name': name,
       'email': email,
       'role': role,
+      'phone': phone,
       'avatar': avatar,
       'title': title,
       'category': category,

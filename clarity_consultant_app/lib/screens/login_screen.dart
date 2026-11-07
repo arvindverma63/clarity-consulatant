@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/call_notification_service.dart';
+import '../services/presence_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/clarity_logo.dart';
 import 'main_shell_screen.dart';
-import 'register_screen.dart';
 
+/// Consultant sign-in: mobile number + SMS code. Only numbers that Clarity
+/// has linked to a consultant account can sign in.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -14,103 +18,71 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'sarah.jenkins@clarity.com');
-  final _passwordController = TextEditingController(text: 'password123');
+class _LoginScreenState extends State<LoginScreen> {
+  final _phoneController = TextEditingController();
+  final _otpController = TextEditingController();
 
+  bool _otpSent = false;
   bool _isLoading = false;
-  bool _obscurePassword = true;
-
-  late AnimationController _animController;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _fadeAnimation = CurvedAnimation(parent: _animController, curve: Curves.easeIn);
-    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
-    );
-    _animController.forward();
-  }
 
   @override
   void dispose() {
-    _animController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
+    _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
-  void _fillCredentials(String email, String label) {
-    setState(() {
-      _emailController.text = email;
-      _passwordController.text = 'password123';
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Text('Consultant credentials for $label loaded!'),
-          ],
-        ),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF065F46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+  String get _phone => _phoneController.text.trim();
+
+  void _showMessage(String text, {bool isError = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text), backgroundColor: isError ? AppConstants.callHangup : null));
   }
 
-  Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
-
+  Future<void> _sendOtp() async {
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(_phone)) {
+      _showMessage('Enter a valid 10-digit mobile number.', isError: true);
+      return;
+    }
     setState(() => _isLoading = true);
-
-    // Enforce Consultant Role Login
-    final result = await ApiService().login(email, password, expectedRole: 'consultant');
-
+    final result = await ApiService().sendOtp(_phone);
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     if (result['success'] == true) {
+      setState(() => _otpSent = true);
+      _showMessage('Verification code sent to +91 $_phone');
+    } else {
+      _showMessage(result['message'] ?? 'Could not send code.', isError: true);
+    }
+  }
+
+  Future<void> _verifyOtp() async {
+    final code = _otpController.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      _showMessage('Enter the 6-digit code.', isError: true);
+      return;
+    }
+    setState(() => _isLoading = true);
+    final result = await ApiService().verifyOtp(_phone, code);
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (result['success'] == true) {
+      PresenceService().syncFromUser();
       FirebaseMessaging.instance.getToken().then((token) {
         if (token != null) CallNotificationService().saveDeviceToken(token);
       }).catchError((_) {});
-
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) => const MainShellScreen(),
           transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
-          transitionDuration: const Duration(milliseconds: 500),
+          transitionDuration: const Duration(milliseconds: 300),
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(child: Text(result['message'] ?? 'Login failed. Check server connection.')),
-            ],
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.redAccent.shade700,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      _showMessage(result['message'] ?? 'Verification failed.', isError: true);
     }
   }
 
@@ -119,60 +91,27 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'API Base URL Configuration',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+            Text('Server settings', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: urlController,
-              decoration: const InputDecoration(
-                labelText: 'Hostinger Backend Base URL',
-                hintText: 'https://darkorange-mink-211762.hostingersite.com/backend',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.cloud_queue_rounded),
-              ),
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(labelText: 'API base URL', prefixIcon: Icon(Icons.link_rounded)),
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () async {
-                  await ApiService().setCustomBaseUrl(urlController.text.trim());
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Endpoint updated to: ${AppConstants.apiBaseUrl}')),
-                    );
-                  }
-                },
-                child: const Text('Save & Apply', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
+            const SizedBox(height: AppSpacing.lg),
+            ElevatedButton(
+              onPressed: () async {
+                await ApiService().setCustomBaseUrl(urlController.text.trim());
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) _showMessage('Server updated');
+              },
+              child: const Text('Save'),
             ),
           ],
         ),
@@ -182,259 +121,127 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
-      backgroundColor: AppConstants.background,
+      backgroundColor: AppConstants.surface,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        shape: const Border(),
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune_rounded, color: AppConstants.textSecondary),
-            tooltip: 'Server Settings',
+            icon: const Icon(Icons.settings_outlined, color: AppConstants.textSecondary),
+            tooltip: 'Server settings',
             onPressed: _showApiSettingsModal,
           ),
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Brand Logo with Consultant Tag
-                    const Center(
-                      child: ClarityLogo(
-                        size: 72,
-                        showText: true,
-                        subtitle: 'Expert Portal • Advisor Workspace',
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          children: [
+            const SizedBox(height: AppSpacing.lg),
+            const Align(alignment: Alignment.centerLeft, child: ClarityLogo(size: 48)),
+            const SizedBox(height: AppSpacing.xl),
+            Text(_otpSent ? 'Enter verification code' : 'Clarity for experts', style: textTheme.headlineSmall),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              _otpSent
+                  ? 'We sent a 6-digit code to +91 $_phone.'
+                  : 'Sign in with the mobile number registered to your consultant account.',
+              style: textTheme.bodyLarge?.copyWith(color: AppConstants.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
 
-                    // Consultant Portal Pill
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF059669).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFF059669).withValues(alpha: 0.3)),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.workspace_premium_rounded, size: 15, color: Color(0xFF059669)),
-                            SizedBox(width: 6),
-                            Text(
-                              'Consultant Application',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF047857),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Quick Demo Credentials
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF059669).withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFF059669).withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF059669)),
-                              SizedBox(width: 6),
-                              Text(
-                                'Quick Demo Advisors (Live API):',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF065F46),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ActionChip(
-                                  avatar: const Icon(Icons.health_and_safety, size: 15, color: Color(0xFF059669)),
-                                  label: const Text('Dr. Sarah (Doctor)', style: TextStyle(fontSize: 11.5)),
-                                  backgroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  onPressed: () => _fillCredentials('sarah.jenkins@clarity.com', 'Dr. Sarah'),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: ActionChip(
-                                  avatar: const Icon(Icons.memory, size: 15, color: Color(0xFF059669)),
-                                  label: const Text('Alex (Tech)', style: TextStyle(fontSize: 11.5)),
-                                  backgroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  onPressed: () => _fillCredentials('alex.rivera@clarity.com', 'Alex Rivera'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Email Input
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Email is required';
-                        if (!val.contains('@')) return 'Enter a valid email address';
-                        return null;
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Consultant Email Address',
-                        hintText: 'advisor@example.com',
-                        prefixIcon: const Icon(Icons.mail_outline_rounded),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF059669), width: 2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Password Input
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) return 'Password is required';
-                        if (val.length < 6) return 'Password must be at least 6 characters';
-                        return null;
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                            color: AppConstants.textSecondary,
-                          ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF059669), width: 2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Submit Button
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      height: 54,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleLogin,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF059669),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          elevation: 2,
-                          shadowColor: const Color(0xFF059669).withValues(alpha: 0.4),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 22,
-                                width: 22,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                              )
-                            : const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Sign In to Advisor Portal',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                                  ),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.arrow_forward_rounded, size: 18),
-                                ],
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Consultant Registration Link
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          "Want to join as an expert? ",
-                          style: TextStyle(color: AppConstants.textSecondary),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              PageRouteBuilder(
-                                pageBuilder: (context, animation, secondaryAnimation) => const RegisterScreen(),
-                                transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            'Register as Advisor',
-                            style: TextStyle(
-                              color: Color(0xFF059669),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            if (!_otpSent)
+              TextField(
+                controller: _phoneController,
+                enabled: !_isLoading,
+                autofocus: true,
+                keyboardType: TextInputType.phone,
+                maxLength: 10,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: textTheme.titleMedium,
+                onSubmitted: (_) => _sendOtp(),
+                decoration: const InputDecoration(
+                  labelText: 'Mobile number',
+                  counterText: '',
+                  prefixIcon: Padding(
+                    padding: EdgeInsets.only(left: 16, right: 8),
+                    child: Text('+91', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                  prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
                 ),
+              )
+            else
+              TextField(
+                controller: _otpController,
+                enabled: !_isLoading,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autofillHints: const [AutofillHints.oneTimeCode],
+                onSubmitted: (_) => _verifyOtp(),
+                style: textTheme.headlineSmall?.copyWith(letterSpacing: 12),
+                decoration: const InputDecoration(counterText: '', hintText: '••••••'),
+              ),
+            const SizedBox(height: AppSpacing.lg),
+
+            ElevatedButton(
+              onPressed: _isLoading ? null : (_otpSent ? _verifyOtp : _sendOtp),
+              child: _isLoading
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : Text(_otpSent ? 'Verify and sign in' : 'Send code'),
+            ),
+
+            if (_otpSent) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: _isLoading
+                        ? null
+                        : () => setState(() {
+                              _otpSent = false;
+                              _otpController.clear();
+                            }),
+                    child: const Text('Change number'),
+                  ),
+                  TextButton(
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            _otpController.clear();
+                            _sendOtp();
+                          },
+                    child: const Text('Resend code'),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: AppSpacing.xxl),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(color: AppConstants.background, borderRadius: AppRadius.mdAll),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 20, color: AppConstants.textSecondary),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'Want to join Clarity as an expert, or changed your number? Contact the Clarity team to set up your account.',
+                      style: textTheme.bodySmall?.copyWith(height: 1.4),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
         ),
       ),
     );

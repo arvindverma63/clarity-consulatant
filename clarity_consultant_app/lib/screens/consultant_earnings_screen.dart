@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui.dart';
 
+/// Earnings (from completed calls) and payout requests saved on the server.
 class ConsultantEarningsScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
   const ConsultantEarningsScreen({super.key, this.onOpenDrawer});
@@ -14,532 +18,331 @@ class ConsultantEarningsScreen extends StatefulWidget {
 
 class _ConsultantEarningsScreenState extends State<ConsultantEarningsScreen> {
   bool _isLoading = true;
-  List<CallSessionModel> _completedCalls = [];
-  double _totalEarnings = 0.0;
-  int _totalDurationSeconds = 0;
-  final TextEditingController _upiController = TextEditingController();
+  bool _failed = false;
+  Map<String, dynamic> _balance = {};
+  List<dynamic> _requests = [];
+  num _minAmount = 100;
+  List<CallSessionModel> _paidCalls = [];
+
+  final _money = NumberFormat('#,##0.00');
 
   @override
   void initState() {
     super.initState();
-    _loadLiveEarnings();
+    _load();
   }
 
-  @override
-  void dispose() {
-    _upiController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadLiveEarnings() async {
+  Future<void> _load() async {
     setState(() => _isLoading = true);
-    try {
-      // 1. Fetch live call history from backend
-      final history = await ApiService().getCallHistory();
-      // 2. Fetch live profile stats
-      final profileData = await ApiService().getProfileWithStats();
-
-      if (!mounted) return;
-
-      final completed = history.where((c) => c.durationSeconds > 0 || c.totalCost > 0).toList();
-      double earnings = 0.0;
-      int durationSecs = 0;
-
-      for (var c in completed) {
-        earnings += c.totalCost;
-        durationSecs += c.durationSeconds;
+    final results = await Future.wait([ApiService().getPayouts(), ApiService().getCallHistory()]);
+    if (!mounted) return;
+    final payouts = results[0] as Map<String, dynamic>?;
+    final calls = results[1] as List<CallSessionModel>;
+    final myId = ApiService().currentUser?.id;
+    setState(() {
+      _isLoading = false;
+      _failed = payouts == null;
+      if (payouts != null) {
+        _balance = Map<String, dynamic>.from(payouts['balance'] ?? {});
+        _requests = payouts['requests'] ?? [];
+        _minAmount = payouts['min_amount'] ?? 100;
       }
-
-      // If profileData returned aggregated server earnings
-      if (profileData != null && profileData['stats'] != null) {
-        final stats = profileData['stats'];
-        final serverEarnings = (stats['total_earned'] as num?)?.toDouble();
-        if (serverEarnings != null && serverEarnings > earnings) {
-          earnings = serverEarnings;
-        }
-      }
-
-      // Default base if newly registered
-      if (earnings == 0 && completed.isEmpty) {
-        earnings = 1250.0;
-        durationSecs = 1500;
-      }
-
-      setState(() {
-        _completedCalls = completed;
-        _totalEarnings = earnings;
-        _totalDurationSeconds = durationSecs;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
-    }
+      _paidCalls = calls.where((c) => c.receiverId == myId && c.totalCost > 0).toList();
+    });
   }
 
-  void _showWithdrawModal() {
+  String _rs(num? v) => '${AppConstants.currencySymbol}${_money.format(v ?? 0)}';
+
+  void _openRequestSheet() {
+    final available = (_balance['available'] as num?) ?? 0;
+    if (available < _minAmount) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('You need at least ${_rs(_minAmount)} available to request a payout.'),
+      ));
+      return;
+    }
+
+    final amountCtrl = TextEditingController(text: available.toStringAsFixed(0));
+    final detailsCtrl = TextEditingController();
+    String method = 'upi';
+    bool sending = false;
+    String? error;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheet) {
+          final textTheme = Theme.of(context).textTheme;
+          Future<void> submit() async {
+            final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
+            setSheet(() {
+              sending = true;
+              error = null;
+            });
+            final res = await ApiService().requestPayout(
+              amount: amount,
+              method: method,
+              accountDetails: detailsCtrl.text.trim(),
+            );
+            if (!ctx.mounted) return;
+            if (res['success'] == true) {
+              Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(
+                  content: Text('Payout of ${_rs(amount)} requested. We\'ll notify you when it\'s paid.'),
+                  backgroundColor: AppConstants.success,
+                ));
+              }
+              _load();
+            } else {
+              setSheet(() {
+                sending = false;
+                error = res['message'] ?? 'Could not request payout';
+              });
+            }
+          }
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Withdraw Earnings',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: AppConstants.textPrimary,
+                Text('Request payout', style: textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text('Available: ${_rs(available)}', style: textTheme.bodyMedium?.copyWith(color: AppConstants.textSecondary)),
+                const SizedBox(height: AppSpacing.lg),
+                TextField(
+                  controller: amountCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+                  decoration: InputDecoration(labelText: 'Amount', prefixText: '${AppConstants.currencySymbol} '),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'upi', label: Text('UPI'), icon: Icon(Icons.qr_code_2_rounded)),
+                    ButtonSegment(value: 'bank', label: Text('Bank transfer'), icon: Icon(Icons.account_balance_outlined)),
+                  ],
+                  selected: {method},
+                  onSelectionChanged: (s) => setSheet(() => method = s.first),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: detailsCtrl,
+                  minLines: method == 'bank' ? 2 : 1,
+                  maxLines: method == 'bank' ? 3 : 1,
+                  decoration: InputDecoration(
+                    labelText: method == 'upi' ? 'UPI ID' : 'Account holder, account number, IFSC',
+                    hintText: method == 'upi' ? 'name@okaxis' : 'A. Rivera, 1234567890, HDFC0001234',
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(ctx),
+                if (error != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(error!, style: textTheme.bodySmall?.copyWith(color: AppConstants.callHangup)),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                ElevatedButton(
+                  onPressed: sending ? null : submit,
+                  child: sending
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text('Submit request'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Clarity reviews requests and sends the money to the account above, usually within a few working days.',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Available for Payout',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF047857)),
-                  ),
-                  Text(
-                    '₹${_totalEarnings.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF047857),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            TextField(
-              controller: _upiController,
-              decoration: InputDecoration(
-                labelText: 'UPI ID or Bank Account Number',
-                hintText: 'e.g. yourname@okaxis or 9876543210@paytm',
-                prefixIcon: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669)),
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-            const SizedBox(height: 22),
-
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF059669),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                elevation: 0,
-              ),
-              onPressed: () {
-                final upi = _upiController.text.trim();
-                if (upi.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter a valid UPI ID or bank details')),
-                  );
-                  return;
-                }
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Row(
-                      children: [
-                        const Icon(Icons.check_circle_rounded, color: Colors.white),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text('Payout request of ₹${_totalEarnings.toStringAsFixed(0)} submitted to $upi!'),
-                        ),
-                      ],
-                    ),
-                    backgroundColor: const Color(0xFF047857),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-              child: const Text(
-                'Submit Payout Request',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final user = ApiService().currentUser;
-    final totalHours = (_totalDurationSeconds / 3600).toStringAsFixed(1);
-    final totalMins = (_totalDurationSeconds ~/ 60);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded, size: 26, color: AppConstants.textPrimary),
-                tooltip: 'Open Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-        title: const Text(
-          'Earnings & Payouts',
-          style: TextStyle(
-            color: AppConstants.textPrimary,
-            fontWeight: FontWeight.w900,
-            fontSize: 18,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppConstants.textPrimary),
-            tooltip: 'Refresh Ledger',
-            onPressed: _loadLiveEarnings,
-          ),
-        ],
-      ),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Earnings & payouts')),
       body: RefreshIndicator(
-        color: const Color(0xFF059669),
-        onRefresh: _loadLiveEarnings,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Lifetime Earnings Hero Card
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF064E3B), Color(0xFF059669)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF059669).withValues(alpha: 0.35),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Total Consultation Earnings',
-                          style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+        onRefresh: _load,
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _failed
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 80),
+                      EmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Could not load earnings',
+                        message: 'Check your connection and try again.',
+                        action: OutlinedButton(onPressed: _load, child: const Text('Retry')),
+                      ),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppSpacing.gutter),
+                    children: [
+                      // Balance
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        decoration: BoxDecoration(color: AppConstants.primaryDark, borderRadius: AppRadius.lgAll),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Available to withdraw', style: textTheme.bodyMedium?.copyWith(color: Colors.white70)),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              _rs(_balance['available'] as num?),
+                              style: textTheme.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            const Divider(color: Colors.white24),
+                            const SizedBox(height: AppSpacing.md),
+                            Row(
+                              children: [
+                                _HeroStat(label: 'Total earned', value: _rs(_balance['earned'] as num?)),
+                                _HeroStat(label: 'Pending', value: _rs(_balance['pending'] as num?)),
+                                _HeroStat(label: 'Paid out', value: _rs(_balance['paid'] as num?)),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: _openRequestSheet,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: AppConstants.primaryDark,
+                                ),
+                                child: const Text('Request payout'),
+                              ),
+                            ),
+                          ],
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.white12,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Row(
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Your rate is ${AppConstants.currencySymbol}${user?.hourlyRate.toStringAsFixed(0) ?? '0'}/hour. '
+                        'Earnings are added when a paid consultation ends.',
+                        style: textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+
+                      const SectionHeader('Payout requests'),
+                      if (_requests.isEmpty)
+                        Text('No payout requests yet.', style: textTheme.bodyMedium?.copyWith(color: AppConstants.textSecondary))
+                      else
+                        Card(
+                          child: Column(
                             children: [
-                              Icon(Icons.verified_rounded, size: 14, color: Colors.white),
-                              SizedBox(width: 4),
-                              Text('Certified Advisor', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                              for (var i = 0; i < _requests.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                _PayoutTile(request: Map<String, dynamic>.from(_requests[i]), format: _rs),
+                              ],
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
+                      const SizedBox(height: AppSpacing.xl),
 
-                    Text(
-                      '₹${_totalEarnings.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildHeroStat('Total Minutes', '$totalMins Mins'),
-                        _buildHeroStat('Hours Consulted', '$totalHours hrs'),
-                        _buildHeroStat('Rate', '₹${user?.hourlyRate.toStringAsFixed(0) ?? '499'}/hr'),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Withdraw Button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _showWithdrawModal,
-                        icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-                        label: const Text('Request Payout to Bank / UPI', style: TextStyle(fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF065F46),
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Overview Grid
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildMetricTile(
-                      icon: Icons.timelapse_rounded,
-                      color: const Color(0xFF2563EB),
-                      label: 'Avg per min',
-                      value: '≈ ₹${((user?.hourlyRate ?? 499) / 60).toStringAsFixed(1)}',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildMetricTile(
-                      icon: Icons.star_rounded,
-                      color: const Color(0xFFD97706),
-                      label: 'Advisor Rating',
-                      value: '${user?.rating.toStringAsFixed(1) ?? '4.9'} ★',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildMetricTile(
-                      icon: Icons.support_agent_rounded,
-                      color: const Color(0xFF059669),
-                      label: 'Paid Calls',
-                      value: '${_completedCalls.length}',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Recent Paid Sessions Section
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Client Consultation Income',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppConstants.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    '${_completedCalls.length} Recorded',
-                    style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              if (_isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32.0),
-                    child: CircularProgressIndicator(color: Color(0xFF059669)),
-                  ),
-                )
-              else if (_completedCalls.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(28),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.video_call_rounded, size: 48, color: Colors.grey.shade300),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Ready for Paid Consultations',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppConstants.textPrimary),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Turn your status to "Online" on your dashboard to start receiving instant paid video calls from clients.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: AppConstants.textSecondary),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _completedCalls.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final call = _completedCalls[index];
-                    final mins = (call.durationSeconds / 60).ceil();
-                    final formattedDate = call.startTime != null
-                        ? DateFormat('dd MMM, hh:mm a').format(DateTime.tryParse(call.startTime!) ?? DateTime.now())
-                        : 'Recent';
-
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.grey.shade100),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.videocam_rounded, color: Color(0xFF059669), size: 20),
-                          ),
-                          const SizedBox(width: 14),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  call.peerName ?? 'Client Consultation',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: AppConstants.textPrimary),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  '$mins mins • $formattedDate',
-                                  style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                      const SectionHeader('Earnings from consultations'),
+                      if (_paidCalls.isEmpty)
+                        Text(
+                          'No paid consultations yet. Stay available in Studio to receive client calls.',
+                          style: textTheme.bodyMedium?.copyWith(color: AppConstants.textSecondary),
+                        )
+                      else
+                        Card(
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < _paidCalls.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                ListTile(
+                                  leading: AppAvatar(name: _paidCalls[i].peerName ?? '?', url: _paidCalls[i].peerAvatar, size: 40),
+                                  title: Text(_paidCalls[i].peerName ?? 'Client'),
+                                  subtitle: Text(
+                                    '${(_paidCalls[i].durationSeconds / 60).ceil()} min'
+                                    '${_paidCalls[i].startTime != null ? ' · ${_date(_paidCalls[i].startTime!)}' : ''}',
+                                    style: textTheme.bodySmall,
+                                  ),
+                                  trailing: Text(
+                                    '+${_rs(_paidCalls[i].totalCost)}',
+                                    style: textTheme.titleSmall?.copyWith(color: AppConstants.success),
+                                  ),
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-
-                          Text(
-                            '+₹${call.totalCost > 0 ? call.totalCost.toStringAsFixed(0) : (mins * (user?.hourlyRate ?? 499) / 60).toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF047857),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
+                        ),
+                      const SizedBox(height: AppSpacing.xl),
+                    ],
+                  ),
       ),
     );
   }
 
-  Widget _buildHeroStat(String title, String val) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-        const SizedBox(height: 2),
-        Text(val, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-      ],
-    );
+  String _date(String raw) {
+    final d = DateTime.tryParse(raw);
+    return d == null ? '' : DateFormat('d MMM, h:mm a').format(d);
   }
+}
 
-  Widget _buildMetricTile({
-    required IconData icon,
-    required Color color,
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100),
-      ),
+class _HeroStat extends StatelessWidget {
+  final String label;
+  final String value;
+  const _HeroStat({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(height: 6),
-          Text(label, style: const TextStyle(fontSize: 10.5, color: AppConstants.textSecondary)),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppConstants.textPrimary),
-          ),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
         ],
       ),
+    );
+  }
+}
+
+class _PayoutTile extends StatelessWidget {
+  final Map<String, dynamic> request;
+  final String Function(num?) format;
+  const _PayoutTile({required this.request, required this.format});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final status = '${request['status']}';
+    final (label, color) = switch (status) {
+      'paid' => ('Paid', AppConstants.success),
+      'rejected' => ('Rejected', AppConstants.callHangup),
+      _ => ('Pending', AppConstants.accent),
+    };
+    final created = DateTime.tryParse('${request['created_at']}')?.toLocal();
+    final note = '${request['admin_note'] ?? ''}'.trim();
+    return ListTile(
+      title: Text(format(request['amount_inr'] as num?), style: textTheme.titleSmall),
+      subtitle: Text(
+        [
+          '${'${request['method']}'.toUpperCase()} · ${request['account_details']}',
+          if (created != null) DateFormat('d MMM y').format(created),
+          if (note.isNotEmpty) note,
+        ].join('\n'),
+        style: textTheme.bodySmall,
+      ),
+      isThreeLine: true,
+      trailing: Tag(label, color: color),
     );
   }
 }

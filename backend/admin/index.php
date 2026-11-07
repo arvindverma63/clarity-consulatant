@@ -112,6 +112,18 @@ $adminEmail = $_SESSION['admin_email'] ?? '';
                     <span>System Diagnostics</span>
                 </button>
 
+                <a href="consultants.php"
+                   class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-user-tie text-sm w-5 text-slate-500"></i>
+                    <span>Consultants</span>
+                </a>
+
+                <a href="payouts.php"
+                   class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                    <i class="fa-solid fa-money-bill-transfer text-sm w-5 text-slate-500"></i>
+                    <span>Payouts</span>
+                </a>
+
                 <a href="settings.php"
                    class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100">
                     <i class="fa-solid fa-key text-sm w-5 text-slate-500"></i>

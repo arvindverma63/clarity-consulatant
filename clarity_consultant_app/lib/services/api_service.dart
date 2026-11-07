@@ -53,87 +53,76 @@ class ApiService {
     return headers;
   }
 
-  // --- Auth Endpoints ---
+  // --- Auth Endpoints (mobile OTP; only numbers linked to a consultant account) ---
 
-  Future<Map<String, dynamic>> login(String email, String password, {String? expectedRole}) async {
-    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/login.php');
+  Future<Map<String, dynamic>> _postJson(String path, Map<String, dynamic> body, {bool auth = false}) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/$path');
     try {
-      final body = <String, dynamic>{
-        'email': email,
-        'password': password,
-      };
-      if (expectedRole != null && expectedRole.isNotEmpty) {
-        body['expected_role'] = expectedRole;
+      final response = await http.post(url, headers: _headers(needsAuth: auth), body: jsonEncode(body));
+      final dynamic data;
+      try {
+        data = jsonDecode(response.body);
+      } on FormatException {
+        return {
+          'success': false,
+          'message': response.statusCode == 404
+              ? 'Server endpoint not found (404): $path is not deployed.'
+              : 'Unexpected server response (HTTP ${response.statusCode}).',
+        };
       }
-
-      final response = await http.post(
-        url,
-        headers: _headers(),
-        body: jsonEncode(body),
-      );
-
-      final data = jsonDecode(response.body);
-      if (response.statusCode == 200 && data['success'] == true) {
-        _authToken = data['data']['token'];
-        _currentUser = UserModel.fromJson(data['data']['user']);
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', _authToken!);
-        await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
-
-        return {'success': true, 'user': _currentUser};
-      } else {
-        return {'success': false, 'message': data['message'] ?? 'Login failed'};
+      if (response.statusCode >= 200 && response.statusCode < 300 && data['success'] == true) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
       }
+      return {'success': false, 'message': data['message'] ?? 'Request failed'};
     } catch (e) {
-      return {'success': false, 'message': 'Network error: $e'};
+      return {'success': false, 'message': 'Network error. Check your connection.'};
     }
   }
 
-  Future<Map<String, dynamic>> register({
-    required String name,
-    required String email,
-    required String password,
-    required String avatar,
-    String role = 'client',
-    String? title,
-    String? category,
-    double hourlyRate = 50.0,
-  }) async {
-    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/auth/register.php');
-    try {
-      final response = await http.post(
-        url,
-        headers: _headers(),
-        body: jsonEncode({
-          'name': name,
-          'email': email,
-          'password': password,
-          'avatar': avatar,
-          'role': role,
-          'title': title,
-          'category': category,
-          'hourly_rate': hourlyRate,
-        }),
-      );
+  /// Sends an SMS code. The server refuses numbers not linked to a consultant.
+  Future<Map<String, dynamic>> sendOtp(String phone) =>
+      _postJson('auth/send_otp.php', {'phone': phone, 'expected_role': 'consultant'});
 
-      final data = jsonDecode(response.body);
-      if ((response.statusCode == 200 || response.statusCode == 201) && data['success'] == true) {
-        _authToken = data['data']['token'];
-        _currentUser = UserModel.fromJson(data['data']['user']);
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', _authToken!);
-        await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
-
-        return {'success': true, 'user': _currentUser};
-      } else {
-        return {'success': false, 'message': data['message'] ?? 'Registration failed'};
-      }
-    } catch (e) {
-      return {'success': false, 'message': 'Network error: $e'};
-    }
+  Future<Map<String, dynamic>> verifyOtp(String phone, String code) async {
+    final result = await _postJson('auth/verify_otp.php', {
+      'phone': phone,
+      'code': code,
+      'expected_role': 'consultant',
+    });
+    if (result['success'] != true) return result;
+    _authToken = result['data']['token'];
+    _currentUser = UserModel.fromJson(result['data']['user']);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', _authToken!);
+    await prefs.setString('current_user', jsonEncode(_currentUser!.toJson()));
+    return {'success': true, 'user': _currentUser};
   }
+
+  // --- Payouts ---
+
+  /// { balance: {earned, pending, paid, available, calls, seconds}, min_amount, requests: [...] }
+  Future<Map<String, dynamic>?> getPayouts() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/payouts/index.php');
+    try {
+      final response = await http.get(url, headers: _headers(needsAuth: true));
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) return Map<String, dynamic>.from(data['data']);
+    } catch (e) {
+      debugPrint('Error getting payouts: $e');
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> requestPayout({
+    required double amount,
+    required String method,
+    required String accountDetails,
+  }) =>
+      _postJson(
+        'payouts/index.php',
+        {'amount_inr': amount, 'method': method, 'account_details': accountDetails},
+        auth: true,
+      );
 
   Future<String?> uploadAvatarBase64(String base64Data) async {
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/upload/avatar.php');
@@ -279,52 +268,7 @@ class ApiService {
     } catch (_) {}
   }
 
-  // --- Wallet & Call Minutes System ---
-
-  Future<Map<String, dynamic>?> getWalletDetails() async {
-    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/index.php');
-    try {
-      final response = await http.get(url, headers: _headers(needsAuth: true));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['success'] == true) {
-          return data['data'];
-        }
-      }
-    } catch (e) {
-      debugPrint('Error getting wallet: $e');
-    }
-    return null;
-  }
-
-  Future<Map<String, dynamic>> topupWallet({
-    required String packageId,
-    required int minutes,
-    required double amountInr,
-    String paymentMethod = 'UPI',
-  }) async {
-    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/wallet/topup.php');
-    try {
-      final response = await http.post(
-        url,
-        headers: _headers(needsAuth: true),
-        body: jsonEncode({
-          'package_id': packageId,
-          'minutes': minutes,
-          'amount_inr': amountInr,
-          'payment_method': paymentMethod,
-        }),
-      );
-
-      final data = jsonDecode(response.body);
-      if (response.statusCode == 200 && data['success'] == true) {
-        return {'success': true, 'data': data['data'], 'message': data['message']};
-      }
-      return {'success': false, 'message': data['message'] ?? 'Recharge failed'};
-    } catch (e) {
-      return {'success': false, 'message': 'Network error: $e'};
-    }
-  }
+  // --- Call minutes (client side; used only if this account places a call) ---
 
   Future<bool> deductCallMinutes({
     required String roomId,

@@ -9,6 +9,7 @@ import '../services/webrtc_service.dart';
 import '../services/firebase_signaling_service.dart';
 import '../services/call_sound_service.dart';
 import '../services/call_notification_service.dart';
+import '../widgets/ui.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String roomId;
@@ -449,92 +450,29 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
               else
                 // Audio Call & Waiting View
                 Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF0F172A), Color(0xFF020617)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
+                  color: AppConstants.callBackground,
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Container(
-                              width: 140,
-                              height: 140,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isAudioCall
-                                    ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
-                                    : const Color(0xFF0F766E).withValues(alpha: 0.15),
-                              ),
-                            ),
-                            CircleAvatar(
-                              radius: 54,
-                              backgroundImage: widget.peerAvatar != null && widget.peerAvatar!.isNotEmpty
-                                  ? NetworkImage(widget.peerAvatar!)
-                                  : null,
-                              child: widget.peerAvatar == null || widget.peerAvatar!.isEmpty
-                                  ? const Icon(Icons.person, size: 54, color: Colors.white)
-                                  : null,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
+                        AppAvatar(name: widget.peerName, url: widget.peerAvatar, size: 120),
+                        const SizedBox(height: 24),
                         Text(
                           widget.peerName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isAudioCall
-                                ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
-                                : const Color(0xFF0F766E).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isAudioCall
-                                  ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
-                                  : const Color(0xFF0F766E).withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Text(
-                            isAudioCall ? '🎙️ Encrypted HD Voice Consultation' : _callStatusText,
-                            style: TextStyle(
-                              color: isAudioCall ? const Color(0xFFFBBF24) : Colors.white70,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        Text(
+                          isAudioCall && _isConnected
+                              ? _formatTimer(_secondsElapsed)
+                              : (isAudioCall && !_isConnected ? 'Calling…' : _callStatusText),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 15,
+                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
-                        if (isAudioCall && _isConnected) ...[
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.graphic_eq_rounded, color: Color(0xFF10B981), size: 18),
-                              const SizedBox(width: 6),
-                              Text(
-                                _formatTimer(_secondsElapsed),
-                                style: const TextStyle(
-                                  color: Color(0xFF10B981),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  fontFamily: 'monospace',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -894,7 +832,7 @@ class _InCallChatSheetState extends State<_InCallChatSheet> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: isMe
-                                ? const Color(0xFF6366F1)
+                                ? AppConstants.primary
                                 : const Color(0xFF1E293B),
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(16),
@@ -930,10 +868,10 @@ class _InCallChatSheetState extends State<_InCallChatSheet> {
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
-                                      isConsultant ? 'PRO' : 'CLIENT',
+                                      isConsultant ? 'Consultant' : 'Client',
                                       style: TextStyle(
-                                        color: isConsultant ? const Color(0xFF2DD4BF) : Colors.white70,
-                                        fontSize: 9,
+                                        color: isConsultant ? const Color(0xFF5EEAD4) : Colors.white70,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),

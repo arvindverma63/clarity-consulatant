@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/phone_auth_helper.php';
 
 ResponseHelper::initCors();
 
@@ -19,6 +20,7 @@ $conn = $dbInstance->getConnection();
 if (!$conn) {
     ResponseHelper::error("Database connection unavailable", 500);
 }
+PhoneAuthHelper::ensurePhoneColumn($conn);
 
 // -------------------------------------------------------------
 // GET: Fetch Full Dynamic Profile & Computed Live Metrics
@@ -26,7 +28,7 @@ if (!$conn) {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $stmt = $conn->prepare("
-            SELECT id, name, email, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online, created_at
+            SELECT id, name, email, phone, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online, created_at
             FROM users
             WHERE id = :id
             LIMIT 1
@@ -161,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute($params);
 
         // Fetch refreshed user
-        $getStmt = $conn->prepare("SELECT id, name, email, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online FROM users WHERE id = :id");
+        $getStmt = $conn->prepare("SELECT id, name, email, phone, role, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online FROM users WHERE id = :id");
         $getStmt->execute([':id' => $userId]);
         $updatedUser = $getStmt->fetch();
 

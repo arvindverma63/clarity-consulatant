@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/call_sound_service.dart';
@@ -9,6 +9,7 @@ import '../services/call_notification_service.dart';
 import '../services/firebase_signaling_service.dart';
 import '../screens/incoming_call_screen.dart';
 import '../screens/video_call_screen.dart';
+import 'ui.dart';
 
 class WhatsAppCallNotificationOverlay {
   static final WhatsAppCallNotificationOverlay _instance = WhatsAppCallNotificationOverlay._internal();
@@ -170,92 +171,36 @@ class _WhatsAppCallBannerWidgetState extends State<_WhatsAppCallBannerWidget>
     super.dispose();
   }
 
+
   @override
   Widget build(BuildContext context) {
-    final callerName = widget.callSession.peerName ?? 'Incoming Caller';
+    final callerName = widget.callSession.peerName ?? 'Incoming call';
     final isVideo = widget.callSession.callType == 'video';
 
     return SafeArea(
       child: Align(
         alignment: Alignment.topCenter,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: SlideTransition(
             position: _slideAnim,
             child: Material(
-              color: Colors.transparent,
-              child: GestureDetector(
+              color: AppConstants.callBackground,
+              elevation: 8,
+              shadowColor: Colors.black54,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
                 onTap: widget.onTapBanner,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1F2C34), // WhatsApp Dark Theme Card
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: const Color(0xFF25D366).withValues(alpha: 0.35),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.5),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
-                      ),
-                      BoxShadow(
-                        color: const Color(0xFF25D366).withValues(alpha: 0.15),
-                        blurRadius: 18,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   child: Row(
                     children: [
-                      // Caller Avatar with WhatsApp Badge
-                      Stack(
-                        children: [
-                          ScaleTransition(
-                            scale: _pulseAnim,
-                            child: Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFF25D366), width: 2),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(25),
-                                child: widget.callSession.peerAvatar != null &&
-                                        widget.callSession.peerAvatar!.isNotEmpty
-                                    ? CachedNetworkImage(
-                                        imageUrl: widget.callSession.peerAvatar!,
-                                        fit: BoxFit.cover,
-                                        errorWidget: (context, url, error) => _buildFallbackAvatar(callerName),
-                                      )
-                                    : _buildFallbackAvatar(callerName),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF25D366),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-                                size: 10,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
+                      ScaleTransition(
+                        scale: _pulseAnim,
+                        child: AppAvatar(name: callerName, url: widget.callSession.peerAvatar, size: 46),
                       ),
                       const SizedBox(width: 12),
-
-                      // Caller Details
                       Expanded(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -265,95 +210,29 @@ class _WhatsAppCallBannerWidgetState extends State<_WhatsAppCallBannerWidget>
                               callerName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.2,
-                              ),
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
                             ),
-                            const SizedBox(height: 3),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF25D366),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  isVideo ? 'WhatsApp Video Call' : 'WhatsApp Voice Call',
-                                  style: const TextStyle(
-                                    color: Color(0xFF25D366),
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: 2),
+                            Text(
+                              isVideo ? 'Incoming video call' : 'Incoming voice call',
+                              style: const TextStyle(color: Colors.white70, fontSize: 13),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      _RoundAction(
+                        icon: Icons.call_end_rounded,
+                        color: AppConstants.callHangup,
+                        tooltip: 'Decline',
+                        onTap: widget.onDecline,
+                      ),
                       const SizedBox(width: 10),
-
-                      // WhatsApp Action Buttons (Decline / Accept)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Decline
-                          GestureDetector(
-                            onTap: widget.onDecline,
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFEA4335), // Red Decline
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0x55EA4335),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.call_end_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-
-                          // Accept
-                          GestureDetector(
-                            onTap: widget.onAccept,
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF25D366), // WhatsApp Green
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0x6625D366),
-                                    blurRadius: 10,
-                                    offset: Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                          ),
-                        ],
+                      _RoundAction(
+                        icon: isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+                        color: AppConstants.callAccept,
+                        tooltip: 'Accept',
+                        onTap: widget.onAccept,
                       ),
                     ],
                   ),
@@ -365,18 +244,27 @@ class _WhatsAppCallBannerWidgetState extends State<_WhatsAppCallBannerWidget>
       ),
     );
   }
+}
 
-  Widget _buildFallbackAvatar(String name) {
-    return Container(
-      color: const Color(0xFF128C7E),
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : 'C',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
+class _RoundAction extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  const _RoundAction({required this.icon, required this.color, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: color,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 44, height: 44, child: Icon(icon, color: Colors.white, size: 22)),
         ),
       ),
     );

@@ -46,6 +46,15 @@ if (!$conn) {
 }
 
 try {
+    // Consultant app: sign in to the consultant account linked to this number; never create one.
+    if ($expectedRole === 'consultant') {
+        $consultant = PhoneAuthHelper::findConsultantByPhone($conn, $phone);
+        if (!$consultant) {
+            ResponseHelper::error("This number isn't registered as a Clarity consultant. Contact Clarity to link your number.", 403);
+        }
+        PhoneAuthHelper::respondWithUser($conn, intval($consultant['id']), "Login successful");
+    }
+
     $email = PhoneAuthHelper::phoneEmail($phone);
     $stmt = $conn->prepare("SELECT id, role FROM users WHERE email = :email LIMIT 1");
     $stmt->execute([':email' => $email]);

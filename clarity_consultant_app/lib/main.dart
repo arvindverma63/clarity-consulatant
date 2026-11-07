@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'constants.dart';
+import 'theme/app_theme.dart';
 import 'services/api_service.dart';
 import 'services/firebase_signaling_service.dart';
 import 'services/call_notification_service.dart';
@@ -41,38 +40,7 @@ class ClarityApp extends StatelessWidget {
       title: 'Clarity Expert',
       navigatorKey: CallNotificationService.navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: GoogleFonts.roboto().fontFamily,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppConstants.primary,
-          primary: AppConstants.primary,
-          secondary: AppConstants.secondary,
-          surface: AppConstants.surface,
-        ),
-        scaffoldBackgroundColor: AppConstants.background,
-        appBarTheme: AppBarTheme(
-          centerTitle: false,
-          elevation: 0,
-          backgroundColor: Colors.white,
-          foregroundColor: AppConstants.textPrimary,
-          iconTheme: const IconThemeData(color: AppConstants.textPrimary),
-          titleTextStyle: GoogleFonts.roboto(
-            color: AppConstants.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            elevation: 1,
-            textStyle: GoogleFonts.roboto(fontWeight: FontWeight.w700),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
+      theme: AppTheme.light,
       home: const SplashScreen(),
     );
   }

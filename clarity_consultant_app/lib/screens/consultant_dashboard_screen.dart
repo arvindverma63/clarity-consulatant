@@ -1,12 +1,15 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
-import '../widgets/clarity_logo.dart';
-import 'call_history_screen.dart';
-import 'login_screen.dart';
+import '../services/chat_service.dart';
+import '../services/presence_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/ui.dart';
+import 'main_shell_screen.dart';
 
+/// Consultant home ("Studio"): availability, real earnings and recent consultations.
 class ConsultantDashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
   const ConsultantDashboardScreen({super.key, this.onOpenDrawer});
@@ -16,376 +19,267 @@ class ConsultantDashboardScreen extends StatefulWidget {
 }
 
 class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
-  Timer? _incomingCallTimer;
-  bool _isOnline = true;
   List<CallSessionModel> _recentCalls = [];
+  Map<String, dynamic>? _balance;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    final user = ApiService().currentUser;
-    _isOnline = user?.isOnline ?? true;
-    _loadDashboardData();
+    _load();
   }
 
-  @override
-  void dispose() {
-    _incomingCallTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _loadDashboardData() async {
+  Future<void> _load() async {
     setState(() => _isLoading = true);
-    final history = await ApiService().getCallHistory();
-    if (mounted) {
-      final user = ApiService().currentUser;
-      setState(() {
-        _recentCalls = history;
-        if (user != null) _isOnline = user.isOnline;
-        _isLoading = false;
-      });
-    }
+    final api = ApiService();
+    final results = await Future.wait([api.getCallHistory(), api.getPayouts()]);
+    ChatService().conversations();
+    if (!mounted) return;
+    setState(() {
+      _recentCalls = results[0] as List<CallSessionModel>;
+      _balance = (results[1] as Map<String, dynamic>?)?['balance'];
+      _isLoading = false;
+    });
   }
 
-  Future<void> _handleLogout() async {
-    await ApiService().logout();
-    if (mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        PageRouteBuilder(
-          pageBuilder: (context, _, __) => const LoginScreen(),
-          transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
-        ),
-        (route) => false,
-      );
-    }
+  Future<void> _toggle(bool value) async {
+    final ok = await PresenceService().setOnline(value);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(!ok
+          ? 'Could not update your status. Check your connection.'
+          : value
+              ? 'You are available. Clients can call you now.'
+              : 'You are away. Clients can\'t call you.'),
+      backgroundColor: ok ? null : AppConstants.callHangup,
+    ));
+  }
+
+  /// Amount, or "—" when earnings could not be loaded (never a made-up ₹0).
+  String _money(num? v) => v == null ? '—' : '${AppConstants.currencySymbol}${NumberFormat('#,##0').format(v)}';
+
+  /// "Dr. Sarah Jenkins" -> "Dr. Sarah"; "Alex Rivera" -> "Alex".
+  static String _greetingName(String? full) {
+    final parts = (full ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'there';
+    if (parts.length > 1 && parts.first.endsWith('.')) return '${parts[0]} ${parts[1]}';
+    return parts.first;
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final user = ApiService().currentUser;
-    final totalEarnings = _recentCalls.fold<double>(0.0, (sum, item) => sum + item.totalCost);
+    final firstName = _greetingName(user?.name);
+    final secs = _balance?['seconds'] as num?;
 
     return Scaffold(
-      backgroundColor: AppConstants.background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded, color: AppConstants.textPrimary, size: 26),
-                tooltip: 'Navigation Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-        title: const Row(
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Studio')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.gutter),
           children: [
-            ClarityLogo(size: 28),
-            SizedBox(width: 8),
+            Text('Hello, $firstName', style: textTheme.headlineSmall),
+            const SizedBox(height: 4),
             Text(
-              'CONSULTANT STUDIO',
-              style: TextStyle(
-                color: AppConstants.textPrimary,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
-                fontSize: 14,
+              'Manage your availability, messages and earnings.',
+              style: textTheme.bodyMedium?.copyWith(color: AppConstants.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            // Availability
+            ValueListenableBuilder<bool>(
+              valueListenable: PresenceService().isOnline,
+              builder: (_, online, _) => Material(
+                color: online ? AppConstants.primaryDark : AppConstants.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.lgAll,
+                  side: online ? BorderSide.none : const BorderSide(color: AppConstants.border),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Row(
+                    children: [
+                      Icon(
+                        online ? Icons.wifi_tethering_rounded : Icons.wifi_tethering_off_rounded,
+                        color: online ? Colors.white : AppConstants.textSecondary,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              online ? 'You\'re available' : 'You\'re away',
+                              style: textTheme.titleMedium?.copyWith(color: online ? Colors.white : null),
+                            ),
+                            Text(
+                              online ? 'Incoming client calls will ring on this phone.' : 'Turn on to receive client calls.',
+                              style: textTheme.bodySmall?.copyWith(color: online ? Colors.white70 : null),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: online,
+                        onChanged: _toggle,
+                        activeThumbColor: Colors.white,
+                        activeTrackColor: AppConstants.primaryLight,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
+            const SizedBox(height: AppSpacing.lg),
+
+            // Stats
+            Row(
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    label: 'Total earned',
+                    value: _isLoading ? '—' : _money(_balance?['earned'] as num?),
+                    onTap: () => MainShellScreen.selectTab(context, ShellTab.earnings),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Available to withdraw',
+                    value: _isLoading ? '—' : _money(_balance?['available'] as num?),
+                    onTap: () => MainShellScreen.selectTab(context, ShellTab.earnings),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(child: _StatCard(label: 'Paid consultations', value: _isLoading ? '—' : '${_balance?['calls'] ?? '—'}')),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: _StatCard(label: 'Minutes consulted', value: _isLoading || secs == null ? '—' : '${secs ~/ 60}')),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // Messages shortcut
+            ValueListenableBuilder<int>(
+              valueListenable: ChatService().unreadCount,
+              builder: (_, unread, _) => Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(Icons.chat_bubble_outline_rounded),
+                  title: const Text('Messages'),
+                  subtitle: Text(unread > 0 ? '$unread unread from clients' : 'No unread messages'),
+                  trailing: unread > 0
+                      ? Tag('$unread new')
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: () => MainShellScreen.selectTab(context, ShellTab.messages),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            SectionHeader(
+              'Recent consultations',
+              trailing: TextButton(
+                onPressed: () => MainShellScreen.selectTab(context, ShellTab.history),
+                child: const Text('See all'),
+              ),
+            ),
+            if (_isLoading)
+              const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            else if (_recentCalls.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: EmptyState(
+                    icon: Icons.videocam_outlined,
+                    title: 'No consultations yet',
+                    message: 'Stay available to receive calls from clients.',
+                  ),
+                ),
+              )
+            else
+              Card(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _recentCalls.take(5).length; i++) ...[
+                      if (i > 0) const Divider(),
+                      _CallTile(call: _recentCalls[i]),
+                    ],
+                  ],
+                ),
+              ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.history_rounded, color: AppConstants.textPrimary),
-            tooltip: 'Call Logs',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CallHistoryScreen()),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppConstants.textSecondary),
-            tooltip: 'Sign Out',
-            onPressed: _handleLogout,
-          ),
-        ],
       ),
-      body: RefreshIndicator(
-        color: AppConstants.primary,
-        onRefresh: _loadDashboardData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  const _StatCard({required this.label, required this.value, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Consultant Status Card
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: AppConstants.primary.withValues(alpha: 0.1),
-                      backgroundImage: user?.avatar != null ? NetworkImage(user!.avatar!) : null,
-                      child: user?.avatar == null ? const Icon(Icons.person, size: 28, color: AppConstants.primary) : null,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.name ?? 'Consultant',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: AppConstants.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            user?.title ?? 'Specialist Advisor',
-                            style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Online Toggle Switch
-                    Column(
-                      children: [
-                        Switch.adaptive(
-                          value: _isOnline,
-                          activeTrackColor: AppConstants.callOnline,
-                          onChanged: (val) async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            setState(() => _isOnline = val);
-                            await ApiService().updateOnlineStatus(val);
-                            if (mounted) {
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(val ? 'You are now LIVE and accepting client calls' : 'You are now AWAY (Offline)'),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                        Text(
-                          _isOnline ? 'Online' : 'Offline',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: _isOnline ? AppConstants.callOnline : Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Listening Banner
-              if (_isOnline)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppConstants.callOnline.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppConstants.callOnline.withValues(alpha: 0.25)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.wifi_calling_3_rounded, color: AppConstants.callOnline, size: 22),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Your studio is live! Incoming client calls will ring automatically.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF065F46),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 16),
-
-              // Earnings & Stats Grid
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Total Earned',
-                      '₹${totalEarnings.toStringAsFixed(2)}',
-                      Icons.account_balance_wallet_rounded,
-                      AppConstants.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Consultations',
-                      _recentCalls.length.toString(),
-                      Icons.videocam_rounded,
-                      AppConstants.secondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Recent Consultations Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Recent Consultations',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppConstants.textPrimary,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const CallHistoryScreen()),
-                      );
-                    },
-                    child: const Text('View All'),
-                  )
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              if (_isLoading)
-                const Center(child: CircularProgressIndicator(color: AppConstants.primary))
-              else if (_recentCalls.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.video_call_outlined, size: 48, color: Colors.grey.shade300),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'No consultation calls yet',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: AppConstants.textSecondary),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Keep your status Online to receive incoming consultations.',
-                        style: TextStyle(fontSize: 12, color: Colors.black45),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                ..._recentCalls.take(5).map((call) => _buildRecentCallItem(call)),
+              Text(value, style: textTheme.titleLarge),
+              const SizedBox(height: 2),
+              Text(label, style: textTheme.bodySmall),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+class _CallTile extends StatelessWidget {
+  final CallSessionModel call;
+  const _CallTile({required this.call});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final mins = call.durationSeconds ~/ 60;
+    final secs = call.durationSeconds % 60;
+    final isVideo = call.callType == 'video';
+    return ListTile(
+      leading: AppAvatar(name: call.peerName ?? '?', url: call.peerAvatar, size: 40),
+      title: Text(call.peerName ?? 'Client', maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        '${isVideo ? 'Video' : 'Voice'} · ${call.durationSeconds > 0 ? '${mins}m ${secs}s' : _status(call.status)}',
+        style: textTheme.bodySmall,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: AppConstants.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
-          ),
-        ],
-      ),
+      trailing: call.totalCost > 0
+          ? Text(
+              '+${AppConstants.currencySymbol}${call.totalCost.toStringAsFixed(call.totalCost < 10 ? 2 : 0)}',
+              style: textTheme.titleSmall?.copyWith(color: AppConstants.success),
+            )
+          : null,
     );
   }
 
-  Widget _buildRecentCallItem(CallSessionModel call) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundImage: call.peerAvatar != null ? NetworkImage(call.peerAvatar!) : null,
-            child: call.peerAvatar == null ? const Icon(Icons.person) : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  call.peerName ?? 'Client Consultation',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                Text(
-                  '${call.durationSeconds ~/ 60}m ${call.durationSeconds % 60}s • ${call.callType.toUpperCase()}',
-                  style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '+₹${call.totalCost.toStringAsFixed(2)}',
-            style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              color: AppConstants.callOnline,
-              fontSize: 15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  String _status(String s) => switch (s) {
+        'missed' => 'Missed',
+        'rejected' => 'Declined',
+        'ended' => 'Completed',
+        _ => s.isEmpty ? '' : '${s[0].toUpperCase()}${s.substring(1)}',
+      };
 }
