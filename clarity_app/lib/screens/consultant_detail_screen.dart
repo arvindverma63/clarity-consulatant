@@ -228,16 +228,18 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                     : const Icon(Icons.chat_bubble_outline_rounded, size: 20),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _startCall('audio'),
-                  icon: const Icon(Icons.call_outlined, size: 18),
-                  label: const Text('Audio'),
+              IconButton.outlined(
+                onPressed: () => _startCall('audio'),
+                tooltip: 'Audio call',
+                style: IconButton.styleFrom(
+                  fixedSize: const Size(48, 48),
+                  side: const BorderSide(color: AppConstants.border),
+                  shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
                 ),
+                icon: const Icon(Icons.call_outlined, size: 20),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                flex: 2,
                 child: ElevatedButton.icon(
                   onPressed: () => _startCall('video'),
                   icon: const Icon(Icons.videocam_rounded, size: 20),
