@@ -54,16 +54,10 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
       action: 'accept',
     );
 
-    if (FirebaseSignalingService().isInitialized) {
-      await FirebaseSignalingService().answerRoom(
-        roomId: widget.callSession.roomId,
-        answer: RTCSessionDescription('', 'answer'),
-      );
-    }
-
     if (!mounted) return;
 
     if (ok) {
+      CallNotificationService().cancelCallNotification();
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => VideoCallScreen(

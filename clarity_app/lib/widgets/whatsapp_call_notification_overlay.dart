@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_webrtc/flutter_webrtc.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
@@ -60,15 +59,9 @@ class WhatsAppCallNotificationOverlay {
     dismiss();
     await CallSoundService().stopAllSounds();
 
-    // Notify backend & Firebase
-    await Future.wait([
-      ApiService().respondCall(roomId: callSession.roomId, action: 'accept'),
-      if (FirebaseSignalingService().isInitialized)
-        FirebaseSignalingService().answerRoom(
-          roomId: callSession.roomId,
-          answer: RTCSessionDescription('', 'answer'),
-        ),
-    ]);
+    // Notify backend of acceptance; VideoCallScreen handles the actual WebRTC negotiation
+    await ApiService().respondCall(roomId: callSession.roomId, action: 'accept');
+    CallNotificationService().cancelCallNotification();
 
     if (context.mounted) {
       Navigator.of(context).push(

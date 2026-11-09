@@ -47,6 +47,11 @@ class CallNotificationService {
 
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
+  bool _isInCall = false;
+
+  void setCallActive(bool active) {
+    _isInCall = active;
+  }
 
   Future<void> init() async {
     if (_isInitialized) return;
@@ -179,6 +184,7 @@ class CallNotificationService {
     String? callerTitle,
     String callType = 'video',
   }) async {
+    if (_isInCall) return;
     final payloadData = jsonEncode({
       'room_id': roomId,
       'caller_name': callerName,

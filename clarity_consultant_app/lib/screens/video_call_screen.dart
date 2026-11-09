@@ -59,6 +59,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   void initState() {
     super.initState();
     CallNotificationService().cancelCallNotification();
+    CallNotificationService().setCallActive(true);
     _initCall();
     _initChatStream();
   }
@@ -305,6 +306,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
   @override
   void dispose() {
+    CallNotificationService().setCallActive(false);
     CallSoundService().stopAllSounds();
     _signalingTimer?.cancel();
     _callDurationTimer?.cancel();
