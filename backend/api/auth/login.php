@@ -48,9 +48,9 @@ try {
     // Role Enforcement: Ensure user logs into the correct application
     if (!empty($expectedRole)) {
         if ($expectedRole === 'client' && $user['role'] !== 'client') {
-            ResponseHelper::error("This account is registered as a Consultant. Please sign in using the Clarity Expert app.", 403);
+            ResponseHelper::error("This account is registered as a Consultant. Please sign in using the Ank Talks Expert app.", 403);
         } else if ($expectedRole === 'consultant' && $user['role'] !== 'consultant') {
-            ResponseHelper::error("This account is registered as a Client. Please sign in using the Clarity Client app.", 403);
+            ResponseHelper::error("This account is registered as a Client. Please sign in using the Ank Talks Client app.", 403);
         }
     }
 

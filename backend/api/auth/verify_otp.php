@@ -50,7 +50,7 @@ try {
     if ($expectedRole === 'consultant') {
         $consultant = PhoneAuthHelper::findConsultantByPhone($conn, $phone);
         if (!$consultant) {
-            ResponseHelper::error("This number isn't registered as a Clarity consultant. Contact Clarity to link your number.", 403);
+            ResponseHelper::error("This number isn't registered as an Ank Talks consultant. Contact Ank Talks to link your number.", 403);
         }
         PhoneAuthHelper::respondWithUser($conn, intval($consultant['id']), "Login successful");
     }
@@ -62,15 +62,15 @@ try {
 
     if ($existing) {
         if ($expectedRole === 'client' && $existing['role'] !== 'client') {
-            ResponseHelper::error("This number is registered as a Consultant. Please sign in using the Clarity Expert app.", 403);
+            ResponseHelper::error("This number is registered as a Consultant. Please sign in using the Ank Talks Expert app.", 403);
         }
         if ($expectedRole === 'consultant' && $existing['role'] !== 'consultant') {
-            ResponseHelper::error("This number is registered as a Client. Please sign in using the Clarity Client app.", 403);
+            ResponseHelper::error("This number is registered as a Client. Please sign in using the Ank Talks Client app.", 403);
         }
         PhoneAuthHelper::respondWithUser($conn, intval($existing['id']), "Login successful");
     }
 
-    $userId = PhoneAuthHelper::createClient($conn, $name !== '' ? $name : 'Clarity User', $email, 'Client');
+    $userId = PhoneAuthHelper::createClient($conn, $name !== '' ? $name : 'Ank Talks User', $email, 'Client');
     PhoneAuthHelper::respondWithUser($conn, $userId, "Account created", 201);
 
 } catch (PDOException $e) {

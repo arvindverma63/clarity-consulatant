@@ -69,7 +69,7 @@ class FirebaseSignalingService {
         receiverId: receiverId,
         roomId: roomId,
         callerId: callerId,
-        callerName: callerName ?? 'Clarity Call',
+        callerName: callerName ?? 'Ank Talks Call',
         callerAvatar: callerAvatar,
         callerTitle: callerTitle,
         callType: callType,
@@ -279,7 +279,7 @@ class FirebaseSignalingService {
               'content_available': true,
               'notification': {
                 'title': '📞 Incoming ${callType.toUpperCase()} Call',
-                'body': '$callerName is calling you on Clarity...',
+                'body': '$callerName is calling you on Ank Talks...',
                 'sound': 'whatsapp_ringtone',
                 'android_channel_id': 'clarity_incoming_calls',
                 'click_action': 'FLUTTER_NOTIFICATION_CLICK',

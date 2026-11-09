@@ -26,7 +26,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (roomId != null && roomId.toString().isNotEmpty) {
     await CallNotificationService().showIncomingCallNotification(
       roomId: data['room_id'] ?? '',
-      callerName: data['caller_name'] ?? message.notification?.title ?? 'Clarity Call',
+      callerName: data['caller_name'] ?? message.notification?.title ?? 'Ank Talks Call',
       callerAvatar: data['caller_avatar'],
       callerTitle: data['caller_title'],
       callType: data['call_type'] ?? 'video',
@@ -124,7 +124,7 @@ class CallNotificationService {
         if (data['type'] == 'incoming_call' || data['room_id'] != null) {
           showIncomingCallNotification(
             roomId: data['room_id'] ?? '',
-            callerName: data['caller_name'] ?? 'Clarity Call',
+            callerName: data['caller_name'] ?? 'Ank Talks Call',
             callerAvatar: data['caller_avatar'],
             callerTitle: data['caller_title'],
             callType: data['call_type'] ?? 'video',
@@ -222,7 +222,7 @@ class CallNotificationService {
     await _localNotifications.show(
       id: notificationId,
       title: '📞 Incoming ${callType.toUpperCase()} Call',
-      body: '$callerName is calling you on Clarity...',
+      body: '$callerName is calling you on Ank Talks...',
       notificationDetails: notificationDetails,
       payload: payloadData,
     );
@@ -345,7 +345,7 @@ class CallNotificationService {
       callType: data['call_type'] ?? 'video',
       status: 'ringing',
       startTime: DateTime.now().toIso8601String(),
-      peerName: data['caller_name'] ?? 'Clarity User',
+      peerName: data['caller_name'] ?? 'Ank Talks User',
       peerAvatar: data['caller_avatar'],
       peerTitle: data['caller_title'],
     );

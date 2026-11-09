@@ -287,7 +287,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Your sign-in number is managed by Clarity. Contact support to change it.',
+                    'Your sign-in number is managed by Ank Talks. Contact support to change it.',
                     style: textTheme.bodySmall,
                   ),
                 ],

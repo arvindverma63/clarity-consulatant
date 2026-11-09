@@ -37,7 +37,7 @@ class ClarityApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Clarity Expert',
+      title: 'Ank Talks Expert',
       navigatorKey: CallNotificationService.navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

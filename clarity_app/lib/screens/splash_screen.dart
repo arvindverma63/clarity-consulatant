@@ -89,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Clarity',
+                          'Ank Talks',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 34,

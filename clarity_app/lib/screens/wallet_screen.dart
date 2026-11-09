@@ -68,7 +68,7 @@ class _WalletScreenState extends State<WalletScreen> {
         'order_id': order['order_id'],
         'amount': order['amount'],
         'currency': order['currency'],
-        'name': 'Clarity',
+        'name': 'Ank Talks',
         'description': '${package['minutes']} minutes of call time',
         'prefill': {
           if (contact.startsWith('+')) 'contact': contact,

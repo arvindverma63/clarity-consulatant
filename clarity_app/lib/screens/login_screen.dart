@@ -175,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const Align(alignment: Alignment.centerLeft, child: ClarityLogo(size: 48)),
             const SizedBox(height: AppSpacing.xl),
             Text(
-              _otpSent ? 'Enter verification code' : 'Welcome to Clarity',
+              _otpSent ? 'Enter verification code' : 'Welcome to Ank Talks',
               style: textTheme.headlineSmall,
             ),
             const SizedBox(height: AppSpacing.sm),

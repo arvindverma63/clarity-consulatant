@@ -125,7 +125,7 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
         <input name="hourly_rate" type="number" min="1" step="1" required placeholder="Hourly rate (₹)" class="<?= $inputCls ?>">
         <button class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Add consultant</button>
     </form>
-    <p class="mt-3 text-xs text-slate-500">The consultant signs in to the Clarity Expert app with this number and can then add their photo and bio.</p>
+    <p class="mt-3 text-xs text-slate-500">The consultant signs in to the Ank Talks Expert app with this number and can then add their photo and bio.</p>
 <?php card_close(); ?>
 </div>
 

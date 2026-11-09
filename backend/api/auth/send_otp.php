@@ -29,7 +29,7 @@ if (trim($input['expected_role'] ?? '') === 'consultant') {
         ResponseHelper::error("Database connection failed.", 500);
     }
     if (!PhoneAuthHelper::findConsultantByPhone($conn, $phone)) {
-        ResponseHelper::error("This number isn't registered as a Clarity consultant. Contact Clarity to link your number.", 403);
+        ResponseHelper::error("This number isn't registered as an Ank Talks consultant. Contact Ank Talks to link your number.", 403);
     }
 }
 

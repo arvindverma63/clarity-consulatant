@@ -12,7 +12,7 @@ function auth_page_open($title, $intro = '', $error = '', $success = '') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title><?= htmlspecialchars($title) ?> · Clarity Admin</title>
+    <title><?= htmlspecialchars($title) ?> · Ank Talks Admin</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
@@ -20,9 +20,9 @@ function auth_page_open($title, $intro = '', $error = '', $success = '') {
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex items-center justify-center p-4">
 <div class="w-full max-w-sm">
     <div class="flex items-center gap-3 mb-8">
-        <svg width="40" height="40" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#0F766E"/><g transform="translate(512 512) scale(0.92) translate(-512 -512)"><path d="M699.7 669.5 A245 245 0 1 1 699.7 354.5" fill="none" stroke="#fff" stroke-width="110" stroke-linecap="round"/><circle cx="757" cy="512" r="55" fill="#5EEAD4"/></g></svg>
+        <svg width="40" height="40" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#0F766E"/><g transform="translate(512 512) scale(0.92) translate(-512 -512)"><rect x="250" y="300" width="340" height="260" rx="80" fill="#5EEAD4"/><path d="M330 560 L290 610 L410 555Z" fill="#5EEAD4"/><rect x="380" y="380" width="380" height="290" rx="90" fill="#fff"/><path d="M660 670 L730 730 L600 665Z" fill="#fff"/><circle cx="500" cy="525" r="28" fill="#0F766E"/><circle cx="570" cy="525" r="28" fill="#0F766E"/><circle cx="640" cy="525" r="28" fill="#0F766E"/></g></svg>
         <div>
-            <div class="font-semibold text-slate-900 leading-tight">Clarity</div>
+            <div class="font-semibold text-slate-900 leading-tight">Ank Talks</div>
             <div class="text-xs text-slate-500 leading-tight">Admin console</div>
         </div>
     </div>

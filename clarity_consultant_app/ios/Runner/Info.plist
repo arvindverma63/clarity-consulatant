@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Clarity</string>
+	<string>Ank Talks Expert</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Clarity requires access to the camera for video consultation calls.</string>
+	<string>Ank Talks requires access to the camera for video consultation calls.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Clarity requires access to the microphone for audio and video consultation calls.</string>
+	<string>Ank Talks requires access to the microphone for audio and video consultation calls.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

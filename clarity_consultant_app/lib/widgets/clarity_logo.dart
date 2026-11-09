@@ -1,16 +1,14 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../constants.dart';
 
-/// Clarity brand mark: a bold open "C" with a mint focal dot in its mouth.
-/// Geometry matches assets/brand/clarity_icon.svg and the Android launcher icons.
+/// Ank Talks brand mark: two overlapping speech bubbles representing conversation.
 class ClarityLogo extends StatelessWidget {
   final double size;
   final bool showText;
   final bool isDark;
   final String? subtitle;
 
-  /// Draw only the mark (white C) without the teal tile, for teal backgrounds.
+  /// Draw only the mark (white) without the teal tile, for teal backgrounds.
   final bool onBrand;
 
   const ClarityLogo({
@@ -26,7 +24,7 @@ class ClarityLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final mark = SizedBox.square(
       dimension: size,
-      child: CustomPaint(painter: ClarityMarkPainter(withTile: !onBrand)),
+      child: CustomPaint(painter: _AnkTalksMarkPainter(withTile: !onBrand)),
     );
     if (!showText) return mark;
 
@@ -37,9 +35,9 @@ class ClarityLogo extends StatelessWidget {
         mark,
         SizedBox(height: size * 0.25),
         Text(
-          'Clarity',
+          'Ank Talks',
           style: TextStyle(
-            fontSize: size * 0.4,
+            fontSize: size * 0.35,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
             color: light ? Colors.white : AppConstants.textPrimary,
@@ -58,14 +56,11 @@ class ClarityLogo extends StatelessWidget {
   }
 }
 
-class ClarityMarkPainter extends CustomPainter {
+class _AnkTalksMarkPainter extends CustomPainter {
   final bool withTile;
-  const ClarityMarkPainter({this.withTile = true});
+  const _AnkTalksMarkPainter({this.withTile = true});
 
   static const _mint = Color(0xFF5EEAD4);
-
-  // Geometry on a 1024 canvas (same numbers as the icon generator).
-  static const double _ringR = 245, _stroke = 110, _gapDeg = 40, _dotR = 55;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -81,24 +76,55 @@ class ClarityMarkPainter extends CustomPainter {
     }
 
     final s = n / 1024 * (withTile ? 0.92 : 1.0);
-    final r = _ringR * s;
-    final gap = _gapDeg * math.pi / 180;
+    final white = Paint()..color = Colors.white;
+    final mintPaint = Paint()..color = _mint;
 
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r),
-      gap,
-      2 * math.pi - 2 * gap,
-      false,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _stroke * s
-        ..strokeCap = StrokeCap.round
-        ..isAntiAlias = true,
+    // Back bubble (slightly offset left-up, smaller)
+    final backW = 340 * s, backH = 260 * s;
+    final backC = c + Offset(-80 * s, -30 * s);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: backC, width: backW, height: backH),
+        Radius.circular(80 * s),
+      ),
+      mintPaint,
     );
-    canvas.drawCircle(c + Offset(r, 0), _dotR * s, Paint()..color = _mint);
+    final tailBack = Path()
+      ..moveTo(backC.dx - 80 * s, backC.dy + backH / 2 - 20 * s)
+      ..lineTo(backC.dx - 140 * s, backC.dy + backH / 2 + 50 * s)
+      ..lineTo(backC.dx - 20 * s, backC.dy + backH / 2 - 5 * s)
+      ..close();
+    canvas.drawPath(tailBack, mintPaint);
+
+    // Front bubble (slightly offset right-down, larger)
+    final frontW = 380 * s, frontH = 290 * s;
+    final frontC = c + Offset(60 * s, 30 * s);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: frontC, width: frontW, height: frontH),
+        Radius.circular(90 * s),
+      ),
+      white,
+    );
+    final tailFront = Path()
+      ..moveTo(frontC.dx + 80 * s, frontC.dy + frontH / 2 - 20 * s)
+      ..lineTo(frontC.dx + 150 * s, frontC.dy + frontH / 2 + 60 * s)
+      ..lineTo(frontC.dx + 20 * s, frontC.dy + frontH / 2 - 5 * s)
+      ..close();
+    canvas.drawPath(tailFront, white);
+
+    // Three dots in front bubble (conversation indicator)
+    final dotR = 28 * s;
+    final dotY = frontC.dy;
+    for (var i = -1; i <= 1; i++) {
+      canvas.drawCircle(
+        Offset(frontC.dx + i * 70 * s, dotY),
+        dotR,
+        Paint()..color = AppConstants.primary,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(ClarityMarkPainter old) => old.withTile != withTile;
+  bool shouldRepaint(_AnkTalksMarkPainter old) => old.withTile != withTile;
 }

@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $cls = auth_input_class();
-auth_page_open('Sign in', 'Use your Clarity administrator account.', $error);
+auth_page_open('Sign in', 'Use your Ank Talks administrator account.', $error);
 ?>
 <form method="post" action="login.php" class="space-y-4">
     <label class="block"><span class="text-sm font-medium text-slate-700">Email</span>

@@ -83,7 +83,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           // 1. Android System-level Heads-Up Call Notification with sound & actions
           CallNotificationService().showIncomingCallNotification(
             roomId: session.roomId,
-            callerName: session.peerName ?? 'Clarity Call',
+            callerName: session.peerName ?? 'Ank Talks Call',
             callerAvatar: session.peerAvatar,
             callerTitle: session.peerTitle,
             callType: session.callType,
@@ -111,7 +111,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
           CallNotificationService().showIncomingCallNotification(
             roomId: incoming.roomId,
-            callerName: incoming.peerName ?? 'Clarity Call',
+            callerName: incoming.peerName ?? 'Ank Talks Call',
             callerAvatar: incoming.peerAvatar,
             callerTitle: incoming.peerTitle,
             callType: incoming.callType,

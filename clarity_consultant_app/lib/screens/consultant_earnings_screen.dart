@@ -151,7 +151,7 @@ class _ConsultantEarningsScreenState extends State<ConsultantEarningsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Clarity reviews requests and sends the money to the account above, usually within a few working days.',
+                  'Ank Talks reviews requests and sends the money to the account above, usually within a few working days.',
                   textAlign: TextAlign.center,
                   style: textTheme.bodySmall,
                 ),

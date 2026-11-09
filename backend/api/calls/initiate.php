@@ -76,7 +76,7 @@ try {
         $callerStmt = $conn->prepare("SELECT name, avatar, title FROM users WHERE id = :id LIMIT 1");
         $callerStmt->execute([':id' => $callerId]);
         $callerUser = $callerStmt->fetch();
-        $callerName = $callerUser ? $callerUser['name'] : 'Clarity User';
+        $callerName = $callerUser ? $callerUser['name'] : 'Ank Talks User';
         $callerAvatar = $callerUser ? ($callerUser['avatar'] ?? '') : '';
         $callerTitle = $callerUser ? ($callerUser['title'] ?? '') : '';
 
@@ -86,7 +86,7 @@ try {
             'content_available' => true,
             'notification' => [
                 'title' => '📞 Incoming ' . ucfirst($callType) . ' Call',
-                'body' => $callerName . ' is calling you on Clarity...',
+                'body' => $callerName . ' is calling you on Ank Talks...',
                 'sound' => 'whatsapp_ringtone',
                 'android_channel_id' => 'clarity_incoming_calls',
                 'click_action' => 'FLUTTER_NOTIFICATION_CLICK'

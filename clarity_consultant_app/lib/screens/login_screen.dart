@@ -142,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: AppSpacing.lg),
             const Align(alignment: Alignment.centerLeft, child: ClarityLogo(size: 48)),
             const SizedBox(height: AppSpacing.xl),
-            Text(_otpSent ? 'Enter verification code' : 'Clarity for experts', style: textTheme.headlineSmall),
+            Text(_otpSent ? 'Enter verification code' : 'Ank Talks for experts', style: textTheme.headlineSmall),
             const SizedBox(height: AppSpacing.sm),
             Text(
               _otpSent
@@ -233,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
-                      'Want to join Clarity as an expert, or changed your number? Contact the Clarity team to set up your account.',
+                      'Want to join Ank Talks as an expert, or changed your number? Contact the Ank Talks team to set up your account.',
                       style: textTheme.bodySmall?.copyWith(height: 1.4),
                     ),
                   ),

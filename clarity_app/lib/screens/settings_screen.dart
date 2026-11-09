@@ -129,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Card(
             child: ListTile(
               leading: Icon(Icons.info_outline_rounded),
-              title: Text('Clarity'),
+              title: Text('Ank Talks'),
               subtitle: Text('Version 1.0.0'),
             ),
           ),

@@ -41,7 +41,7 @@ try {
     $callerStmt->execute([':id' => $callerId]);
     $caller = $callerStmt->fetch();
 
-    $callerName = $caller ? $caller['name'] : 'Clarity User';
+    $callerName = $caller ? $caller['name'] : 'Ank Talks User';
     $callerAvatar = $caller ? ($caller['avatar'] ?? '') : '';
     $callerTitle = $caller ? ($caller['title'] ?? '') : '';
 
@@ -62,7 +62,7 @@ try {
     $push = PushHelper::send(
         $receiver['device_token'],
         'Incoming ' . $callType . ' call',
-        $callerName . ' is calling you on Clarity',
+        $callerName . ' is calling you on Ank Talks',
         [
             'type'          => 'incoming_call',
             'room_id'       => $roomId,
