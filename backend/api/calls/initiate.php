@@ -80,26 +80,22 @@ try {
         $callerAvatar = $callerUser ? ($callerUser['avatar'] ?? '') : '';
         $callerTitle = $callerUser ? ($callerUser['title'] ?? '') : '';
 
+        // Data-only payload: no 'notification' block so Android triggers our background handler
+        // even when the app is killed, allowing the custom heads-up with Accept/Decline to show.
         $fcmPayload = [
             'to' => $receiver['device_token'],
             'priority' => 'high',
             'content_available' => true,
-            'notification' => [
-                'title' => '📞 Incoming ' . ucfirst($callType) . ' Call',
-                'body' => $callerName . ' is calling you on Ank Talks...',
-                'sound' => 'whatsapp_ringtone',
-                'android_channel_id' => 'clarity_incoming_calls',
-                'click_action' => 'FLUTTER_NOTIFICATION_CLICK'
-            ],
             'data' => [
-                'type' => 'incoming_call',
-                'room_id' => $roomId,
-                'caller_id' => strval($callerId),
-                'caller_name' => $callerName,
+                'type'          => 'incoming_call',
+                'room_id'       => $roomId,
+                'caller_id'     => strval($callerId),
+                'caller_name'   => $callerName,
                 'caller_avatar' => $callerAvatar,
-                'caller_title' => $callerTitle,
-                'call_type' => $callType,
-                'click_action' => 'FLUTTER_NOTIFICATION_CLICK'
+                'caller_title'  => $callerTitle,
+                'call_type'     => $callType,
+                'title'         => '📞 Incoming ' . ucfirst($callType) . ' Call',
+                'body'          => $callerName . ' is calling you on Ank Talks...',
             ]
         ];
 

@@ -85,24 +85,33 @@ class PushHelper {
      * @param array $data  string key/values delivered to the app
      * @return array ['sent' => bool, 'reason' => string|null, 'http_code' => int|null]
      */
-    public static function send($deviceToken, $title, $body, array $data, $channelId, $sound = null) {
+    /**
+     * @param bool $dataOnly  When true, omit the notification block so the app's background
+     *                        handler fires even when the app is killed (required for call pushes).
+     */
+    public static function send($deviceToken, $title, $body, array $data, $channelId, $sound = null, bool $dataOnly = false) {
         if (empty($deviceToken)) return ['sent' => false, 'reason' => 'no_device_token', 'http_code' => null];
         $sa = self::serviceAccount();
         if (!$sa) return ['sent' => false, 'reason' => 'push_not_configured', 'http_code' => null];
         $token = self::accessToken($sa);
         if (!$token) return ['sent' => false, 'reason' => 'auth_failed', 'http_code' => null];
 
-        $androidNotification = ['channel_id' => $channelId];
-        if ($sound) $androidNotification['sound'] = $sound;
+        // Merge title/body into data so the background handler can read them
+        $dataWithMeta = array_map('strval', array_merge(['title' => $title, 'body' => $body], $data));
 
-        $message = [
-            'message' => [
-                'token'        => $deviceToken,
-                'notification' => ['title' => $title, 'body' => $body],
-                'data'         => array_map('strval', $data),
-                'android'      => ['priority' => 'HIGH', 'notification' => $androidNotification],
-            ],
-        ];
+        $msgBody = ['token' => $deviceToken, 'data' => $dataWithMeta];
+
+        if (!$dataOnly) {
+            $androidNotification = ['channel_id' => $channelId];
+            if ($sound) $androidNotification['sound'] = $sound;
+            $msgBody['notification'] = ['title' => $title, 'body' => $body];
+            $msgBody['android'] = ['priority' => 'HIGH', 'notification' => $androidNotification];
+        } else {
+            // Data-only: Android must still deliver at high priority and wake the device
+            $msgBody['android'] = ['priority' => 'HIGH'];
+        }
+
+        $message = ['message' => $msgBody];
 
         $ch = curl_init("https://fcm.googleapis.com/v1/projects/{$sa['project_id']}/messages:send");
         curl_setopt_array($ch, [

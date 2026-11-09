@@ -59,6 +59,8 @@ try {
     }
 
     // 3. Send FCM push (HTTP v1; the legacy /fcm/send API was shut down by Google).
+    // $dataOnly = true: no notification block so Android triggers our background handler
+    // even when the app is killed, allowing the custom heads-up with Accept/Decline to show.
     $push = PushHelper::send(
         $receiver['device_token'],
         'Incoming ' . $callType . ' call',
@@ -66,14 +68,15 @@ try {
         [
             'type'          => 'incoming_call',
             'room_id'       => $roomId,
-            'caller_id'     => $callerId,
+            'caller_id'     => strval($callerId),
             'caller_name'   => $callerName,
             'caller_avatar' => $callerAvatar,
             'caller_title'  => $callerTitle,
             'call_type'     => $callType,
         ],
         'clarity_incoming_calls',
-        'whatsapp_ringtone'
+        'whatsapp_ringtone',
+        true
     );
 
     ResponseHelper::success($push['sent'] ? "Call notification dispatched" : "Call notification not sent", $push);

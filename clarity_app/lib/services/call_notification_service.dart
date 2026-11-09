@@ -13,6 +13,24 @@ import '../screens/incoming_call_screen.dart';
 import 'chat_service.dart';
 import 'api_service.dart';
 
+/// Handles notification action buttons (Decline) while app is in background.
+/// Must be top-level and @pragma('vm:entry-point') for flutter_local_notifications.
+@pragma('vm:entry-point')
+void onBackgroundNotificationAction(NotificationResponse response) {
+  if (response.actionId == 'decline' && response.payload != null) {
+    try {
+      final data = jsonDecode(response.payload!) as Map<String, dynamic>;
+      final roomId = (data['room_id'] ?? '') as String;
+      if (roomId.isNotEmpty) {
+        FirebaseFirestore.instance
+            .collection('call_rooms')
+            .doc(roomId)
+            .update({'status': 'rejected'}).catchError((_) {});
+      }
+    } catch (_) {}
+  }
+}
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
@@ -20,18 +38,65 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   } catch (_) {}
 
   final data = message.data;
-  // Chat pushes carry a notification block, so Android shows them itself in the background.
   if (data['type'] == 'chat_message') return;
-  final roomId = data['room_id'] ?? message.notification?.title;
-  if (roomId != null && roomId.toString().isNotEmpty) {
-    await CallNotificationService().showIncomingCallNotification(
-      roomId: data['room_id'] ?? '',
-      callerName: data['caller_name'] ?? message.notification?.title ?? 'Ank Talks Call',
-      callerAvatar: data['caller_avatar'],
-      callerTitle: data['caller_title'],
-      callType: data['call_type'] ?? 'video',
-    );
-  }
+
+  final roomId = data['room_id'] ?? '';
+  if ((roomId as String).isEmpty) return;
+
+  final callType = data['call_type'] ?? 'video';
+  final callerName = data['caller_name'] ?? 'Ank Talks Call';
+  final payload = jsonEncode({
+    'room_id': roomId,
+    'caller_name': callerName,
+    'caller_avatar': data['caller_avatar'] ?? '',
+    'caller_title': data['caller_title'] ?? '',
+    'call_type': callType,
+  });
+
+  // The background isolate has no initialized FlutterLocalNotificationsPlugin — init inline.
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(
+    const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+    onDidReceiveBackgroundNotificationResponse: onBackgroundNotificationAction,
+  );
+
+  final androidPlugin = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  await androidPlugin?.createNotificationChannel(AndroidNotificationChannel(
+    'clarity_incoming_calls',
+    'Incoming Video Calls',
+    importance: Importance.max,
+    sound: const RawResourceAndroidNotificationSound('whatsapp_ringtone'),
+    playSound: true,
+    enableVibration: true,
+    vibrationPattern: Int64List.fromList([0, 1000, 500, 1000, 500, 1000]),
+  ));
+
+  await plugin.show(
+    8888,
+    '📞 Incoming ${(callType as String).toUpperCase()} Call',
+    '$callerName is calling you on Ank Talks...',
+    NotificationDetails(
+      android: AndroidNotificationDetails(
+        'clarity_incoming_calls',
+        'Incoming Video Calls',
+        importance: Importance.max,
+        priority: Priority.max,
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.call,
+        sound: const RawResourceAndroidNotificationSound('whatsapp_ringtone'),
+        playSound: true,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 1000, 500, 1000, 500, 1000]),
+        ongoing: true,
+        autoCancel: false,
+        actions: const [
+          AndroidNotificationAction('accept', 'Accept Call', showsUserInterface: true, cancelNotification: true),
+          AndroidNotificationAction('decline', 'Decline', showsUserInterface: false, cancelNotification: true),
+        ],
+      ),
+    ),
+    payload: payload,
+  );
 }
 
 class CallNotificationService {
@@ -66,6 +131,7 @@ class CallNotificationService {
     await _localNotifications.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationTapped,
+      onDidReceiveBackgroundNotificationResponse: onBackgroundNotificationAction,
     );
 
     // 2. Create High-Priority Notification Channel on Android
@@ -142,15 +208,19 @@ class CallNotificationService {
         _routeFromData(message.data);
       });
 
-      // Check initial message if app launched from terminated state
-      final initialMessage = await messaging.getInitialMessage();
-      if (initialMessage != null) {
-        // Wait for the first screen so the navigator exists.
-        Future.delayed(const Duration(seconds: 2), () => _routeFromData(initialMessage.data));
-      }
     } catch (e) {
       debugPrint('ℹ Firebase Messaging init error (non-fatal): $e');
     }
+
+    // Check if app was launched by tapping the Accept action on a local notification (killed state)
+    try {
+      final launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp == true && launchDetails?.notificationResponse != null) {
+        Future.delayed(const Duration(seconds: 2), () {
+          _onNotificationTapped(launchDetails!.notificationResponse!);
+        });
+      }
+    } catch (_) {}
 
     _isInitialized = true;
   }
