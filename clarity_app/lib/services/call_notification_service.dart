@@ -56,7 +56,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // The background isolate has no initialized FlutterLocalNotificationsPlugin — init inline.
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(
-    const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+    settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
     onDidReceiveBackgroundNotificationResponse: onBackgroundNotificationAction,
   );
 
@@ -72,10 +72,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   ));
 
   await plugin.show(
-    8888,
-    '📞 Incoming ${(callType as String).toUpperCase()} Call',
-    '$callerName is calling you on Ank Talks...',
-    NotificationDetails(
+    id: 8888,
+    title: '📞 Incoming ${(callType as String).toUpperCase()} Call',
+    body: '$callerName is calling you on Ank Talks...',
+    notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         'clarity_incoming_calls',
         'Incoming Video Calls',
