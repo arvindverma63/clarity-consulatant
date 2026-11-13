@@ -8,6 +8,8 @@ import 'wallet_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'chats_screen.dart';
+import 'threads_screen.dart';
+import 'consultant_detail_screen.dart';
 import '../services/chat_service.dart';
 import 'login_screen.dart';
 import '../constants.dart';
@@ -189,6 +191,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ProfileScreen(onOpenDrawer: _openDrawer),
           SettingsScreen(onOpenDrawer: _openDrawer),
           ChatsScreen(onOpenDrawer: _openDrawer),
+          ThreadsScreen(
+            onOpenDrawer: _openDrawer,
+            onOpenAuthor: (author) => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => ConsultantDetailScreen(consultantId: author.id)),
+            ),
+          ),
         ],
       ),
     );
@@ -274,6 +282,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
                   _drawerItem(0, Icons.search_rounded, 'Find an expert'),
+                  _drawerItem(7, Icons.forum_outlined, 'Threads'),
                   _drawerItem(6, Icons.chat_bubble_outline_rounded, 'Messages', badge: ChatService().unreadCount),
                   _drawerItem(1, Icons.people_outline_rounded, 'All consultants'),
                   _drawerItem(2, Icons.history_rounded, 'Call history'),
