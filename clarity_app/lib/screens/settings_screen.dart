@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -73,7 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     };
 
     return Scaffold(
-      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Settings')),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Settings'), actions: const [NotificationBell()]),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.gutter),
         children: [

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:intl/intl.dart';
 import '../constants.dart';
 import '../models/chat_models.dart';
@@ -76,6 +77,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             ? null
             : IconButton(icon: const Icon(Icons.menu_rounded), tooltip: 'Menu', onPressed: widget.onOpenDrawer),
         title: const Text('Messages'),
+        actions: const [NotificationBell()],
       ),
       body: RefreshIndicator(onRefresh: _load, child: _body()),
     );

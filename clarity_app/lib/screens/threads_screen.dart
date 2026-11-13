@@ -3,10 +3,10 @@ import '../constants.dart';
 import '../models/post_models.dart';
 import '../services/api_service.dart';
 import '../services/posts_service.dart';
+import '../widgets/notification_bell.dart';
 import '../widgets/thread_list.dart';
 import '../widgets/ui.dart';
 import 'compose_thread_screen.dart';
-import 'notifications_screen.dart';
 import 'thread_search_screen.dart';
 
 enum _Tab { all, following, mine }
@@ -61,11 +61,6 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThreadSearchScreen()));
   }
 
-  Future<void> _openNotifications() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
-    _service.refreshUnread();
-  }
-
   Widget _empty() {
     switch (_tab) {
       case _Tab.following:
@@ -105,19 +100,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
         title: const Text('Threads'),
         actions: [
           IconButton(icon: const Icon(Icons.search_rounded), tooltip: 'Search threads', onPressed: _openSearch),
-          ValueListenableBuilder<int>(
-            valueListenable: _service.unreadNotifications,
-            builder: (_, count, _) => IconButton(
-              tooltip: count > 0 ? 'Notifications ($count new)' : 'Notifications',
-              onPressed: _openNotifications,
-              icon: Badge(
-                isLabelVisible: count > 0,
-                label: Text(count > 99 ? '99+' : '$count'),
-                backgroundColor: AppConstants.callHangup,
-                child: const Icon(Icons.notifications_none_rounded),
-              ),
-            ),
-          ),
+          const NotificationBell(),
           const SizedBox(width: 4),
         ],
         bottom: PreferredSize(

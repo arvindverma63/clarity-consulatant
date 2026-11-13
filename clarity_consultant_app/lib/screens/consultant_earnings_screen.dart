@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../constants.dart';
@@ -169,7 +170,7 @@ class _ConsultantEarningsScreenState extends State<ConsultantEarningsScreen> {
     final user = ApiService().currentUser;
 
     return Scaffold(
-      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Earnings & payouts')),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Earnings & payouts'), actions: const [NotificationBell()]),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _isLoading

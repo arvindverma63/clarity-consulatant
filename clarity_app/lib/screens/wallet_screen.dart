@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
@@ -128,7 +129,7 @@ class _WalletScreenState extends State<WalletScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Wallet')),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Wallet'), actions: const [NotificationBell()]),
       body: RefreshIndicator(
         onRefresh: _fetchWallet,
         child: _isLoading

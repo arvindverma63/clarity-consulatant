@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../constants.dart';
@@ -204,7 +205,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         leading: drawerButton(widget.onOpenDrawer),
         title: const Text('Profile'),
-        actions: [IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Edit profile', onPressed: _openEditor)],
+        actions: [
+          IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Edit profile', onPressed: _openEditor),
+          const NotificationBell(),
+        ],
       ),
       body: _isLoading && user == null
           ? const Center(child: CircularProgressIndicator())

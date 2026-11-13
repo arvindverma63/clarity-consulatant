@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
@@ -61,7 +62,7 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Call history')),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Call history'), actions: const [NotificationBell()]),
       body: RefreshIndicator(
         onRefresh: _fetchHistory,
         child: _isLoading

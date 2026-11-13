@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:intl/intl.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
@@ -74,7 +75,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     final secs = _balance?['seconds'] as num?;
 
     return Scaffold(
-      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Studio')),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Studio'), actions: const [NotificationBell()]),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(

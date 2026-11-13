@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -74,7 +75,7 @@ class _UsersScreenState extends State<UsersScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('All consultants')),
+      appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('All consultants'), actions: const [NotificationBell()]),
       body: Column(
         children: [
           Padding(

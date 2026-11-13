@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:image_picker/image_picker.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
@@ -195,6 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Profile'),
         actions: [
           IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Edit profile', onPressed: _showEditSheet),
+          const NotificationBell(),
         ],
       ),
       body: _isLoading

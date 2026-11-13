@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/notification_bell.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
@@ -219,6 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
               MaterialPageRoute(builder: (_) => const CallHistoryScreen()),
             ),
           ),
+          const NotificationBell(),
           const SizedBox(width: 4),
         ],
       ),
