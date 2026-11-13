@@ -23,8 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn->prepare("UPDATE posts SET deleted_at = NULL, deleted_by = NULL WHERE id = :id")->execute([':id' => $id]);
             flash('Thread restored.');
         } elseif ($action === 'delete_comment') {
-            $conn->prepare("DELETE FROM post_comments WHERE id = :id")->execute([':id' => $id]);
-            flash('Comment deleted.');
+            $conn->prepare("DELETE FROM post_comments WHERE id = :id OR parent_id = :pid")->execute([':id' => $id, ':pid' => $id]);
+            flash('Comment deleted, along with any replies to it.');
         }
     } catch (PDOException $e) {
         flash('Database error: ' . $e->getMessage(), 'error');
@@ -70,7 +70,7 @@ if ($viewId > 0) {
     }
     $cs = $conn->prepare("SELECT c.*, u.name AS user_name, u.avatar AS user_avatar, u.role AS user_role
                           FROM post_comments c JOIN users u ON u.id = c.user_id
-                          WHERE c.post_id = :id ORDER BY c.id DESC LIMIT 500");
+                          WHERE c.post_id = :id ORDER BY COALESCE(c.parent_id, c.id) DESC, c.id ASC LIMIT 500");
     $cs->execute([':id' => $viewId]);
     $comments = $cs->fetchAll();
 
@@ -105,17 +105,24 @@ if ($viewId > 0) {
             <?php if (!$comments): ?>
                 <p class="px-5 py-10 text-center text-sm text-slate-500">No comments on this thread.</p>
             <?php else: foreach ($comments as $c): ?>
-                <div class="flex items-start gap-3 px-5 py-3 border-t border-slate-100 first:border-t-0">
-                    <?= avatar_html($c['user_name'], $c['user_avatar'], 32) ?>
+                <?php $isReply = !empty($c['parent_id']); ?>
+                <div class="flex items-start gap-3 py-3 pr-5 border-t border-slate-100 first:border-t-0 <?= $isReply ? 'pl-14 bg-slate-50/60' : 'pl-5' ?>">
+                    <?= avatar_html($c['user_name'], $c['user_avatar'], $isReply ? 26 : 32) ?>
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2 text-sm">
                             <a href="user.php?id=<?= intval($c['user_id']) ?>" class="font-medium text-slate-900 hover:text-brand-600"><?= e($c['user_name']) ?></a>
                             <?= role_badge($c['user_role']) ?>
+                            <?= $isReply ? badge('Reply', 'slate') : '' ?>
                             <span class="text-xs text-slate-400"><?= e(fmt_time($c['created_at'])) ?></span>
                         </div>
-                        <p class="text-sm text-slate-700 whitespace-pre-line break-words"><?= e($c['body']) ?></p>
+                        <?php if ($c['body'] !== ''): ?>
+                            <p class="text-sm text-slate-700 whitespace-pre-line break-words"><?= e($c['body']) ?></p>
+                        <?php endif; ?>
+                        <?php if (!empty($c['image_url'])): ?>
+                            <a href="<?= e($c['image_url']) ?>" target="_blank" rel="noopener"><img src="<?= e($c['image_url']) ?>" alt="Attached GIF or photo" loading="lazy" class="mt-1 rounded-lg border border-slate-200 max-h-40 bg-slate-50"></a>
+                        <?php endif; ?>
                     </div>
-                    <form method="post" data-confirm="Delete this comment?">
+                    <form method="post" data-confirm="<?= $isReply ? 'Delete this reply?' : 'Delete this comment and its replies?' ?>">
                         <?= csrf_field() ?>
                         <input type="hidden" name="return_to" value="<?= e(current_page()) ?>">
                         <input type="hidden" name="id" value="<?= intval($c['id']) ?>">
@@ -163,7 +170,7 @@ $totals = [
     'live'     => (int)$conn->query("SELECT COUNT(*) FROM posts WHERE deleted_at IS NULL")->fetchColumn(),
     'likes'    => (int)$conn->query("SELECT COUNT(*) FROM post_likes")->fetchColumn(),
     'comments' => (int)$conn->query("SELECT COUNT(*) FROM post_comments")->fetchColumn(),
-    'shares'   => (int)$conn->query("SELECT COALESCE(SUM(share_count), 0) FROM posts")->fetchColumn(),
+    'follows'  => (int)$conn->query("SELECT COUNT(*) FROM follows")->fetchColumn(),
 ];
 
 admin_header('Threads', 'threads', 'Posts by consultants, shown to clients in the app');
@@ -173,7 +180,7 @@ admin_header('Threads', 'threads', 'Posts by consultants, shown to clients in th
     <?= stat_card('Live threads', number_format($totals['live'])) ?>
     <?= stat_card('Likes', number_format($totals['likes'])) ?>
     <?= stat_card('Comments', number_format($totals['comments'])) ?>
-    <?= stat_card('Shares', number_format($totals['shares'])) ?>
+    <?= stat_card('Follows', number_format($totals['follows'])) ?>
 </div>
 
 <?php card_open('', '', false); ?>

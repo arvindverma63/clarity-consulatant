@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import '../constants.dart';
 import '../models/post_models.dart';
 import '../services/api_service.dart';
 import '../services/posts_service.dart';
-import '../widgets/post_card.dart';
+import '../widgets/thread_list.dart';
 import '../widgets/ui.dart';
 import 'compose_thread_screen.dart';
-import 'post_comments_screen.dart';
+import 'notifications_screen.dart';
+import 'thread_search_screen.dart';
 
-/// Feed of threads posted by consultants. Everyone can like, comment and share;
+enum _Tab { all, following, mine }
+
+/// Feed of threads posted by consultants. Everyone can like, comment, share and follow;
 /// consultants also get "My threads" and a button to post.
 class ThreadsScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
-
-  /// Opens the consultant's profile when their name is tapped.
-  final void Function(PostAuthor author)? onOpenAuthor;
-
-  const ThreadsScreen({super.key, this.onOpenDrawer, this.onOpenAuthor});
+  const ThreadsScreen({super.key, this.onOpenDrawer});
 
   @override
   State<ThreadsScreen> createState() => _ThreadsScreenState();
@@ -25,149 +23,23 @@ class ThreadsScreen extends StatefulWidget {
 
 class _ThreadsScreenState extends State<ThreadsScreen> {
   final _service = PostsService();
-  final _scroll = ScrollController();
-
-  List<Post>? _posts;
-  bool _failed = false;
-  bool _hasMore = false;
-  bool _loadingMore = false;
-  bool _mineOnly = false;
-  int _loadToken = 0;
+  _Tab _tab = _Tab.all;
+  GlobalKey<ThreadListState> _listKey = GlobalKey<ThreadListState>();
 
   bool get _isConsultant => ApiService().currentUser?.role == 'consultant';
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
-    _load();
+    _service.refreshUnread();
   }
 
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _toast(String text, {bool error = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? AppConstants.callHangup : null));
-  }
-
-  Future<void> _load() async {
-    final token = ++_loadToken;
-    final page = await _service.feed(mine: _mineOnly);
-    if (!mounted || token != _loadToken) return;
+  void _setTab(_Tab tab) {
+    if (tab == _tab) return;
     setState(() {
-      _failed = page == null && _posts == null;
-      if (page != null) {
-        _posts = page.posts;
-        _hasMore = page.hasMore;
-      }
+      _tab = tab;
+      _listKey = GlobalKey<ThreadListState>(); // fresh list for the new tab
     });
-    if (page == null && _posts != null) _toast('Could not refresh threads.', error: true);
-  }
-
-  void _onScroll() {
-    if (_hasMore && !_loadingMore && _scroll.position.extentAfter < 600) _loadMore();
-  }
-
-  Future<void> _loadMore() async {
-    final posts = _posts;
-    if (posts == null || posts.isEmpty) return;
-    final token = _loadToken;
-    setState(() => _loadingMore = true);
-    final page = await _service.feed(beforeId: posts.last.id, mine: _mineOnly);
-    if (!mounted || token != _loadToken) return;
-    setState(() {
-      _loadingMore = false;
-      if (page != null) {
-        posts.addAll(page.posts);
-        _hasMore = page.hasMore;
-      }
-    });
-  }
-
-  void _setMineOnly(bool mine) {
-    if (mine == _mineOnly) return;
-    setState(() {
-      _mineOnly = mine;
-      _posts = null;
-      _failed = false;
-      _hasMore = false;
-      _loadingMore = false;
-    });
-    _load();
-  }
-
-  Future<void> _toggleLike(Post post) async {
-    final liked = !post.likedByMe;
-    setState(() {
-      post.likedByMe = liked;
-      post.likeCount += liked ? 1 : -1;
-    });
-    final count = await _service.setLiked(post.id, liked);
-    if (!mounted) return;
-    if (count == null) {
-      setState(() {
-        post.likedByMe = !liked;
-        post.likeCount += liked ? -1 : 1;
-      });
-      _toast('Could not update your like.', error: true);
-    } else if (post.likedByMe == liked) {
-      setState(() => post.likeCount = count);
-    }
-  }
-
-  Future<void> _openComments(Post post) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PostCommentsScreen(post: post)));
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _share(Post post) async {
-    final text = [
-      '${post.author.name} on Ank Talks:',
-      if (post.body.isNotEmpty) post.body,
-      if (post.hasImage) post.imageUrl!,
-    ].join('\n\n');
-    try {
-      final result = await SharePlus.instance.share(ShareParams(text: text, subject: 'Thread by ${post.author.name}'));
-      if (result.status == ShareResultStatus.dismissed) return;
-    } catch (_) {
-      _toast('Could not open sharing on this phone.', error: true);
-      return;
-    }
-    if (mounted) setState(() => post.shareCount++);
-    _service.recordShare(post.id);
-  }
-
-  Future<void> _delete(Post post) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this thread?'),
-        content: const Text('It will be removed for everyone, along with its likes and comments.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppConstants.callHangup),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final error = await _service.deletePost(post.id);
-    if (!mounted) return;
-    if (error != null) {
-      _toast(error, error: true);
-      return;
-    }
-    setState(() => _posts?.remove(post));
-    _toast('Thread deleted');
   }
 
   Future<void> _compose() async {
@@ -175,13 +47,55 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ComposeThreadScreen()),
     );
     if (created == null || !mounted) return;
-    setState(() => (_posts ??= []).insert(0, created));
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    _toast('Thread posted');
+    if (_tab == _Tab.following) {
+      _setTab(_Tab.mine);
+    } else {
+      _listKey.currentState?.insertTop(created);
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Thread posted')));
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThreadSearchScreen()));
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    _service.refreshUnread();
+  }
+
+  Widget _empty() {
+    switch (_tab) {
+      case _Tab.following:
+        return const EmptyState(
+          icon: Icons.group_outlined,
+          title: 'Nothing from people you follow yet',
+          message: 'Tap Follow on a thread or a professional\'s profile to see their threads here.',
+        );
+      case _Tab.mine:
+        return EmptyState(
+          icon: Icons.forum_outlined,
+          title: 'You haven\'t posted yet',
+          message: 'Share a tip or an update. Clients see your threads in their app and can like, comment and share them.',
+          action: FilledButton(onPressed: _compose, child: const Text('Post a thread')),
+        );
+      case _Tab.all:
+        return EmptyState(
+          icon: Icons.forum_outlined,
+          title: 'No threads yet',
+          message: _isConsultant
+              ? 'Be the first to share a tip or an update with clients.'
+              : 'When consultants post updates and tips, they will appear here.',
+          action: _isConsultant ? FilledButton(onPressed: _compose, child: const Text('Post a thread')) : null,
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final tab = _tab;
     return Scaffold(
       backgroundColor: AppConstants.background,
       appBar: AppBar(
@@ -189,26 +103,42 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
             ? null
             : IconButton(icon: const Icon(Icons.menu_rounded), tooltip: 'Menu', onPressed: widget.onOpenDrawer),
         title: const Text('Threads'),
-        bottom: _isConsultant
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(56),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<bool>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('All threads')),
-                        ButtonSegment(value: true, label: Text('My threads')),
-                      ],
-                      selected: {_mineOnly},
-                      onSelectionChanged: (s) => _setMineOnly(s.first),
-                    ),
-                  ),
-                ),
-              )
-            : null,
+        actions: [
+          IconButton(icon: const Icon(Icons.search_rounded), tooltip: 'Search threads', onPressed: _openSearch),
+          ValueListenableBuilder<int>(
+            valueListenable: _service.unreadNotifications,
+            builder: (_, count, _) => IconButton(
+              tooltip: count > 0 ? 'Notifications ($count new)' : 'Notifications',
+              onPressed: _openNotifications,
+              icon: Badge(
+                isLabelVisible: count > 0,
+                label: Text(count > 99 ? '99+' : '$count'),
+                backgroundColor: AppConstants.callHangup,
+                child: const Icon(Icons.notifications_none_rounded),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<_Tab>(
+                showSelectedIcon: false,
+                segments: [
+                  const ButtonSegment(value: _Tab.all, label: Text('All')),
+                  const ButtonSegment(value: _Tab.following, label: Text('Following')),
+                  if (_isConsultant) const ButtonSegment(value: _Tab.mine, label: Text('Mine')),
+                ],
+                selected: {tab},
+                onSelectionChanged: (s) => _setTab(s.first),
+              ),
+            ),
+          ),
+        ),
       ),
       floatingActionButton: _isConsultant
           ? FloatingActionButton.extended(
@@ -217,64 +147,16 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
               label: const Text('New thread'),
             )
           : null,
-      body: RefreshIndicator(onRefresh: _load, child: _body()),
-    );
-  }
-
-  Widget _body() {
-    final posts = _posts;
-    if (posts == null && !_failed) return const Center(child: CircularProgressIndicator());
-
-    // Scrollable so pull-to-refresh works on empty and error states too.
-    Widget message(Widget child) => LayoutBuilder(
-          builder: (_, box) => SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: SizedBox(height: box.maxHeight, child: child),
-          ),
-        );
-
-    if (posts == null) {
-      return message(EmptyState(
-        icon: Icons.cloud_off_rounded,
-        title: 'Could not load threads',
-        message: 'Check your connection and try again.',
-        action: OutlinedButton(onPressed: _load, child: const Text('Retry')),
-      ));
-    }
-    if (posts.isEmpty) {
-      return message(EmptyState(
-        icon: Icons.forum_outlined,
-        title: _mineOnly ? 'You haven\'t posted yet' : 'No threads yet',
-        message: _isConsultant
-            ? 'Share a tip or an update. Clients see your threads in their app and can like, comment and share them.'
-            : 'When consultants post updates and tips, they will appear here.',
-        action: _isConsultant ? FilledButton(onPressed: _compose, child: const Text('Post a thread')) : null,
-      ));
-    }
-
-    return ListView.builder(
-      controller: _scroll,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.only(top: 8, bottom: _isConsultant ? 96 : 24),
-      itemCount: posts.length + (_hasMore ? 1 : 0),
-      itemBuilder: (context, i) {
-        if (i >= posts.length) {
-          return const Padding(
-            padding: EdgeInsets.all(20),
-            child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
-          );
-        }
-        final post = posts[i];
-        return PostCard(
-          key: ValueKey(post.id),
-          post: post,
-          onLike: () => _toggleLike(post),
-          onComment: () => _openComments(post),
-          onShare: () => _share(post),
-          onDelete: post.isMine ? () => _delete(post) : null,
-          onOpenAuthor: widget.onOpenAuthor == null || post.isMine ? null : () => widget.onOpenAuthor!(post.author),
-        );
-      },
+      body: ThreadList(
+        key: _listKey,
+        loader: (beforeId) => _service.feed(
+          beforeId: beforeId,
+          mine: tab == _Tab.mine,
+          following: tab == _Tab.following,
+        ),
+        empty: _empty(),
+        bottomPadding: _isConsultant ? 96 : 24,
+      ),
     );
   }
 }

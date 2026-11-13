@@ -30,7 +30,7 @@ if (!$conn) {
 
 try {
     PostsHelper::ensureSchema($conn, $db->getDriver());
-    PostsHelper::requirePost($conn, $postId);
+    $post = PostsHelper::requirePost($conn, $postId);
 
     if ($liked) {
         $exists = $conn->prepare("SELECT 1 FROM post_likes WHERE post_id = :p AND user_id = :u LIMIT 1");
@@ -42,6 +42,8 @@ try {
             } catch (PDOException $e) {
                 // Two taps raced; the like is already saved.
             }
+            PostsHelper::notify($conn, $post['consultant_id'], PostsHelper::userRow($conn, $userId), 'like', $postId,
+                null, $post['body'] !== '' ? $post['body'] : 'Photo');
         }
     } else {
         $conn->prepare("DELETE FROM post_likes WHERE post_id = :p AND user_id = :u")

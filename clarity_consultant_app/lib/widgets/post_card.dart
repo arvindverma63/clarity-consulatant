@@ -13,6 +13,12 @@ class PostCard extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onOpenAuthor;
 
+  /// Shows a "Follow" button while the viewer doesn't follow the author.
+  final VoidCallback? onFollow;
+
+  /// Opens the list of people who liked the thread (tap on the like count).
+  final VoidCallback? onShowLikes;
+
   const PostCard({
     super.key,
     required this.post,
@@ -21,6 +27,8 @@ class PostCard extends StatelessWidget {
     required this.onShare,
     this.onDelete,
     this.onOpenAuthor,
+    this.onFollow,
+    this.onShowLikes,
   });
 
   @override
@@ -70,6 +78,12 @@ class PostCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (onFollow != null && !post.isMine && !author.isFollowing)
+                  TextButton(
+                    onPressed: onFollow,
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    child: const Text('Follow'),
+                  ),
                 if (onDelete != null)
                   PopupMenuButton<String>(
                     tooltip: 'More',
@@ -104,6 +118,7 @@ class PostCard extends StatelessWidget {
                   count: post.likeCount,
                   label: post.likedByMe ? 'Unlike' : 'Like',
                   onTap: onLike,
+                  onCountTap: onShowLikes,
                 ),
                 _Action(
                   icon: Icons.mode_comment_outlined,
@@ -133,40 +148,67 @@ class _Action extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// When set, the count is its own button (e.g. "who liked this").
+  final VoidCallback? onCountTap;
+
   const _Action({
     required this.icon,
     required this.count,
     required this.label,
     required this.onTap,
+    this.onCountTap,
     this.color = AppConstants.textSecondary,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 64, minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 21, color: color),
-                if (count > 0) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    _compact(count),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color),
+    final countText = Text(
+      _compact(count),
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color),
+    );
+    final separateCount = onCountTap != null && count > 0;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 64),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Tooltip(
+            message: label,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                child: Padding(
+                  padding: EdgeInsets.only(left: 10, right: separateCount ? 4 : 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 21, color: color),
+                      if (count > 0 && !separateCount) ...[const SizedBox(width: 6), countText],
+                    ],
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
-        ),
+          if (separateCount)
+            Tooltip(
+              message: 'See who liked this',
+              child: InkWell(
+                onTap: onCountTap,
+                borderRadius: BorderRadius.circular(20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 2, right: 10),
+                    child: Center(widthFactor: 1, child: countText),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

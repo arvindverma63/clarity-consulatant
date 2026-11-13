@@ -10,6 +10,8 @@ import '../models/call_session_model.dart';
 import '../models/chat_models.dart';
 import '../screens/chat_screen.dart';
 import '../screens/incoming_call_screen.dart';
+import '../screens/notifications_screen.dart';
+import 'posts_service.dart';
 import 'chat_service.dart';
 import 'api_service.dart';
 
@@ -192,6 +194,10 @@ class CallNotificationService {
           _onChatPushInForeground(data, message.notification);
           return;
         }
+        if (data['type'] == 'thread_activity') {
+          _onThreadPushInForeground(data, message.notification);
+          return;
+        }
         if (data['type'] == 'incoming_call' || data['room_id'] != null) {
           showIncomingCallNotification(
             roomId: data['room_id'] ?? '',
@@ -208,6 +214,12 @@ class CallNotificationService {
         _routeFromData(message.data);
       });
 
+      // App opened from a closed state by tapping a chat or thread push.
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        // Wait for the first screen so the navigator exists.
+        Future.delayed(const Duration(seconds: 2), () => _routeFromData(initialMessage.data));
+      }
     } catch (e) {
       debugPrint('ℹ Firebase Messaging init error (non-fatal): $e');
     }
@@ -361,10 +373,38 @@ class CallNotificationService {
     );
   }
 
-  /// Opens the right screen for a tapped push (chat or call).
+  /// Thread activity push while the app is open: update the badge and show a notification.
+  Future<void> _onThreadPushInForeground(Map<String, dynamic> data, RemoteNotification? n) async {
+    PostsService().refreshUnread();
+    await _localNotifications.show(
+      id: 9500 + (int.tryParse('${data['post_id']}') ?? 0) % 400,
+      title: n?.title ?? 'Ank Talks',
+      body: n?.body ?? '',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          messagesChannelId,
+          'Messages',
+          channelDescription: 'New chat messages from consultants and clients',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.social,
+        ),
+      ),
+      payload: jsonEncode({...data, 'type': 'thread_activity'}),
+    );
+  }
+
+  void _openThreadNotifications() {
+    if (ApiService().token == null) return;
+    navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+  }
+
+  /// Opens the right screen for a tapped push (chat, thread activity or call).
   void _routeFromData(Map<String, dynamic> data) {
     if (data['type'] == 'chat_message') {
       _openChatFromData(data);
+    } else if (data['type'] == 'thread_activity') {
+      _openThreadNotifications();
     } else {
       _handleCallFromData(data);
     }
@@ -379,6 +419,10 @@ class CallNotificationService {
       final peek = jsonDecode(payload) as Map<String, dynamic>;
       if (peek['type'] == 'chat_message') {
         _openChatFromData(peek);
+        return;
+      }
+      if (peek['type'] == 'thread_activity') {
+        _openThreadNotifications();
         return;
       }
     } catch (_) {}

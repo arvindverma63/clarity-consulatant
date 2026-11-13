@@ -17,8 +17,11 @@ $groups = [
         'razorpay_key_id'     => ['label' => 'Key ID', 'secret' => false, 'placeholder' => 'rzp_test_… or rzp_live_…'],
         'razorpay_key_secret' => ['label' => 'Key secret', 'secret' => true],
     ],
-    'imgbb (chat photos)' => [
+    'imgbb (chat and thread photos)' => [
         'imgbb_api_key' => ['label' => 'API key', 'secret' => true],
+    ],
+    'Giphy (GIF search in thread comments)' => [
+        'giphy_api_key' => ['label' => 'API key', 'secret' => true],
     ],
     'Firebase (push notifications)' => [
         'firebase_service_account' => ['label' => 'Service account JSON', 'secret' => true, 'multiline' => true],

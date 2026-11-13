@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../constants.dart';
 import '../models/post_models.dart';
 import '../services/posts_service.dart';
+import '../widgets/gif_picker.dart';
 import '../widgets/ui.dart';
+import 'thread_profile_screen.dart';
 
-/// Comments on one thread. Updates [post].commentCount as comments are added or removed.
+/// Comments on one thread, with replies and GIFs.
+/// Updates [post].commentCount as comments are added or removed.
 class PostCommentsScreen extends StatefulWidget {
   final Post post;
   const PostCommentsScreen({super.key, required this.post});
@@ -16,6 +20,7 @@ class PostCommentsScreen extends StatefulWidget {
 class _PostCommentsScreenState extends State<PostCommentsScreen> {
   final _service = PostsService();
   final _input = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
 
   List<PostComment>? _comments;
@@ -23,6 +28,9 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   bool _hasMore = false;
   bool _loadingEarlier = false;
   bool _sending = false;
+
+  /// The comment being replied to (a top-level comment or one of its replies).
+  PostComment? _replyTo;
 
   @override
   void initState() {
@@ -33,6 +41,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   @override
   void dispose() {
     _input.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -43,6 +52,8 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text), backgroundColor: AppConstants.callHangup));
   }
+
+  String _name(PostComment c) => c.userName.trim().isEmpty ? 'User' : c.userName.trim();
 
   Future<void> _load() async {
     setState(() => _failed = false);
@@ -75,37 +86,76 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     if (page == null) _toast('Could not load earlier comments.');
   }
 
-  Future<void> _send() async {
+  void _startReply(PostComment comment) {
+    setState(() => _replyTo = comment);
+    _focus.requestFocus();
+  }
+
+  Future<void> _pickGif() async {
+    if (_sending) return;
+    final pick = await showGifPicker(context);
+    if (pick == null || !mounted) return;
+    await _send(gif: pick.gif, imageBase64: pick.imageBase64);
+  }
+
+  Future<void> _send({GifItem? gif, String? imageBase64}) async {
+    final hasMedia = gif != null || imageBase64 != null;
     final text = _input.text.trim();
-    if (text.isEmpty || _sending) return;
+    if ((text.isEmpty && !hasMedia) || _sending) return;
+
+    final replyTo = _replyTo;
     setState(() => _sending = true);
-    final (comment, error) = await _service.addComment(widget.post.id, text);
+    final (comment, total, error) = await _service.addComment(
+      widget.post.id,
+      text,
+      parentId: replyTo?.id,
+      gif: gif,
+      imageBase64: imageBase64,
+    );
     if (!mounted) return;
+
+    final comments = _comments ??= [];
+    PostComment? parent;
+    if (comment?.parentId != null) {
+      for (final c in comments) {
+        if (c.id == comment!.parentId) parent = c;
+      }
+    }
     setState(() {
       _sending = false;
-      if (comment != null) {
-        _input.clear();
-        (_comments ??= []).add(comment);
-        widget.post.commentCount++;
+      if (comment == null) return;
+      _input.clear();
+      _replyTo = null;
+      if (parent != null) {
+        parent.replies.add(comment);
+      } else if (comment.parentId == null) {
+        comments.add(comment);
       }
+      widget.post.commentCount = total ?? widget.post.commentCount + 1;
     });
     if (comment == null) {
       _toast(error ?? 'Could not comment');
       return;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-      }
-    });
+    if (comment.parentId == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.animateTo(_scroll.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        }
+      });
+    } else if (parent == null) {
+      _load(); // the parent isn't on screen (earlier page); refresh to stay accurate
+    }
   }
 
   Future<void> _delete(PostComment comment) async {
+    final hasReplies = comment.replies.isNotEmpty;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this comment?'),
+        content: hasReplies ? Text('Its ${countLabel(comment.replies.length, 'reply', 'replies')} will be deleted too.') : null,
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
@@ -117,15 +167,28 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
       ),
     );
     if (ok != true) return;
-    final error = await _service.deleteComment(comment.id);
+    final (total, error) = await _service.deleteComment(comment.id);
     if (!mounted) return;
     if (error != null) {
       _toast(error);
       return;
     }
     setState(() {
-      if (_comments?.remove(comment) == true && widget.post.commentCount > 0) widget.post.commentCount--;
+      final comments = _comments ?? [];
+      if (comment.parentId == null) {
+        comments.remove(comment);
+      } else {
+        for (final c in comments) {
+          c.replies.remove(comment);
+        }
+      }
+      if (_replyTo == comment || (_replyTo != null && comment.replies.contains(_replyTo))) _replyTo = null;
+      if (total != null) widget.post.commentCount = total;
     });
+  }
+
+  void _openProfile(PostComment comment) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ThreadProfileScreen(userId: comment.userId)));
   }
 
   @override
@@ -162,12 +225,13 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
       );
     }
 
+    final offset = _hasMore ? 1 : 0;
     return ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: comments.length + (_hasMore ? 1 : 0),
+      itemCount: comments.length + offset,
       itemBuilder: (context, i) {
-        if (_hasMore && i == 0) {
+        if (i < offset) {
           return Center(
             child: _loadingEarlier
                 ? const Padding(
@@ -177,13 +241,36 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                 : TextButton(onPressed: _loadEarlier, child: const Text('Show earlier comments')),
           );
         }
-        final c = comments[i - (_hasMore ? 1 : 0)];
-        return _CommentTile(key: ValueKey(c.id), comment: c, onDelete: c.canDelete ? () => _delete(c) : null);
+        final c = comments[i - offset];
+        return Column(
+          key: ValueKey(c.id),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _tile(c),
+            for (final r in c.replies)
+              Padding(
+                key: ValueKey(r.id),
+                padding: const EdgeInsets.only(left: 48),
+                child: _tile(r, reply: true),
+              ),
+          ],
+        );
       },
     );
   }
 
+  Widget _tile(PostComment c, {bool reply = false}) => _CommentTile(
+        comment: c,
+        name: _name(c),
+        avatarSize: reply ? 28 : 36,
+        highlighted: _replyTo == c,
+        onReply: () => _startReply(c),
+        onDelete: c.canDelete ? () => _delete(c) : null,
+        onOpenProfile: c.isConsultant ? () => _openProfile(c) : null,
+      );
+
   Widget _composer() {
+    final replyTo = _replyTo;
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -191,37 +278,71 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  minLines: 1,
-                  maxLines: 4,
-                  maxLength: 500,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Add a comment',
-                    counterText: '',
-                    isDense: true,
-                  ),
-                  onChanged: (_) => setState(() {}),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (replyTo != null)
+              Container(
+                color: AppConstants.background,
+                padding: const EdgeInsets.only(left: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Replying to ${_name(replyTo)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: AppConstants.textSecondary),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Cancel reply',
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () => setState(() => _replyTo = null),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 4),
-              IconButton(
-                tooltip: 'Send',
-                onPressed: _input.text.trim().isEmpty || _sending ? null : _send,
-                icon: _sending
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send_rounded),
-                color: AppConstants.primary,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'Add a GIF',
+                    onPressed: _sending ? null : _pickGif,
+                    icon: const Icon(Icons.gif_box_outlined),
+                    color: AppConstants.textSecondary,
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      focusNode: _focus,
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: 500,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: replyTo == null ? 'Add a comment' : 'Write a reply',
+                        counterText: '',
+                        isDense: true,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Send',
+                    onPressed: _input.text.trim().isEmpty || _sending ? null : _send,
+                    icon: _sending
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.send_rounded),
+                    color: AppConstants.primary,
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -230,19 +351,38 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
 
 class _CommentTile extends StatelessWidget {
   final PostComment comment;
+  final String name;
+  final double avatarSize;
+  final bool highlighted;
+  final VoidCallback onReply;
   final VoidCallback? onDelete;
-  const _CommentTile({super.key, required this.comment, this.onDelete});
+  final VoidCallback? onOpenProfile;
+
+  const _CommentTile({
+    required this.comment,
+    required this.name,
+    required this.avatarSize,
+    required this.highlighted,
+    required this.onReply,
+    this.onDelete,
+    this.onOpenProfile,
+  });
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final name = comment.userName.trim().isEmpty ? 'User' : comment.userName.trim();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+    const linkStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.textSecondary);
+
+    return Container(
+      color: highlighted ? AppConstants.primarySoft : null,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppAvatar(name: name, url: comment.userAvatar, size: 36),
+          GestureDetector(
+            onTap: onOpenProfile,
+            child: AppAvatar(name: name, url: comment.userAvatar, size: avatarSize),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -251,11 +391,17 @@ class _CommentTile extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall),
+                      child: GestureDetector(
+                        onTap: onOpenProfile,
+                        child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall),
+                      ),
                     ),
                     if (comment.isAuthor) ...[
                       const SizedBox(width: 6),
                       const Tag('Author'),
+                    ] else if (comment.isConsultant) ...[
+                      const SizedBox(width: 6),
+                      const Tag('Professional', color: AppConstants.secondary),
                     ],
                     const SizedBox(width: 8),
                     Text(
@@ -264,23 +410,75 @@ class _CommentTile extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  comment.body,
-                  style: const TextStyle(fontSize: 15, height: 1.4, color: AppConstants.textPrimary),
+                if (comment.body.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      comment.body,
+                      style: const TextStyle(fontSize: 15, height: 1.4, color: AppConstants.textPrimary),
+                    ),
+                  ),
+                if (comment.imageUrl != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: _CommentImage(comment: comment),
+                  ),
+                Row(
+                  children: [
+                    InkWell(
+                      onTap: onReply,
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(0, 10, 16, 10),
+                        child: Text('Reply', style: linkStyle),
+                      ),
+                    ),
+                    if (onDelete != null)
+                      InkWell(
+                        onTap: onDelete,
+                        child: const Padding(
+                          padding: EdgeInsets.fromLTRB(0, 10, 16, 10),
+                          child: Text('Delete', style: linkStyle),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-          if (onDelete != null)
-            IconButton(
-              tooltip: 'Delete comment',
-              icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppConstants.textMuted),
-              onPressed: onDelete,
-            )
-          else
-            const SizedBox(width: 12),
         ],
+      ),
+    );
+  }
+}
+
+/// GIF or photo inside a comment, sized from the stored dimensions.
+class _CommentImage extends StatelessWidget {
+  final PostComment comment;
+  const _CommentImage({required this.comment});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = comment.imageWidth ?? 4;
+    final h = comment.imageHeight ?? 3;
+    final ratio = (w <= 0 || h <= 0) ? 4 / 3 : (w / h).clamp(0.6, 2.0).toDouble();
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 200, maxHeight: 240),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: AspectRatio(
+          aspectRatio: ratio,
+          child: CachedNetworkImage(
+            imageUrl: comment.imageUrl!,
+            fit: BoxFit.cover,
+            placeholder: (_, _) => Container(color: AppConstants.divider),
+            errorWidget: (_, _, _) => Container(
+              color: AppConstants.divider,
+              alignment: Alignment.center,
+              child: const Icon(Icons.broken_image_outlined, color: AppConstants.textMuted),
+            ),
+          ),
+        ),
       ),
     );
   }

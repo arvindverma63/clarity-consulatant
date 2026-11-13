@@ -8,6 +8,8 @@ import 'settings_screen.dart';
 import 'login_screen.dart';
 import 'chats_screen.dart';
 import 'threads_screen.dart';
+import 'notifications_screen.dart';
+import '../services/posts_service.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../models/user_model.dart';
@@ -56,7 +58,14 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _currentIndex = widget.initialIndex;
     PresenceService().syncFromUser();
     ChatService().conversations(); // load unread count for the menu badge
+    PostsService().refreshUnread();
     _startIncomingCallListener();
+  }
+
+  Future<void> _openNotifications() async {
+    Navigator.pop(context); // close the drawer
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    PostsService().refreshUnread();
   }
 
   void _startIncomingCallListener() {
@@ -128,6 +137,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   void _openDrawer() {
     ChatService().conversations(); // refreshes the unread badge
+    PostsService().refreshUnread();
     _scaffoldKey.currentState?.openDrawer();
   }
 
@@ -256,6 +266,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 children: [
                   _item(ShellTab.studio, Icons.space_dashboard_outlined, 'Studio'),
                   _item(ShellTab.threads, Icons.forum_outlined, 'Threads'),
+                  _item(
+                    -1,
+                    Icons.notifications_none_rounded,
+                    'Notifications',
+                    badge: PostsService().unreadNotifications,
+                    onTap: _openNotifications,
+                  ),
                   _item(ShellTab.messages, Icons.chat_bubble_outline_rounded, 'Messages', badge: ChatService().unreadCount),
                   _item(ShellTab.history, Icons.history_rounded, 'Call history'),
                   _item(ShellTab.earnings, Icons.account_balance_wallet_outlined, 'Earnings & payouts'),
@@ -281,7 +298,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
   }
 
-  Widget _item(int index, IconData icon, String title, {ValueNotifier<int>? badge}) {
+  /// [onTap] replaces switching to tab [index] (used for screens that open on top).
+  Widget _item(int index, IconData icon, String title, {ValueNotifier<int>? badge, VoidCallback? onTap}) {
     final selected = _currentIndex == index;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
@@ -307,7 +325,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                         ),
                       ),
               ),
-        onTap: () => _select(index),
+        onTap: onTap ?? () => _select(index),
       ),
     );
   }

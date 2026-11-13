@@ -1,10 +1,13 @@
 <?php
 /**
  * Threads feed, newest first.
- * Endpoint: GET /api/posts/index.php?before_id=&consultant_id=&mine=1
+ * Endpoint: GET /api/posts/index.php?before_id=&consultant_id=&mine=1&following=1&q=&post_id=
  *   before_id      page older threads
  *   consultant_id  only this consultant's threads
  *   mine=1         only the signed-in consultant's threads
+ *   following=1    only threads by consultants the user follows
+ *   q              search in thread text, consultant name and title
+ *   post_id        just this thread
  */
 
 require_once __DIR__ . '/../../config/database.php';
@@ -29,7 +32,12 @@ if (!$conn) {
 try {
     PostsHelper::ensureSchema($conn, $db->getDriver());
 
-    $filters = ['before_id' => intval($_GET['before_id'] ?? 0)];
+    $filters = [
+        'before_id' => intval($_GET['before_id'] ?? 0),
+        'post_id'   => intval($_GET['post_id'] ?? 0),
+        'following' => !empty($_GET['following']),
+        'q'         => mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100),
+    ];
     if (!empty($_GET['mine'])) {
         $filters['consultant_id'] = $userId;
     } elseif (!empty($_GET['consultant_id'])) {

@@ -56,7 +56,23 @@ try {
     $postId = intval($conn->lastInsertId());
 
     $rows = PostsHelper::fetchPosts($conn, $userId, ['post_id' => $postId], 1);
-    ResponseHelper::success("Thread posted", ['post' => PostsHelper::postToApi($rows[0], $userId)], 201);
+    $preview = $body !== '' ? $body : 'Photo';
+    PostsHelper::notifyFollowersOfNewPost($conn, $user, $postId, $preview);
+
+    // Answer the author now; pushing to followers can take a while.
+    ignore_user_abort(true);
+    http_response_code(201);
+    echo json_encode([
+        'status' => 'success', 'success' => true, 'message' => 'Thread posted',
+        'data' => ['post' => PostsHelper::postToApi($rows[0], $userId)],
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+    }
+    PostsHelper::pushNewPostToFollowers($conn, $user, $postId, $preview);
+    exit;
 } catch (PDOException $e) {
     ResponseHelper::error("Could not post thread: " . $e->getMessage(), 500);
 }

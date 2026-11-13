@@ -9,8 +9,11 @@ import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'chats_screen.dart';
 import 'threads_screen.dart';
+import 'thread_profile_screen.dart';
+import 'notifications_screen.dart';
 import 'consultant_detail_screen.dart';
 import '../services/chat_service.dart';
+import '../services/posts_service.dart';
 import 'login_screen.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
@@ -44,6 +47,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _currentIndex = widget.initialIndex;
     _startIncomingCallListener();
     _loadWalletStats();
+    PostsService().refreshUnread();
+    // A professional's thread profile links to their booking page (call, message, reviews).
+    ThreadProfileScreen.openConsultantPage = (context, consultantId) => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ConsultantDetailScreen(consultantId: consultantId)),
+        );
+  }
+
+  Future<void> _openNotifications() async {
+    Navigator.pop(context); // close the drawer
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    PostsService().refreshUnread();
   }
 
   Future<void> _loadWalletStats() async {
@@ -173,6 +187,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   void _openDrawer() {
     _loadWalletStats();
     ChatService().conversations(); // refreshes the unread badge
+    PostsService().refreshUnread();
     _scaffoldKey.currentState?.openDrawer();
   }
 
@@ -191,12 +206,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ProfileScreen(onOpenDrawer: _openDrawer),
           SettingsScreen(onOpenDrawer: _openDrawer),
           ChatsScreen(onOpenDrawer: _openDrawer),
-          ThreadsScreen(
-            onOpenDrawer: _openDrawer,
-            onOpenAuthor: (author) => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => ConsultantDetailScreen(consultantId: author.id)),
-            ),
-          ),
+          ThreadsScreen(onOpenDrawer: _openDrawer),
         ],
       ),
     );
@@ -283,6 +293,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 children: [
                   _drawerItem(0, Icons.search_rounded, 'Find an expert'),
                   _drawerItem(7, Icons.forum_outlined, 'Threads'),
+                  _drawerItem(
+                    -1,
+                    Icons.notifications_none_rounded,
+                    'Notifications',
+                    badge: PostsService().unreadNotifications,
+                    onTap: _openNotifications,
+                  ),
                   _drawerItem(6, Icons.chat_bubble_outline_rounded, 'Messages', badge: ChatService().unreadCount),
                   _drawerItem(1, Icons.people_outline_rounded, 'All consultants'),
                   _drawerItem(2, Icons.history_rounded, 'Call history'),
@@ -314,7 +331,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
     setState(() => _currentIndex = index);
   }
 
-  Widget _drawerItem(int index, IconData icon, String title, {ValueNotifier<int>? badge}) {
+  /// [onTap] replaces switching to tab [index] (used for screens that open on top).
+  Widget _drawerItem(int index, IconData icon, String title, {ValueNotifier<int>? badge, VoidCallback? onTap}) {
     final selected = _currentIndex == index;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
@@ -340,7 +358,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                         ),
                       ),
               ),
-        onTap: () => _select(index),
+        onTap: onTap ?? () => _select(index),
       ),
     );
   }
