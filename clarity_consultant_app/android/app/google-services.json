@@ -51,6 +51,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "423755670572-j777sv02fl0uv32770e6v99cicldmviv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clarity.consultant",
+            "certificate_hash": "ad7eb99e1c6e68b2755809a5bccf9badd92e1753"
+          }
+        },
+        {
           "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
           "client_type": 3
         }
