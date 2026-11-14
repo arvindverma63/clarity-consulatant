@@ -47,6 +47,9 @@ class Post {
   final bool isMine;
   final DateTime? createdAt;
 
+  /// Likes + 2 x comments + 3 x shares, as computed by the server.
+  final int reach;
+
   // Change as the user interacts with the thread.
   int likeCount;
   int commentCount;
@@ -62,6 +65,7 @@ class Post {
     this.imageHeight,
     this.isMine = false,
     this.createdAt,
+    this.reach = 0,
     this.likeCount = 0,
     this.commentCount = 0,
     this.shareCount = 0,
@@ -79,6 +83,7 @@ class Post {
         imageHeight: _intOrNull(j['image_h']),
         isMine: _truthy(j['is_mine']),
         createdAt: _time(j['created_at']),
+        reach: _int(j['reach']),
         likeCount: _int(j['like_count']),
         commentCount: _int(j['comment_count']),
         shareCount: _int(j['share_count']),
@@ -109,6 +114,10 @@ class PostComment {
   final bool canDelete;
   final DateTime? createdAt;
 
+  // Change as the user likes or unlikes the comment.
+  int likeCount;
+  bool likedByMe;
+
   /// Replies, oldest first (top-level comments only).
   final List<PostComment> replies;
 
@@ -127,6 +136,8 @@ class PostComment {
     this.isAuthor = false,
     this.canDelete = false,
     this.createdAt,
+    this.likeCount = 0,
+    this.likedByMe = false,
     List<PostComment>? replies,
   }) : replies = replies ?? [];
 
@@ -149,6 +160,8 @@ class PostComment {
       isAuthor: _truthy(j['is_author']),
       canDelete: _truthy(j['can_delete']),
       createdAt: _time(j['created_at']),
+      likeCount: _int(j['like_count']),
+      likedByMe: _truthy(j['liked_by_me']),
       replies: ((j['replies'] as List?) ?? []).map((e) => PostComment.fromJson(_map(e))).toList(),
     );
   }

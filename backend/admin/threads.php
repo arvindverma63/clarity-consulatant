@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn->prepare("UPDATE posts SET deleted_at = NULL, deleted_by = NULL WHERE id = :id")->execute([':id' => $id]);
             flash('Thread restored.');
         } elseif ($action === 'delete_comment') {
-            $conn->prepare("DELETE FROM post_comments WHERE id = :id OR parent_id = :pid")->execute([':id' => $id, ':pid' => $id]);
+            PostsHelper::deleteComment($conn, $id);
             flash('Comment deleted, along with any replies to it.');
         }
     } catch (PDOException $e) {

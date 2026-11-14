@@ -81,7 +81,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   static IconData _icon(String type) => switch (type) {
-        'like' => Icons.favorite_rounded,
+        'like' || 'comment_like' => Icons.favorite_rounded,
         'comment' => Icons.mode_comment_rounded,
         'reply' => Icons.reply_rounded,
         'follow' => Icons.person_add_alt_1_rounded,
@@ -89,7 +89,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       };
 
   static Color _color(String type) => switch (type) {
-        'like' => AppConstants.callHangup,
+        'like' || 'comment_like' => AppConstants.callHangup,
         'follow' => AppConstants.secondary,
         _ => AppConstants.primary,
       };
@@ -228,7 +228,7 @@ class ThreadDetailScreen extends StatelessWidget {
       backgroundColor: AppConstants.background,
       appBar: AppBar(title: const Text('Thread')),
       body: ThreadList(
-        loader: (_) => PostsService().single(postId),
+        loader: (_, _) => PostsService().single(postId),
         empty: const EmptyState(
           icon: Icons.forum_outlined,
           title: 'This thread is no longer available',

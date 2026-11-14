@@ -89,6 +89,17 @@ class PostsHelper {
         self::addColumn($conn, 'post_comments', 'image_url', $mysql ? 'VARCHAR(500) NULL' : 'TEXT');
         self::addColumn($conn, 'post_comments', 'image_w', $mysql ? 'INT NULL' : 'INTEGER');
         self::addColumn($conn, 'post_comments', 'image_h', $mysql ? 'INT NULL' : 'INTEGER');
+
+        if ($mysql) {
+            $conn->exec("CREATE TABLE IF NOT EXISTS `comment_likes` (
+                `comment_id` INT NOT NULL, `user_id` INT NOT NULL, `created_at` DATETIME NOT NULL,
+                PRIMARY KEY (`comment_id`, `user_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        } else {
+            $conn->exec("CREATE TABLE IF NOT EXISTS comment_likes (
+                comment_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at TEXT NOT NULL,
+                PRIMARY KEY (comment_id, user_id))");
+        }
         self::$migrated = true;
     }
 
@@ -128,15 +139,28 @@ class PostsHelper {
     // Threads
     // -----------------------------------------------------------------------
 
+    /** UTC start time for a period filter (day, week, month), or null for all time. */
+    public static function periodStart($period, $now = null) {
+        $seconds = ['day' => 86400, 'week' => 7 * 86400, 'month' => 30 * 86400][$period] ?? 0;
+        return $seconds ? gmdate('Y-m-d H:i:s', ($now ?? time()) - $seconds) : null;
+    }
+
     /**
-     * Posts newest-first with author and counts, as seen by $viewerId.
-     * $filters: before_id, consultant_id, post_id, q (text or author name), following (bool).
+     * Posts with author and counts, as seen by $viewerId.
+     * $filters: before_id, consultant_id, post_id, q (text or author name), following (bool),
+     *           sort ('latest' or 'top' = most reach), since (UTC datetime), offset (with sort=top).
+     * Reach = likes + 2 x comments + 3 x shares.
      * Returns one more row than $limit when more exist.
      */
     public static function fetchPosts($conn, $viewerId, array $filters = [], $limit = self::PAGE_SIZE) {
         $where = ["p.deleted_at IS NULL"];
         $params = [':me' => $viewerId, ':me2' => $viewerId];
-        if (!empty($filters['before_id'])) {
+        $top = ($filters['sort'] ?? 'latest') === 'top';
+        if (!empty($filters['since'])) {
+            $where[] = "p.created_at >= :since";
+            $params[':since'] = $filters['since'];
+        }
+        if (!$top && !empty($filters['before_id'])) {
             $where[] = "p.id < :before";
             $params[':before'] = intval($filters['before_id']);
         }
@@ -162,6 +186,8 @@ class PostsHelper {
             $params[':q3'] = $like;
         }
         $take = intval($limit) + 1;
+        $order = $top ? "reach DESC, p.id DESC" : "p.id DESC";
+        $offset = $top ? max(0, intval($filters['offset'] ?? 0)) : 0;
 
         $stmt = $conn->prepare("
             SELECT p.*, u.name AS author_name, u.avatar AS author_avatar, u.title AS author_title,
@@ -169,12 +195,15 @@ class PostsHelper {
                    (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS like_count,
                    (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id) AS comment_count,
                    (SELECT COUNT(*) FROM post_likes ml WHERE ml.post_id = p.id AND ml.user_id = :me) AS liked_by_me,
-                   (SELECT COUNT(*) FROM follows f WHERE f.following_id = p.consultant_id AND f.follower_id = :me2) AS author_followed
+                   (SELECT COUNT(*) FROM follows f WHERE f.following_id = p.consultant_id AND f.follower_id = :me2) AS author_followed,
+                   ((SELECT COUNT(*) FROM post_likes l2 WHERE l2.post_id = p.id)
+                    + 2 * (SELECT COUNT(*) FROM post_comments c2 WHERE c2.post_id = p.id)
+                    + 3 * p.share_count) AS reach
             FROM posts p
             JOIN users u ON u.id = p.consultant_id
             WHERE " . implode(' AND ', $where) . "
-            ORDER BY p.id DESC
-            LIMIT $take");
+            ORDER BY $order
+            LIMIT $take OFFSET $offset");
         $stmt->execute($params);
         return $stmt->fetchAll();
     }
@@ -209,6 +238,7 @@ class PostsHelper {
             'comment_count' => intval($row['comment_count'] ?? 0),
             'share_count'   => intval($row['share_count'] ?? 0),
             'liked_by_me'   => intval($row['liked_by_me'] ?? 0) > 0,
+            'reach'         => intval($row['reach'] ?? 0),
             'is_mine'       => intval($row['consultant_id']) === intval($viewerId),
             'created_at'    => self::iso($row['created_at']),
         ];
@@ -226,9 +256,21 @@ class PostsHelper {
     // Comments
     // -----------------------------------------------------------------------
 
+    /** Comment rows with the writer and like counts; bind :cme to the viewer's id. */
     public static function commentSelect() {
-        return "SELECT c.*, u.name AS user_name, u.avatar AS user_avatar, u.role AS user_role
+        return "SELECT c.*, u.name AS user_name, u.avatar AS user_avatar, u.role AS user_role,
+                       (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.id) AS like_count,
+                       (SELECT COUNT(*) FROM comment_likes ml WHERE ml.comment_id = c.id AND ml.user_id = :cme) AS liked_by_me
                 FROM post_comments c JOIN users u ON u.id = c.user_id";
+    }
+
+    /** Deletes a comment, its replies, and their likes. */
+    public static function deleteComment($conn, $commentId) {
+        $conn->prepare("DELETE FROM comment_likes WHERE comment_id IN
+                        (SELECT id FROM post_comments WHERE id = :id OR parent_id = :pid)")
+             ->execute([':id' => $commentId, ':pid' => $commentId]);
+        $conn->prepare("DELETE FROM post_comments WHERE id = :id OR parent_id = :pid")
+             ->execute([':id' => $commentId, ':pid' => $commentId]);
     }
 
     /** Expects user_name / user_avatar / user_role joined in. Top-level comments get a `replies` list. */
@@ -250,6 +292,8 @@ class PostsHelper {
             ],
             'is_author'  => intval($row['user_id']) === intval($postAuthorId),
             'can_delete' => $mine || intval($postAuthorId) === intval($viewerId),
+            'like_count' => intval($row['like_count'] ?? 0),
+            'liked_by_me' => intval($row['liked_by_me'] ?? 0) > 0,
             'created_at' => self::iso($row['created_at']),
         ];
         if (empty($row['parent_id'])) {
@@ -263,7 +307,8 @@ class PostsHelper {
         $grouped = [];
         $ids = implode(',', array_map('intval', $parentIds));
         if ($ids === '') return $grouped;
-        $stmt = $conn->query(self::commentSelect() . " WHERE c.parent_id IN ($ids) ORDER BY c.id ASC");
+        $stmt = $conn->prepare(self::commentSelect() . " WHERE c.parent_id IN ($ids) ORDER BY c.id ASC");
+        $stmt->execute([':cme' => $viewerId]);
         foreach ($stmt->fetchAll() as $row) {
             $grouped[intval($row['parent_id'])][] = self::commentToApi($row, $viewerId, $postAuthorId);
         }
@@ -315,6 +360,7 @@ class PostsHelper {
     public static function notificationText($type) {
         $texts = [
             'like'     => 'liked your thread',
+            'comment_like' => 'liked your comment',
             'comment'  => 'commented on your thread',
             'reply'    => 'replied to your comment',
             'follow'   => 'started following you',
@@ -325,7 +371,7 @@ class PostsHelper {
 
     /**
      * Records a notification for $recipientId and pushes it (best effort).
-     * Likes and follows are recorded once per actor, so tapping on and off doesn't spam.
+     * Likes (of threads and comments) and follows are recorded once per actor, so tapping on and off doesn't spam.
      * @param array $actor users row with id and name
      */
     public static function notify($conn, $recipientId, $actor, $type, $postId = null, $commentId = null, $preview = '') {
@@ -337,6 +383,10 @@ class PostsHelper {
             if ($type === 'like') {
                 $dup = $conn->prepare("SELECT 1 FROM notifications WHERE user_id = :u AND actor_id = :a AND type = 'like' AND post_id = :p LIMIT 1");
                 $dup->execute([':u' => $recipientId, ':a' => $actorId, ':p' => $postId]);
+                if ($dup->fetchColumn()) return;
+            } elseif ($type === 'comment_like') {
+                $dup = $conn->prepare("SELECT 1 FROM notifications WHERE user_id = :u AND actor_id = :a AND type = 'comment_like' AND comment_id = :c LIMIT 1");
+                $dup->execute([':u' => $recipientId, ':a' => $actorId, ':c' => $commentId]);
                 if ($dup->fetchColumn()) return;
             } elseif ($type === 'follow') {
                 $dup = $conn->prepare("SELECT 1 FROM notifications WHERE user_id = :u AND actor_id = :a AND type = 'follow' LIMIT 1");

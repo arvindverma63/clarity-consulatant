@@ -7,6 +7,12 @@ import 'api_service.dart';
 
 typedef PostPage = ({List<Post> posts, bool hasMore});
 
+/// Thread order: newest first, or most reach (likes, comments, shares) first.
+enum ThreadSort { latest, top }
+
+/// Only threads posted in this time; [all] = no limit. Names match the API values.
+enum ThreadPeriod { day, week, month, all }
+
 /// Threads API client. Threads, likes, comments, follows and notifications are stored on our server.
 class PostsService {
   static final PostsService _instance = PostsService._internal();
@@ -59,18 +65,24 @@ class PostsService {
   // Threads
   // ---------------------------------------------------------------------------
 
-  /// Newest-first page of threads; null when the request failed.
+  /// A page of threads; null when the request failed.
   /// [mine] = the signed-in consultant's threads, [following] = consultants the user follows,
   /// [consultantId] = one consultant's threads, [query] = search text.
+  /// [sort]: newest first, or most reach first (paged with [offset] instead of [beforeId]).
+  /// [period]: only threads from the last day, week or month.
   Future<PostPage?> feed({
     int? beforeId,
+    int offset = 0,
     bool mine = false,
     bool following = false,
     int? consultantId,
     String? query,
+    ThreadSort sort = ThreadSort.latest,
+    ThreadPeriod period = ThreadPeriod.all,
   }) async {
     final d = await _get('index.php', {
-      if (beforeId != null) 'before_id': '$beforeId',
+      if (sort == ThreadSort.top) ...{'sort': 'top', 'offset': '$offset'} else if (beforeId != null) 'before_id': '$beforeId',
+      if (period != ThreadPeriod.all) 'period': period.name,
       if (mine) 'mine': '1',
       if (following) 'following': '1',
       if (consultantId != null) 'consultant_id': '$consultantId',
@@ -129,9 +141,18 @@ class PostsService {
   // Comments
   // ---------------------------------------------------------------------------
 
-  /// Newest top-level comments (oldest-first) with their replies. Use [beforeId] to load earlier ones.
-  Future<({List<PostComment> comments, bool hasMore, int total})?> comments(int postId, {int? beforeId}) async {
-    final d = await _get('comments.php', {'post_id': '$postId', if (beforeId != null) 'before_id': '$beforeId'});
+  /// Top-level comments with their replies. Newest: the latest page, shown oldest-first
+  /// (use [beforeId] to load earlier ones). Top: most-liked first (use [offset] for more).
+  Future<({List<PostComment> comments, bool hasMore, int total})?> comments(
+    int postId, {
+    int? beforeId,
+    bool top = false,
+    int offset = 0,
+  }) async {
+    final d = await _get('comments.php', {
+      'post_id': '$postId',
+      if (top) ...{'sort': 'top', 'offset': '$offset'} else if (beforeId != null) 'before_id': '$beforeId',
+    });
     if (d == null) return null;
     return (
       comments: _list(d['comments'], PostComment.fromJson),
@@ -169,6 +190,17 @@ class PostsService {
       );
     } catch (e) {
       return (null, null, _networkError);
+    }
+  }
+
+  /// Returns the comment's new like count, or null when the request failed.
+  Future<int?> setCommentLiked(int commentId, bool liked) async {
+    try {
+      final data = await _post('comment_like.php', {'comment_id': commentId, 'liked': liked});
+      if (data['success'] != true) return null;
+      return int.tryParse('${data['data']['like_count']}');
+    } catch (e) {
+      return null;
     }
   }
 

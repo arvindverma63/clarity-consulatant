@@ -24,9 +24,138 @@ class ThreadsScreen extends StatefulWidget {
 class _ThreadsScreenState extends State<ThreadsScreen> {
   final _service = PostsService();
   _Tab _tab = _Tab.all;
+  ThreadSort _sort = ThreadSort.latest;
+  ThreadPeriod _period = ThreadPeriod.all;
   GlobalKey<ThreadListState> _listKey = GlobalKey<ThreadListState>();
 
   bool get _isConsultant => ApiService().currentUser?.role == 'consultant';
+  bool get _isFiltered => _sort != ThreadSort.latest || _period != ThreadPeriod.all;
+
+  static String _sortLabel(ThreadSort s) => s == ThreadSort.top ? 'Most reach' : 'Newest';
+
+  static String _periodLabel(ThreadPeriod p) => switch (p) {
+        ThreadPeriod.day => 'Today',
+        ThreadPeriod.week => 'This week',
+        ThreadPeriod.month => 'This month',
+        ThreadPeriod.all => 'Any time',
+      };
+
+  void _applyFilters(ThreadSort sort, ThreadPeriod period) {
+    if (sort == _sort && period == _period) return;
+    setState(() {
+      _sort = sort;
+      _period = period;
+      _listKey = GlobalKey<ThreadListState>(); // reload with the new order
+    });
+  }
+
+  Future<void> _openFilters() async {
+    var sort = _sort;
+    var period = _period;
+    final apply = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final textTheme = Theme.of(ctx).textTheme;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Sort by', style: textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final s in ThreadSort.values)
+                        ChoiceChip(
+                          label: Text(_sortLabel(s)),
+                          selected: sort == s,
+                          onSelected: (_) => setSheet(() => sort = s),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Most reach puts threads with the most likes, comments and shares first.',
+                    style: textTheme.bodySmall?.copyWith(color: AppConstants.textSecondary),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Posted', style: textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in ThreadPeriod.values)
+                        ChoiceChip(
+                          label: Text(_periodLabel(p)),
+                          selected: period == p,
+                          onSelected: (_) => setSheet(() => period = p),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => setSheet(() {
+                            sort = ThreadSort.latest;
+                            period = ThreadPeriod.all;
+                          }),
+                          child: const Text('Reset'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Show threads')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (apply == true && mounted) _applyFilters(sort, period);
+  }
+
+  /// Shown above the threads while a sort or time filter is on.
+  Widget? _filterBar() {
+    if (!_isFiltered) return null;
+    final parts = [
+      if (_sort != ThreadSort.latest) _sortLabel(_sort),
+      if (_period != ThreadPeriod.all) _periodLabel(_period),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+      child: Row(
+        children: [
+          const Icon(Icons.tune_rounded, size: 18, color: AppConstants.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: InkWell(
+              onTap: _openFilters,
+              child: Text(
+                parts.join(' · '),
+                style: const TextStyle(fontWeight: FontWeight.w600, color: AppConstants.primaryDark),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => _applyFilters(ThreadSort.latest, ThreadPeriod.all),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -62,6 +191,17 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
   }
 
   Widget _empty() {
+    if (_period != ThreadPeriod.all) {
+      return EmptyState(
+        icon: Icons.filter_alt_off_outlined,
+        title: 'No threads from ${_periodLabel(_period).toLowerCase()}',
+        message: 'Try a longer time range.',
+        action: OutlinedButton(
+          onPressed: () => _applyFilters(_sort, ThreadPeriod.all),
+          child: const Text('Show any time'),
+        ),
+      );
+    }
     switch (_tab) {
       case _Tab.following:
         return const EmptyState(
@@ -100,6 +240,16 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
         title: const Text('Threads'),
         actions: [
           IconButton(icon: const Icon(Icons.search_rounded), tooltip: 'Search threads', onPressed: _openSearch),
+          IconButton(
+            tooltip: 'Sort & filter',
+            onPressed: _openFilters,
+            icon: Badge(
+              isLabelVisible: _isFiltered,
+              smallSize: 8,
+              backgroundColor: AppConstants.primary,
+              child: const Icon(Icons.tune_rounded),
+            ),
+          ),
           const NotificationBell(),
           const SizedBox(width: 4),
         ],
@@ -132,10 +282,14 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
           : null,
       body: ThreadList(
         key: _listKey,
-        loader: (beforeId) => _service.feed(
+        header: _filterBar(),
+        loader: (beforeId, offset) => _service.feed(
           beforeId: beforeId,
+          offset: offset,
           mine: tab == _Tab.mine,
           following: tab == _Tab.following,
+          sort: _sort,
+          period: _period,
         ),
         empty: _empty(),
         bottomPadding: _isConsultant ? 96 : 24,

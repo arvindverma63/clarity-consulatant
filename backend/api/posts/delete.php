@@ -42,9 +42,7 @@ try {
         if (intval($comment['user_id']) !== $userId && intval($comment['consultant_id']) !== $userId) {
             ResponseHelper::error("You can't delete this comment.", 403);
         }
-        // Replies go with the comment they belong to.
-        $conn->prepare("DELETE FROM post_comments WHERE id = :id OR parent_id = :pid")
-             ->execute([':id' => $commentId, ':pid' => $commentId]);
+        PostsHelper::deleteComment($conn, $commentId); // replies and likes go with it
         $counts = PostsHelper::counts($conn, intval($comment['post_id']));
         ResponseHelper::success("Comment deleted", ['comment_count' => $counts['comment_count']]);
     }

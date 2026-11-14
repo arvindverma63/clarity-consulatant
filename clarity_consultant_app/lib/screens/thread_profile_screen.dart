@@ -110,7 +110,7 @@ class _ThreadProfileScreenState extends State<ThreadProfileScreen> {
               key: _listKey,
               linkToAuthor: false,
               header: _header(p),
-              loader: (beforeId) => _service.feed(beforeId: beforeId, consultantId: p.id),
+              loader: (beforeId, _) => _service.feed(beforeId: beforeId, consultantId: p.id),
               empty: EmptyState(
                 icon: Icons.forum_outlined,
                 title: 'No threads yet',

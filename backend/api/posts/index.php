@@ -8,6 +8,8 @@
  *   following=1    only threads by consultants the user follows
  *   q              search in thread text, consultant name and title
  *   post_id        just this thread
+ *   sort=top       most reach first (likes + 2 x comments + 3 x shares); page with offset
+ *   period         day, week or month: only threads posted in that time
  */
 
 require_once __DIR__ . '/../../config/database.php';
@@ -37,6 +39,9 @@ try {
         'post_id'   => intval($_GET['post_id'] ?? 0),
         'following' => !empty($_GET['following']),
         'q'         => mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100),
+        'sort'      => ($_GET['sort'] ?? '') === 'top' ? 'top' : 'latest',
+        'since'     => PostsHelper::periodStart((string)($_GET['period'] ?? '')),
+        'offset'    => intval($_GET['offset'] ?? 0),
     ];
     if (!empty($_GET['mine'])) {
         $filters['consultant_id'] = $userId;

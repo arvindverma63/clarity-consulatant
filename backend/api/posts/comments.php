@@ -3,6 +3,8 @@
  * Comments on a thread, with one level of replies and an optional GIF or photo.
  * GET  /api/posts/comments.php?post_id=1&before_id=
  *      newest 30 top-level comments (returned oldest-first), each with its replies
+ * GET  /api/posts/comments.php?post_id=1&sort=top&offset=
+ *      most-liked top-level comments first, 30 per page
  * POST /api/posts/comments.php
  *      { "post_id": 1, "body": "Nice", "parent_id": 5,
  *        "gif_url": "<Giphy media URL>", "gif_w": 200, "gif_h": 150,   (or)
@@ -38,22 +40,30 @@ try {
     if ($method === 'GET') {
         $postId = intval($_GET['post_id'] ?? 0);
         $beforeId = intval($_GET['before_id'] ?? 0);
+        $top = ($_GET['sort'] ?? 'newest') === 'top';
         $post = PostsHelper::requirePost($conn, $postId);
         $authorId = intval($post['consultant_id']);
 
-        $params = [':p' => $postId];
-        $before = '';
-        if ($beforeId > 0) {
-            $before = "AND c.id < :before";
-            $params[':before'] = $beforeId;
-        }
+        $params = [':p' => $postId, ':cme' => $userId];
         $take = COMMENTS_PAGE + 1;
-        $stmt = $conn->prepare(PostsHelper::commentSelect() . "
-            WHERE c.post_id = :p AND c.parent_id IS NULL $before ORDER BY c.id DESC LIMIT $take");
+        if ($top) {
+            // Most-liked first; page with offset.
+            $offset = max(0, intval($_GET['offset'] ?? 0));
+            $sql = "WHERE c.post_id = :p AND c.parent_id IS NULL ORDER BY like_count DESC, c.id DESC LIMIT $take OFFSET $offset";
+        } else {
+            $before = '';
+            if ($beforeId > 0) {
+                $before = "AND c.id < :before";
+                $params[':before'] = $beforeId;
+            }
+            $sql = "WHERE c.post_id = :p AND c.parent_id IS NULL $before ORDER BY c.id DESC LIMIT $take";
+        }
+        $stmt = $conn->prepare(PostsHelper::commentSelect() . " $sql");
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
         $hasMore = count($rows) > COMMENTS_PAGE;
-        $rows = array_reverse(array_slice($rows, 0, COMMENTS_PAGE));
+        $rows = array_slice($rows, 0, COMMENTS_PAGE);
+        if (!$top) $rows = array_reverse($rows); // newest page, shown oldest-first
 
         $replies = PostsHelper::repliesFor($conn, array_column($rows, 'id'), $userId, $authorId);
         $comments = [];
@@ -63,6 +73,7 @@ try {
         $counts = PostsHelper::counts($conn, $postId);
         ResponseHelper::success("Comments", [
             'comments' => $comments, 'has_more' => $hasMore, 'comment_count' => $counts['comment_count'],
+            'sort' => $top ? 'top' : 'newest',
         ]);
     }
 
@@ -119,7 +130,7 @@ try {
     $commentId = intval($conn->lastInsertId());
 
     $stmt = $conn->prepare(PostsHelper::commentSelect() . " WHERE c.id = :id");
-    $stmt->execute([':id' => $commentId]);
+    $stmt->execute([':id' => $commentId, ':cme' => $userId]);
     $comment = PostsHelper::commentToApi($stmt->fetch(), $userId, $authorId);
 
     $preview = $body !== '' ? $body : 'GIF';

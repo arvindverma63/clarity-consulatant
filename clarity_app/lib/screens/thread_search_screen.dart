@@ -78,7 +78,7 @@ class _ThreadSearchScreenState extends State<ThreadSearchScreen> {
             )
           : ThreadList(
               key: ValueKey(query),
-              loader: (beforeId) => PostsService().feed(beforeId: beforeId, query: query),
+              loader: (beforeId, _) => PostsService().feed(beforeId: beforeId, query: query),
               empty: EmptyState(
                 icon: Icons.search_off_rounded,
                 title: 'No threads found',

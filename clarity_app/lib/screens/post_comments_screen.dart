@@ -29,6 +29,10 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   bool _loadingEarlier = false;
   bool _sending = false;
 
+  /// Most-liked first instead of newest.
+  bool _top = false;
+  int _loadToken = 0;
+
   /// The comment being replied to (a top-level comment or one of its replies).
   PostComment? _replyTo;
 
@@ -56,9 +60,10 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   String _name(PostComment c) => c.userName.trim().isEmpty ? 'User' : c.userName.trim();
 
   Future<void> _load() async {
+    final token = ++_loadToken;
     setState(() => _failed = false);
-    final page = await _service.comments(widget.post.id);
-    if (!mounted) return;
+    final page = await _service.comments(widget.post.id, top: _top);
+    if (!mounted || token != _loadToken) return;
     setState(() {
       if (page == null) {
         _failed = _comments == null;
@@ -70,20 +75,59 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     });
   }
 
-  Future<void> _loadEarlier() async {
+  /// Newest: earlier comments go on top. Top: less-liked comments go at the bottom.
+  Future<void> _loadMore() async {
     final comments = _comments;
     if (comments == null || comments.isEmpty || _loadingEarlier) return;
+    final token = _loadToken;
     setState(() => _loadingEarlier = true);
-    final page = await _service.comments(widget.post.id, beforeId: comments.first.id);
-    if (!mounted) return;
+    final page = _top
+        ? await _service.comments(widget.post.id, top: true, offset: comments.length)
+        : await _service.comments(widget.post.id, beforeId: comments.first.id);
+    if (!mounted || token != _loadToken) return;
     setState(() {
       _loadingEarlier = false;
       if (page != null) {
-        comments.insertAll(0, page.comments);
+        if (_top) {
+          final seen = comments.map((c) => c.id).toSet();
+          comments.addAll(page.comments.where((c) => !seen.contains(c.id)));
+        } else {
+          comments.insertAll(0, page.comments);
+        }
         _hasMore = page.hasMore;
       }
     });
-    if (page == null) _toast('Could not load earlier comments.');
+    if (page == null) _toast('Could not load more comments.');
+  }
+
+  void _setTop(bool top) {
+    if (top == _top) return;
+    setState(() {
+      _top = top;
+      _comments = null;
+      _hasMore = false;
+      _loadingEarlier = false;
+    });
+    _load();
+  }
+
+  Future<void> _toggleLike(PostComment comment) async {
+    final liked = !comment.likedByMe;
+    setState(() {
+      comment.likedByMe = liked;
+      comment.likeCount += liked ? 1 : -1;
+    });
+    final count = await _service.setCommentLiked(comment.id, liked);
+    if (!mounted) return;
+    if (count == null) {
+      setState(() {
+        comment.likedByMe = !liked;
+        comment.likeCount += liked ? -1 : 1;
+      });
+      _toast('Could not update your like.');
+    } else if (comment.likedByMe == liked) {
+      setState(() => comment.likeCount = count);
+    }
   }
 
   void _startReply(PostComment comment) {
@@ -129,7 +173,8 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
       if (parent != null) {
         parent.replies.add(comment);
       } else if (comment.parentId == null) {
-        comments.add(comment);
+        // Top: your new comment goes first so you can see it. Newest: it goes last.
+        _top ? comments.insert(0, comment) : comments.add(comment);
       }
       widget.post.commentCount = total ?? widget.post.commentCount + 1;
     });
@@ -140,7 +185,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     if (comment.parentId == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) {
-          _scroll.animateTo(_scroll.position.maxScrollExtent,
+          _scroll.animateTo(_top ? 0 : _scroll.position.maxScrollExtent,
               duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
         }
       });
@@ -196,7 +241,30 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     final count = widget.post.commentCount;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: Text(count > 0 ? 'Comments ($count)' : 'Comments')),
+      appBar: AppBar(
+        title: Text(count > 0 ? 'Comments ($count)' : 'Comments'),
+        actions: [
+          PopupMenuButton<bool>(
+            tooltip: 'Sort comments',
+            initialValue: _top,
+            onSelected: _setTop,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: true, child: Text('Top comments')),
+              PopupMenuItem(value: false, child: Text('Newest')),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_top ? 'Top' : 'Newest', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const Icon(Icons.arrow_drop_down_rounded),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(child: _list()),
@@ -225,22 +293,27 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
       );
     }
 
-    final offset = _hasMore ? 1 : 0;
+    // "Load more" sits above the list for Newest (earlier comments) and below it for Top.
+    final moreRow = _hasMore ? 1 : 0;
+    final offset = _top ? 0 : moreRow;
+    Widget loadMoreButton() => Center(
+          child: _loadingEarlier
+              ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : TextButton(
+                  onPressed: _loadMore,
+                  child: Text(_top ? 'Show more comments' : 'Show earlier comments'),
+                ),
+        );
     return ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: comments.length + offset,
+      itemCount: comments.length + moreRow,
       itemBuilder: (context, i) {
-        if (i < offset) {
-          return Center(
-            child: _loadingEarlier
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                  )
-                : TextButton(onPressed: _loadEarlier, child: const Text('Show earlier comments')),
-          );
-        }
+        if (!_top && i < offset) return loadMoreButton();
+        if (_top && i >= comments.length) return loadMoreButton();
         final c = comments[i - offset];
         return Column(
           key: ValueKey(c.id),
@@ -265,6 +338,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
         avatarSize: reply ? 28 : 36,
         highlighted: _replyTo == c,
         onReply: () => _startReply(c),
+        onLike: () => _toggleLike(c),
         onDelete: c.canDelete ? () => _delete(c) : null,
         onOpenProfile: c.isConsultant ? () => _openProfile(c) : null,
       );
@@ -355,6 +429,7 @@ class _CommentTile extends StatelessWidget {
   final double avatarSize;
   final bool highlighted;
   final VoidCallback onReply;
+  final VoidCallback onLike;
   final VoidCallback? onDelete;
   final VoidCallback? onOpenProfile;
 
@@ -364,6 +439,7 @@ class _CommentTile extends StatelessWidget {
     required this.avatarSize,
     required this.highlighted,
     required this.onReply,
+    required this.onLike,
     this.onDelete,
     this.onOpenProfile,
   });
@@ -373,9 +449,10 @@ class _CommentTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     const linkStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.textSecondary);
 
+    final liked = comment.likedByMe;
     return Container(
       color: highlighted ? AppConstants.primarySoft : null,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -443,6 +520,37 @@ class _CommentTile extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+          ),
+          // Like, Instagram-style: heart on the right with the count under it.
+          Semantics(
+            button: true,
+            label: liked ? 'Unlike comment' : 'Like comment',
+            child: InkWell(
+              onTap: onLike,
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                width: 44,
+                height: 48,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      size: 18,
+                      color: liked ? AppConstants.callHangup : AppConstants.textMuted,
+                    ),
+                    if (comment.likeCount > 0)
+                      Text(
+                        '${comment.likeCount}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: liked ? AppConstants.callHangup : AppConstants.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

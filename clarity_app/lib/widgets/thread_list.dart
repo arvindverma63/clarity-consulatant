@@ -13,8 +13,9 @@ import 'ui.dart';
 /// share, follow, delete and opening the author's profile. Used by the feed, search,
 /// a professional's profile and the single-thread screen.
 class ThreadList extends StatefulWidget {
-  /// Loads a page; [beforeId] is null for the first page.
-  final Future<PostPage?> Function(int? beforeId) loader;
+  /// Loads a page: [beforeId] is the last thread shown (null for the first page) and
+  /// [offset] how many are shown. Newest-first lists page by id, most-reach lists by offset.
+  final Future<PostPage?> Function(int? beforeId, int offset) loader;
 
   /// Shown above the threads and scrolls with them.
   final Widget? header;
@@ -71,7 +72,7 @@ class ThreadListState extends State<ThreadList> {
 
   Future<void> reload() async {
     final token = ++_loadToken;
-    final page = await widget.loader(null);
+    final page = await widget.loader(null, 0);
     if (!mounted || token != _loadToken) return;
     setState(() {
       _failed = page == null && _posts == null;
@@ -108,12 +109,14 @@ class ThreadListState extends State<ThreadList> {
     if (posts == null || posts.isEmpty) return;
     final token = _loadToken;
     setState(() => _loadingMore = true);
-    final page = await widget.loader(posts.last.id);
+    final page = await widget.loader(posts.last.id, posts.length);
     if (!mounted || token != _loadToken) return;
     setState(() {
       _loadingMore = false;
       if (page != null) {
-        posts.addAll(page.posts);
+        // Reach order can shift between pages (new likes), so skip threads already shown.
+        final shown = posts.map((p) => p.id).toSet();
+        posts.addAll(page.posts.where((p) => !shown.contains(p.id)));
         _hasMore = page.hasMore;
       }
     });
