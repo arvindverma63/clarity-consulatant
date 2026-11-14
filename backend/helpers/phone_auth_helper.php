@@ -1,6 +1,6 @@
 <?php
 /**
- * Phone OTP (Twilio Verify) + guest login helpers.
+ * Phone OTP (MSG91, with Twilio Verify as a fallback) + guest login helpers.
  *
  * Phone and guest users are stored in the existing `users` table using a
  * synthetic email (e.g. 919876543210@phone.clarity.app) so no schema change is needed.
@@ -52,15 +52,120 @@ class PhoneAuthHelper {
         return $stmt->fetch() ?: null;
     }
 
+    // -----------------------------------------------------------------------
+    // OTP providers: MSG91 when its keys are saved in Admin -> API keys, otherwise Twilio.
+    // -----------------------------------------------------------------------
+
+    const OTP_LENGTH = 6;
+    const OTP_EXPIRY_MINUTES = 10;
+
+    /** 'msg91', 'twilio', or null when neither is configured. */
+    public static function otpProvider() {
+        if (AppSettings::get('msg91_auth_key') && AppSettings::get('msg91_template_id')) return 'msg91';
+        if (AppSettings::get('twilio_account_sid') && AppSettings::get('twilio_auth_token') && AppSettings::get('twilio_verify_service_sid')) return 'twilio';
+        return null;
+    }
+
+    private static function requireProvider() {
+        $provider = self::otpProvider();
+        if (!$provider) {
+            ResponseHelper::error("OTP service is not configured. Add MSG91 keys in Admin → API keys.", 500);
+        }
+        return $provider;
+    }
+
+    /** Sends a code by SMS. Returns null on success, or [message, httpStatus] on failure. */
+    public static function sendOtp($e164) {
+        if (self::requireProvider() === 'msg91') {
+            list($status, $body) = self::msg91Request('POST', 'otp', [
+                'template_id' => AppSettings::get('msg91_template_id'),
+                'mobile'      => ltrim($e164, '+'),
+                'otp_length'  => self::OTP_LENGTH,
+                'otp_expiry'  => self::OTP_EXPIRY_MINUTES,
+            ]);
+            return self::interpretMsg91Send($status, $body);
+        }
+
+        list($status, $body) = self::twilioVerify('Verifications', ['To' => $e164, 'Channel' => 'sms']);
+        if ($status >= 200 && $status < 300) return null;
+        return ['Could not send OTP: ' . ($body['message'] ?? 'Failed to send OTP.'), $status === 429 ? 429 : 400];
+    }
+
+    /** Checks a code. Returns null when it is correct, or [message, httpStatus] otherwise. */
+    public static function verifyOtp($e164, $code) {
+        if (self::requireProvider() === 'msg91') {
+            list($status, $body) = self::msg91Request('GET', 'otp/verify', [
+                'mobile' => ltrim($e164, '+'),
+                'otp'    => $code,
+            ]);
+            return self::interpretMsg91Verify($status, $body);
+        }
+
+        list($status, $body) = self::twilioVerify('VerificationCheck', ['To' => $e164, 'Code' => $code]);
+        if ($status === 404) return ['OTP expired. Please request a new one.', 400];
+        if ($status < 200 || $status >= 300 || ($body['status'] ?? '') !== 'approved') {
+            return ['Incorrect OTP. Please try again.', 401];
+        }
+        return null;
+    }
+
+    /** MSG91 answers HTTP 200 for most errors, with {"type":"error","message":"..."}. */
+    public static function interpretMsg91Send($status, $body) {
+        if ($status >= 200 && $status < 300 && ($body['type'] ?? '') === 'success') return null;
+        $msg = (string)($body['message'] ?? 'Failed to send OTP.');
+        error_log("MSG91 send failed ($status): $msg");
+        if ($status === 401 || stripos($msg, 'auth') !== false) {
+            return ['OTP service rejected our credentials. Please try again later.', 502];
+        }
+        if ($status === 429 || stripos($msg, 'limit') !== false) {
+            return ['Too many OTP requests. Please wait a few minutes and try again.', 429];
+        }
+        return ['Could not send OTP: ' . $msg, 400];
+    }
+
+    public static function interpretMsg91Verify($status, $body) {
+        if ($status >= 200 && $status < 300 && ($body['type'] ?? '') === 'success') return null;
+        $msg = strtolower((string)($body['message'] ?? ''));
+        if (strpos($msg, 'expire') !== false || strpos($msg, 'already verified') !== false || strpos($msg, 'not found') !== false) {
+            return ['OTP expired. Please request a new one.', 400];
+        }
+        if (strpos($msg, 'limit') !== false) {
+            return ['Too many wrong attempts. Please request a new OTP.', 429];
+        }
+        if ($status === 401 || strpos($msg, 'auth') !== false) {
+            error_log("MSG91 verify auth failure ($status): $msg");
+            return ['OTP service rejected our credentials. Please try again later.', 502];
+        }
+        return ['Incorrect OTP. Please try again.', 401];
+    }
+
+    /** Calls the MSG91 OTP API (v5). Returns [httpStatus, decodedBody]. */
+    private static function msg91Request($method, $path, array $query) {
+        $url = 'https://control.msg91.com/api/v5/' . $path . '?' . http_build_query($query);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_CUSTOMREQUEST  => $method,
+            CURLOPT_HTTPHEADER     => ['authkey: ' . AppSettings::get('msg91_auth_key'), 'Accept: application/json', 'Content-Type: application/json'],
+            CURLOPT_POSTFIELDS     => $method === 'POST' ? '{}' : null,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 15,
+        ]);
+        $body = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        if ($body === false) {
+            ResponseHelper::error("Could not reach OTP service: " . $err, 502);
+        }
+        return [$status, json_decode($body, true) ?: []];
+    }
+
     /** Calls a Twilio Verify endpoint. Returns [httpStatus, decodedBody]. */
-    public static function twilioVerify($path, array $fields) {
+    private static function twilioVerify($path, array $fields) {
         $sid     = AppSettings::get('twilio_account_sid');
         $token   = AppSettings::get('twilio_auth_token');
         $service = AppSettings::get('twilio_verify_service_sid');
-
-        if (!$sid || !$token || !$service) {
-            ResponseHelper::error("OTP service is not configured. Add Twilio credentials in Admin → OTP Settings.", 500);
-        }
 
         $url = "https://verify.twilio.com/v2/Services/{$service}/{$path}";
         $ch = curl_init($url);

@@ -8,7 +8,11 @@ require __DIR__ . '/_layout.php';
 require_once __DIR__ . '/../helpers/settings.php';
 
 $groups = [
-    'Twilio (SMS sign-in codes)' => [
+    'MSG91 (SMS sign-in codes)' => [
+        'msg91_auth_key'    => ['label' => 'Auth key', 'secret' => true],
+        'msg91_template_id' => ['label' => 'OTP template ID', 'secret' => false, 'placeholder' => 'From MSG91 → OTP → Templates (DLT-approved)'],
+    ],
+    'Twilio (backup for sign-in codes, used only if MSG91 is not set)' => [
         'twilio_account_sid'        => ['label' => 'Account SID', 'secret' => false, 'placeholder' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],
         'twilio_auth_token'         => ['label' => 'Auth token', 'secret' => true],
         'twilio_verify_service_sid' => ['label' => 'Verify service SID', 'secret' => false, 'placeholder' => 'VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'],

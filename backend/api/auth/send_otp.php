@@ -1,6 +1,6 @@
 <?php
 /**
- * Send OTP via SMS (Twilio Verify)
+ * Send OTP via SMS (MSG91, or Twilio Verify if MSG91 isn't configured)
  * Endpoint: POST /api/auth/send_otp.php
  * Body: { "phone": "9876543210" }  (10 digits = +91, or full E.164)
  */
@@ -33,14 +33,8 @@ if (trim($input['expected_role'] ?? '') === 'consultant') {
     }
 }
 
-list($status, $body) = PhoneAuthHelper::twilioVerify('Verifications', [
-    'To'      => $phone,
-    'Channel' => 'sms',
-]);
-
-if ($status >= 200 && $status < 300) {
+$error = PhoneAuthHelper::sendOtp($phone);
+if ($error === null) {
     ResponseHelper::success("OTP sent to {$phone}", ['phone' => $phone]);
 }
-
-$msg = $body['message'] ?? 'Failed to send OTP.';
-ResponseHelper::error("Could not send OTP: {$msg}", $status === 429 ? 429 : 400);
+ResponseHelper::error($error[0], $error[1]);

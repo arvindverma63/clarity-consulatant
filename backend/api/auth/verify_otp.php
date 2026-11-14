@@ -28,16 +28,9 @@ if (!preg_match('/^\d{4,10}$/', $code)) {
     ResponseHelper::error("Enter the OTP you received.", 422);
 }
 
-list($status, $body) = PhoneAuthHelper::twilioVerify('VerificationCheck', [
-    'To'   => $phone,
-    'Code' => $code,
-]);
-
-if ($status === 404) {
-    ResponseHelper::error("OTP expired. Please request a new one.", 400);
-}
-if ($status < 200 || $status >= 300 || ($body['status'] ?? '') !== 'approved') {
-    ResponseHelper::error("Incorrect OTP. Please try again.", 401);
+$error = PhoneAuthHelper::verifyOtp($phone, $code);
+if ($error !== null) {
+    ResponseHelper::error($error[0], $error[1]);
 }
 
 $conn = (new Database())->getConnection();
