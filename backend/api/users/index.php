@@ -6,7 +6,8 @@
  *
  * Privacy: anyone (including unauthenticated callers and clients) only sees consultants.
  * Consultants and admins with a valid Bearer token may also list clients.
- * Email addresses are never returned (phone/guest accounts store the phone number there).
+ * Email addresses are never returned (phone/guest accounts store the phone number there),
+ * and neither are phone numbers. Guest accounts are not listed.
  */
 
 require_once __DIR__ . '/../../config/database.php';
@@ -45,9 +46,16 @@ try {
         $where[] = "role = 'consultant'";
     }
 
+    // Guest accounts have no name or way to follow up, so they're not listed.
+    $where[] = "NOT (role = 'client' AND email LIKE '%@guest.clarity.app')";
+
     if (!empty($search)) {
-        $where[] = "(name LIKE :search OR title LIKE :search OR category LIKE :search)";
-        $params[':search'] = '%' . $search . '%';
+        // Separate placeholders: MySQL with native prepares rejects a reused name.
+        $where[] = "(name LIKE :s1 OR title LIKE :s2 OR category LIKE :s3)";
+        $like = '%' . $search . '%';
+        $params[':s1'] = $like;
+        $params[':s2'] = $like;
+        $params[':s3'] = $like;
     }
 
     $sql = "
@@ -55,6 +63,7 @@ try {
         FROM users
         WHERE " . implode(" AND ", $where) . "
         ORDER BY is_online DESC, rating DESC, id DESC
+        LIMIT 300
     ";
 
     $stmt = $conn->prepare($sql);

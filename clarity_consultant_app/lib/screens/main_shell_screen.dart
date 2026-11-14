@@ -8,6 +8,7 @@ import 'settings_screen.dart';
 import 'login_screen.dart';
 import 'chats_screen.dart';
 import 'threads_screen.dart';
+import 'clients_screen.dart';
 import 'notifications_screen.dart';
 import '../services/posts_service.dart';
 import '../constants.dart';
@@ -31,6 +32,7 @@ class ShellTab {
   static const settings = 4;
   static const messages = 5;
   static const threads = 6;
+  static const clients = 7;
 }
 
 class MainShellScreen extends StatefulWidget {
@@ -194,6 +196,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           SettingsScreen(onOpenDrawer: _openDrawer),
           ChatsScreen(onOpenDrawer: _openDrawer),
           ThreadsScreen(onOpenDrawer: _openDrawer),
+          ClientsScreen(onOpenDrawer: _openDrawer),
         ],
       ),
     );
@@ -274,6 +277,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     onTap: _openNotifications,
                   ),
                   _item(ShellTab.messages, Icons.chat_bubble_outline_rounded, 'Messages', badge: ChatService().unreadCount),
+                  _item(ShellTab.clients, Icons.people_outline_rounded, 'Clients'),
                   _item(ShellTab.history, Icons.history_rounded, 'Call history'),
                   _item(ShellTab.earnings, Icons.account_balance_wallet_outlined, 'Earnings & payouts'),
                   const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),

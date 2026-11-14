@@ -176,34 +176,27 @@ class ApiService {
     return null;
   }
 
-  Future<List<UserModel>> getUsers({String? role, String? search}) async {
-    final queryParams = <String, String>{};
-    if (role != null && role.isNotEmpty && role != 'all') {
-      queryParams['role'] = role;
-    }
-    if (search != null && search.isNotEmpty) {
-      queryParams['search'] = search;
-    }
-
-    final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/users/index.php')
-        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-
+  /// Clients the consultant can message (no guests; no phone numbers or emails).
+  /// Returns null when the request failed.
+  Future<List<UserModel>?> getClients({String? search}) async {
+    final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/users/index.php').replace(queryParameters: {
+      'role': 'client',
+      if (search != null && search.isNotEmpty) 'search': search,
+    });
     try {
-      // Auth lets consultants list clients too; without it the API returns consultants only.
-      final response = await http.get(uri, headers: _headers(needsAuth: true));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['success'] == true && data['data']['users'] != null) {
-          final list = (data['data']['users'] as List)
-              .map((item) => UserModel.fromJson(item))
-              .toList();
-          return list;
-        }
+      // The token is what lets a consultant see clients; without it the API lists consultants only.
+      final response = await http.get(uri, headers: _headers(needsAuth: true)).timeout(const Duration(seconds: 30));
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return ((data['data']['users'] as List?) ?? [])
+            .map((item) => UserModel.fromJson(Map<String, dynamic>.from(item)))
+            .where((u) => u.role == 'client')
+            .toList();
       }
     } catch (e) {
-      debugPrint('Error getting users: $e');
+      debugPrint('Error getting clients: $e');
     }
-    return [];
+    return null;
   }
 
   Future<Map<String, dynamic>?> getProfileWithStats() async {
