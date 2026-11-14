@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+
 import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/call_notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/clarity_logo.dart';
+import '../widgets/google_sign_in_button.dart';
 import 'main_shell_screen.dart';
 
-/// Client sign-in: mobile number + SMS OTP, or continue as guest.
+/// Client sign-in: Google (and mobile number + SMS code when enabled), or continue as guest.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -23,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _otpSent = false;
   bool _isLoading = false;
   bool _isGuestLoading = false;
+  bool _isGoogleLoading = false;
 
   @override
   void dispose() {
@@ -31,16 +34,13 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  bool get _busy => _isLoading || _isGuestLoading;
+  bool get _busy => _isLoading || _isGuestLoading || _isGoogleLoading;
   String get _phone => _phoneController.text.trim();
 
   void _showMessage(String text, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(text),
-        backgroundColor: isError ? AppConstants.callHangup : null,
-      ));
+      ..showSnackBar(SnackBar(content: Text(text), backgroundColor: isError ? AppConstants.callHangup : null));
   }
 
   Future<void> _sendOtp() async {
@@ -81,6 +81,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() => _isGoogleLoading = true);
+    final result = await ApiService().googleLogin();
+    if (!mounted) return;
+    setState(() => _isGoogleLoading = false);
+
+    if (result['success'] == true) {
+      _goHome();
+    } else if (result['cancelled'] != true) {
+      _showMessage(result['message'] ?? 'Google sign-in failed.', isError: true);
+    }
+  }
+
   Future<void> _continueAsGuest() async {
     setState(() => _isGuestLoading = true);
     final result = await ApiService().guestLogin();
@@ -95,9 +108,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _goHome() {
-    FirebaseMessaging.instance.getToken().then((token) {
-      if (token != null) CallNotificationService().saveDeviceToken(token);
-    }).catchError((_) {});
+    FirebaseMessaging.instance
+        .getToken()
+        .then((token) {
+          if (token != null) CallNotificationService().saveDeviceToken(token);
+        })
+        .catchError((_) {});
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
@@ -131,10 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: urlController,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'API base URL',
-                prefixIcon: Icon(Icons.link_rounded),
-              ),
+              decoration: const InputDecoration(labelText: 'API base URL', prefixIcon: Icon(Icons.link_rounded)),
             ),
             const SizedBox(height: AppSpacing.lg),
             ElevatedButton(
@@ -174,83 +187,90 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: AppSpacing.lg),
             const Align(alignment: Alignment.centerLeft, child: ClarityLogo(size: 48)),
             const SizedBox(height: AppSpacing.xl),
-            Text(
-              _otpSent ? 'Enter verification code' : 'Welcome to Ank Talks',
-              style: textTheme.headlineSmall,
-            ),
+            Text(_otpSent ? 'Enter verification code' : 'Welcome to Ank Talks', style: textTheme.headlineSmall),
             const SizedBox(height: AppSpacing.sm),
             Text(
               _otpSent
                   ? 'We sent a 6-digit code to +91 $_phone.'
-                  : 'Sign in with your mobile number to talk to verified experts.',
+                  : (AppConstants.phoneLoginEnabled
+                        ? 'Sign in with your mobile number to talk to verified experts.'
+                        : 'Sign in with your Google account to talk to verified experts.'),
               style: textTheme.bodyLarge?.copyWith(color: AppConstants.textSecondary, height: 1.4),
             ),
             const SizedBox(height: AppSpacing.xxl),
 
-            if (!_otpSent)
-              TextField(
-                controller: _phoneController,
-                enabled: !_busy,
-                autofocus: true,
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: textTheme.titleMedium,
-                onSubmitted: (_) => _sendOtp(),
-                decoration: const InputDecoration(
-                  labelText: 'Mobile number',
-                  counterText: '',
-                  prefixIcon: Padding(
-                    padding: EdgeInsets.only(left: 16, right: 8),
-                    child: Text('+91', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            if (!AppConstants.phoneLoginEnabled)
+              GoogleSignInButton(onPressed: _busy ? null : _signInWithGoogle, loading: _isGoogleLoading)
+            else ...[
+              if (!_otpSent)
+                TextField(
+                  controller: _phoneController,
+                  enabled: !_busy,
+                  autofocus: true,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 10,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: textTheme.titleMedium,
+                  onSubmitted: (_) => _sendOtp(),
+                  decoration: const InputDecoration(
+                    labelText: 'Mobile number',
+                    counterText: '',
+                    prefixIcon: Padding(
+                      padding: EdgeInsets.only(left: 16, right: 8),
+                      child: Text('+91', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
+                    prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
                   ),
-                  prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
+                )
+              else
+                TextField(
+                  controller: _otpController,
+                  enabled: !_busy,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  textAlign: TextAlign.center,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  onSubmitted: (_) => _verifyOtp(),
+                  style: textTheme.headlineSmall?.copyWith(letterSpacing: 12),
+                  decoration: const InputDecoration(counterText: '', hintText: '••••••'),
                 ),
-              )
-            else
-              TextField(
-                controller: _otpController,
-                enabled: !_busy,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                textAlign: TextAlign.center,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                autofillHints: const [AutofillHints.oneTimeCode],
-                onSubmitted: (_) => _verifyOtp(),
-                style: textTheme.headlineSmall?.copyWith(letterSpacing: 12),
-                decoration: const InputDecoration(counterText: '', hintText: '••••••'),
-              ),
-            const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.lg),
 
-            ElevatedButton(
-              onPressed: _busy ? null : (_otpSent ? _verifyOtp : _sendOtp),
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                    )
-                  : Text(_otpSent ? 'Verify and continue' : 'Send code'),
-            ),
-
-            if (_otpSent) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(onPressed: _busy ? null : _changeNumber, child: const Text('Change number')),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () {
-                            _otpController.clear();
-                            _sendOtp();
-                          },
-                    child: const Text('Resend code'),
-                  ),
-                ],
+              ElevatedButton(
+                onPressed: _busy ? null : (_otpSent ? _verifyOtp : _sendOtp),
+                child: _isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : Text(_otpSent ? 'Verify and continue' : 'Send code'),
               ),
+
+              if (_otpSent) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(onPressed: _busy ? null : _changeNumber, child: const Text('Change number')),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              _otpController.clear();
+                              _sendOtp();
+                            },
+                      child: const Text('Resend code'),
+                    ),
+                  ],
+                ),
+              ],
+              if (!_otpSent) ...[
+                const SizedBox(height: AppSpacing.md),
+                GoogleSignInButton(onPressed: _busy ? null : _signInWithGoogle, loading: _isGoogleLoading),
+              ],
             ],
 
             const SizedBox(height: AppSpacing.xl),

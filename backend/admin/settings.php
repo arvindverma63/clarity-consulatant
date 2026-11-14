@@ -8,6 +8,9 @@ require __DIR__ . '/_layout.php';
 require_once __DIR__ . '/../helpers/settings.php';
 
 $groups = [
+    'Google sign-in' => [
+        'google_web_client_id' => ['label' => 'Web client ID', 'secret' => false, 'placeholder' => 'xxxxxxxx.apps.googleusercontent.com (client_type 3 in google-services.json)'],
+    ],
     'MSG91 (SMS sign-in codes)' => [
         'msg91_auth_key'     => ['label' => 'Auth key', 'secret' => true],
         'msg91_widget_id'    => ['label' => 'OTP widget ID', 'secret' => false, 'placeholder' => 'From MSG91 → OTP → Widget'],

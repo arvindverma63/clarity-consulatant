@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
 import '../models/call_session_model.dart';
+import 'google_auth.dart';
 import 'msg91_otp.dart';
 
 class ApiService {
@@ -107,8 +108,21 @@ class ApiService {
       'access_token': ?accessToken,
       'expected_role': 'consultant',
     });
+    if (result['success'] == true) Msg91Otp.reset();
+    return _saveSession(result);
+  }
+
+  /// Signs in with Google. The Gmail must be linked to a consultant account in Admin.
+  Future<Map<String, dynamic>> googleLogin() async {
+    final (idToken, error) = await GoogleAuth.signIn();
+    if (idToken == null) return {'success': false, 'cancelled': error == null, 'message': error};
+    final result = await _postJson('auth/google_login.php', {'id_token': idToken, 'expected_role': 'consultant'});
+    if (result['success'] != true) await GoogleAuth.signOut();
+    return _saveSession(result);
+  }
+
+  Future<Map<String, dynamic>> _saveSession(Map<String, dynamic> result) async {
     if (result['success'] != true) return result;
-    Msg91Otp.reset();
     _authToken = result['data']['token'];
     _currentUser = UserModel.fromJson(result['data']['user']);
     final prefs = await SharedPreferences.getInstance();
@@ -319,6 +333,7 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
     await prefs.remove('current_user');
+    await GoogleAuth.signOut();
   }
 
   // --- Consultants Endpoints ---

@@ -5,6 +5,9 @@ class AppConstants {
   static const String defaultApiBaseUrl = 'https://darkorange-mink-211762.hostingersite.com/backend';
   static String apiBaseUrl = defaultApiBaseUrl;
 
+  // Phone (SMS code) sign-in is hidden until MSG91 SMS delivery (DLT) is approved.
+  static const bool phoneLoginEnabled = false;
+
   // WebRTC STUN / TURN Ice Servers
   static final Map<String, dynamic> rtcConfiguration = {
     'iceServers': [

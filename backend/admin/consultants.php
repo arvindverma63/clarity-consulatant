@@ -6,7 +6,9 @@
 
 require __DIR__ . '/_layout.php';
 require_once __DIR__ . '/../helpers/phone_auth_helper.php';
+require_once __DIR__ . '/../helpers/google_auth_helper.php';
 PhoneAuthHelper::ensurePhoneColumn($conn);
+GoogleAuthHelper::ensureColumn($conn);
 
 function phoneTaken($conn, $phone, $exceptId = 0) {
     $s = $conn->prepare("SELECT id FROM users WHERE phone = :p AND id <> :id LIMIT 1");
@@ -26,6 +28,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($phone && phoneTaken($conn, $phone, $id)) throw new InvalidArgumentException("$phone is already linked to another account.");
             $conn->prepare("UPDATE users SET phone = :p WHERE id = :id AND role = 'consultant'")->execute([':p' => $phone, ':id' => $id]);
             flash($phone ? "Linked $phone. The consultant can now sign in with OTP." : 'Sign-in number removed.');
+        } elseif ($action === 'set_google') {
+            $id = intval($_POST['id'] ?? 0);
+            $gmail = strtolower(trim($_POST['google_email'] ?? ''));
+            if ($gmail !== '' && !filter_var($gmail, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Enter a valid Google email address.');
+            if ($gmail !== '') {
+                $s = $conn->prepare("SELECT id FROM users WHERE (LOWER(google_email) = :g1 OR LOWER(email) = :g2) AND id <> :id LIMIT 1");
+                $s->execute([':g1' => $gmail, ':g2' => $gmail, ':id' => $id]);
+                if ($s->fetchColumn()) throw new InvalidArgumentException("$gmail is already used by another account.");
+            }
+            $conn->prepare("UPDATE users SET google_email = :g WHERE id = :id AND role = 'consultant'")
+                 ->execute([':g' => $gmail !== '' ? $gmail : null, ':id' => $id]);
+            flash($gmail !== '' ? "Linked $gmail. The consultant can now sign in with Google." : 'Google sign-in removed.');
         } elseif ($action === 'add') {
             $name = trim($_POST['name'] ?? '');
             $title = trim($_POST['title'] ?? '');
@@ -53,14 +67,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $consultants = $conn->query("
-    SELECT u.id, u.name, u.title, u.category, u.hourly_rate, u.phone, u.is_online, u.avatar, u.rating, u.reviews_count,
+    SELECT u.id, u.name, u.title, u.category, u.hourly_rate, u.phone, u.google_email, u.is_online, u.avatar, u.rating, u.reviews_count,
            (SELECT COALESCE(SUM(cs.total_cost),0) FROM call_sessions cs WHERE cs.receiver_id = u.id AND cs.status = 'ended') AS earned,
            (SELECT COUNT(*) FROM call_sessions cs WHERE cs.receiver_id = u.id AND cs.status = 'ended' AND cs.duration_seconds > 0) AS calls
     FROM users u WHERE u.role = 'consultant' ORDER BY u.is_online DESC, u.name")->fetchAll();
-$linked = count(array_filter($consultants, function ($c) { return !empty($c['phone']); }));
+$linked = count(array_filter($consultants, function ($c) { return !empty($c['phone']) || !empty($c['google_email']); }));
 $inputCls = 'px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
-admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants) . ' can sign in with OTP');
+admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants) . ' can sign in to the Expert app');
 ?>
 
 <?php card_open('', '', false); ?>
@@ -73,6 +87,7 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
             <th class="text-left font-medium px-5 py-3">Calls</th>
             <th class="text-left font-medium px-5 py-3">Earned</th>
             <th class="text-left font-medium px-5 py-3">Status</th>
+            <th class="text-left font-medium px-5 py-3">Sign-in Gmail</th>
             <th class="text-left font-medium px-5 py-3">Sign-in number</th>
         </tr>
     </thead>
@@ -93,6 +108,15 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
             <td class="px-5 py-3">
                 <form method="post" class="flex gap-2 items-center">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="set_google">
+                    <input type="hidden" name="id" value="<?= intval($c['id']) ?>">
+                    <input name="google_email" type="email" value="<?= e($c['google_email'] ?? '') ?>" placeholder="name@gmail.com" class="<?= $inputCls ?> w-52">
+                    <button class="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Save</button>
+                </form>
+            </td>
+            <td class="px-5 py-3">
+                <form method="post" class="flex gap-2 items-center">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="action" value="set_phone">
                     <input type="hidden" name="id" value="<?= intval($c['id']) ?>">
                     <input name="phone" value="<?= e($c['phone'] ?? '') ?>" placeholder="Not linked" class="<?= $inputCls ?> w-40">
@@ -102,7 +126,7 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
         </tr>
     <?php endforeach; ?>
     <?php if (!$consultants): ?>
-        <tr><td colspan="6" class="px-5 py-10 text-center text-slate-500">No consultants yet.</td></tr>
+        <tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">No consultants yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

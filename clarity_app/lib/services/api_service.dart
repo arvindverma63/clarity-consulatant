@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
 import '../models/call_session_model.dart';
+import 'google_auth.dart';
 import 'msg91_otp.dart';
 
 class ApiService {
@@ -119,6 +120,15 @@ class ApiService {
       'expected_role': ?expectedRole,
     });
     if (result['success'] == true) Msg91Otp.reset();
+    return _saveSession(result);
+  }
+
+  /// Signs in with Google, creating the client account on first sign-in.
+  Future<Map<String, dynamic>> googleLogin() async {
+    final (idToken, error) = await GoogleAuth.signIn();
+    if (idToken == null) return {'success': false, 'cancelled': error == null, 'message': error};
+    final result = await _postAuth('google_login.php', {'id_token': idToken, 'expected_role': 'client'});
+    if (result['success'] != true) await GoogleAuth.signOut();
     return _saveSession(result);
   }
 
@@ -438,6 +448,7 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
     await prefs.remove('current_user');
+    await GoogleAuth.signOut();
   }
 
   // --- Consultants Endpoints ---
