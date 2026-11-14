@@ -25,10 +25,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $filter = $_GET['status'] ?? 'pending';
 if (!in_array($filter, ['pending', 'paid', 'rejected', 'all'], true)) $filter = 'pending';
-$q = $conn->prepare("SELECT p.*, u.name, u.phone, u.avatar FROM payout_requests p LEFT JOIN users u ON u.id = p.consultant_id"
-    . ($filter === 'all' ? '' : " WHERE p.status = :s") . " ORDER BY p.id DESC LIMIT 200");
-$q->execute($filter === 'all' ? [] : [':s' => $filter]);
+$userFilter = intval($_GET['user'] ?? 0);
+[$limit, $offset, $page] = paginate(25);
+
+$where = [];
+$params = [];
+if ($filter !== 'all') {
+    $where[] = "p.status = :s";
+    $params[':s'] = $filter;
+}
+if ($userFilter > 0) {
+    $where[] = "p.consultant_id = :u";
+    $params[':u'] = $userFilter;
+}
+$whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+$count = $conn->prepare("SELECT COUNT(*) FROM payout_requests p $whereSql");
+$count->execute($params);
+$total = (int)$count->fetchColumn();
+
+$q = $conn->prepare("SELECT p.*, u.name, u.phone, u.avatar FROM payout_requests p LEFT JOIN users u ON u.id = p.consultant_id
+    $whereSql ORDER BY p.id DESC LIMIT $limit OFFSET $offset");
+$q->execute($params);
 $rows = $q->fetchAll();
+$filteredUser = $userFilter > 0 ? admin_user_name($conn, $userFilter) : null;
 
 $sums = [];
 foreach ($conn->query("SELECT status, COUNT(*) AS n, COALESCE(SUM(amount_inr),0) AS total FROM payout_requests GROUP BY status")->fetchAll() as $r) {
@@ -47,10 +66,12 @@ admin_header('Payouts', 'payouts', 'Consultant withdrawal requests');
 <?php
 $tabs = '';
 foreach (['pending' => 'Pending', 'paid' => 'Paid', 'rejected' => 'Rejected', 'all' => 'All'] as $k => $label) {
-    $tabs .= '<a href="?status=' . $k . '" class="px-3 py-1.5 rounded-lg text-sm ' . ($filter === $k ? 'bg-brand-600 text-white font-medium' : 'text-slate-600 hover:bg-slate-100') . '">' . $label . '</a>';
+    $href = '?' . e(http_build_query(array_filter(['status' => $k, 'user' => $userFilter ?: null])));
+    $tabs .= '<a href="' . $href . '" class="px-3 py-1.5 rounded-lg text-sm ' . ($filter === $k ? 'bg-brand-600 text-white font-medium' : 'text-slate-600 hover:bg-slate-100') . '">' . $label . '</a>';
 }
 card_open('Requests', $tabs, false);
 ?>
+<?= filter_chip_html($filteredUser, 'payouts.php?status=' . $filter) ?>
 <?php if (!$rows): ?>
     <p class="px-5 py-10 text-center text-sm text-slate-500">No <?= $filter === 'all' ? '' : e($filter) ?> requests.</p>
 <?php else: ?>
@@ -102,6 +123,7 @@ card_open('Requests', $tabs, false);
 </table>
 </div>
 <?php endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
 <p class="mt-4 text-xs text-slate-500">Send the money to the consultant's UPI ID or bank account first, then mark the request as paid. Rejected amounts go back to the consultant's available balance.</p>
 

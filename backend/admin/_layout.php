@@ -127,23 +127,110 @@ function call_status_badge($status) {
     return badge($label, $tone);
 }
 
-/** Simple pager: returns [limit, offset, page]. */
+/** Name of a user, for "Showing X's calls" chips. */
+function admin_user_name($conn, $userId) {
+    $s = $conn->prepare("SELECT name FROM users WHERE id = :id");
+    $s->execute([':id' => intval($userId)]);
+    $name = $s->fetchColumn();
+    return $name !== false ? (string)$name : 'User #' . intval($userId);
+}
+
+/** Bar shown when a list is limited to one user, with a link back to everyone. */
+function filter_chip_html($userName, $clearHref) {
+    if ($userName === null) return '';
+    return '<div class="flex items-center gap-2 px-5 py-2.5 bg-brand-50 border-b border-brand-100 text-sm text-brand-700">'
+        . 'Showing only <span class="font-semibold">' . e($userName) . '</span>'
+        . '<a href="' . e($clearHref) . '" class="ml-auto inline-flex items-center gap-1 font-medium hover:underline">' . icon('close', 'w-3.5 h-3.5') . 'Show everyone</a></div>';
+}
+
+/** Rows-per-page choices offered under every list. */
+const PER_PAGE_OPTIONS = [10, 25, 50, 100];
+
+/**
+ * Reads ?page= and ?per= (one of PER_PAGE_OPTIONS, else $perPage).
+ * Returns [limit, offset, page].
+ */
 function paginate($perPage = 25) {
+    $per = intval($_GET['per'] ?? 0);
+    if (in_array($per, PER_PAGE_OPTIONS, true)) $perPage = $per;
     $page = max(1, intval($_GET['page'] ?? 1));
     return [$perPage, ($page - 1) * $perPage, $page];
 }
 
-function pager_html($page, $perPage, $total) {
+/** Page numbers to show: always first and last, the current page and its neighbours, '…' between gaps. */
+function pager_pages($page, $pages) {
+    $keep = [1, $pages];
+    for ($p = $page - 1; $p <= $page + 1; $p++) {
+        if ($p >= 1 && $p <= $pages) $keep[] = $p;
+    }
+    $keep = array_values(array_unique($keep));
+    sort($keep);
+    $out = [];
+    $prev = 0;
+    foreach ($keep as $p) {
+        if ($prev && $p - $prev === 2) $out[] = $prev + 1;   // a single hidden page: just show it
+        elseif ($prev && $p - $prev > 2) $out[] = '…';
+        $out[] = $p;
+        $prev = $p;
+    }
+    return $out;
+}
+
+/**
+ * Footer for a paged list: "Showing 26–50 of 312", rows-per-page, and numbered pages.
+ * Keeps every other query parameter (search, filters) in the links.
+ * Pass $card = true when it sits inside a card (no top margin, a top border instead).
+ */
+function pager_html($page, $perPage, $total, $card = false) {
+    if ($total <= 0) return '';
     $pages = max(1, (int)ceil($total / $perPage));
-    if ($pages <= 1) return '';
+    $page = min($page, $pages);
+    $from = ($page - 1) * $perPage + 1;
+    $to = min($total, $page * $perPage);
     $q = $_GET;
-    $link = function ($p, $label, $disabled) use ($q) {
+    $url = function ($p) use ($q) {
         $q['page'] = $p;
-        $cls = 'px-3 py-1.5 rounded-lg border text-sm ' . ($disabled ? 'border-slate-100 text-slate-300 pointer-events-none' : 'border-slate-200 text-slate-700 hover:bg-slate-50');
-        return '<a class="' . $cls . '" href="?' . e(http_build_query($q)) . '">' . $label . '</a>';
+        return '?' . e(http_build_query($q));
     };
-    return '<div class="flex items-center justify-between mt-4 text-sm text-slate-500"><span>Page ' . $page . ' of ' . $pages . ' · ' . number_format($total) . ' total</span><div class="flex gap-2">'
-        . $link($page - 1, 'Previous', $page <= 1) . $link($page + 1, 'Next', $page >= $pages) . '</div></div>';
+    $btn = 'inline-flex items-center justify-center min-w-[2.25rem] h-9 px-2 rounded-lg text-sm';
+
+    $nav = '';
+    $nav .= $page > 1
+        ? '<a href="' . $url($page - 1) . '" class="' . $btn . ' text-slate-600 hover:bg-slate-100" aria-label="Previous page">' . icon('chevron-left', 'w-4 h-4') . '</a>'
+        : '<span class="' . $btn . ' text-slate-300" aria-hidden="true">' . icon('chevron-left', 'w-4 h-4') . '</span>';
+    foreach (pager_pages($page, $pages) as $p) {
+        if ($p === '…') {
+            $nav .= '<span class="' . $btn . ' text-slate-400">…</span>';
+        } elseif ($p === $page) {
+            $nav .= '<span class="' . $btn . ' bg-brand-600 text-white font-semibold" aria-current="page">' . $p . '</span>';
+        } else {
+            $nav .= '<a href="' . $url($p) . '" class="' . $btn . ' text-slate-700 hover:bg-slate-100">' . $p . '</a>';
+        }
+    }
+    $nav .= $page < $pages
+        ? '<a href="' . $url($page + 1) . '" class="' . $btn . ' text-slate-600 hover:bg-slate-100" aria-label="Next page">' . icon('chevron-right', 'w-4 h-4') . '</a>'
+        : '<span class="' . $btn . ' text-slate-300" aria-hidden="true">' . icon('chevron-right', 'w-4 h-4') . '</span>';
+
+    // Rows per page: changing it goes back to page 1 with the other filters kept.
+    $keep = '';
+    foreach ($q as $k => $v) {
+        if ($k === 'page' || $k === 'per' || is_array($v)) continue;
+        $keep .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+    }
+    $options = '';
+    foreach (PER_PAGE_OPTIONS as $n) {
+        $options .= '<option value="' . $n . '"' . ($n === $perPage ? ' selected' : '') . '>' . $n . '</option>';
+    }
+    $perForm = '<form method="get" class="flex items-center gap-2">' . $keep
+        . '<label class="text-slate-500" for="per-page">Rows</label>'
+        . '<select id="per-page" name="per" onchange="this.form.submit()" class="h-9 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-sm text-slate-700">' . $options . '</select>'
+        . '<noscript><button class="text-brand-600">Apply</button></noscript></form>';
+
+    $wrap = $card ? 'px-5 py-3 border-t border-slate-100' : 'mt-4';
+    return '<div class="flex flex-wrap items-center justify-between gap-3 text-sm ' . $wrap . '">'
+        . '<div class="flex items-center gap-4 text-slate-500"><span>Showing <span class="font-medium text-slate-700">' . number_format($from) . '–' . number_format($to)
+        . '</span> of <span class="font-medium text-slate-700">' . number_format($total) . '</span></span>' . $perForm . '</div>'
+        . ($pages > 1 ? '<nav class="flex items-center gap-1" aria-label="Pagination">' . $nav . '</nav>' : '') . '</div>';
 }
 
 /** Lucide-style icons (stroke) used in the nav. */
@@ -162,8 +249,26 @@ function icon($name, $cls = 'w-5 h-5') {
         'lock' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        'chevron-left' => '<path d="m15 18-6-6 6-6"/>',
+        'chevron-right' => '<path d="m9 18 6-6-6-6"/>',
+        'sidebar' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+        'close' => '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     ];
-    return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ($paths[$name] ?? '') . '</svg>';
+    return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
+}
+
+/** Numbers shown next to menu items: pending payouts and live calls. Missing tables count as 0. */
+function admin_nav_counts() {
+    $conn = getAdminDb();
+    $counts = ['payouts' => 0, 'calls' => 0];
+    if (!$conn) return $counts;
+    try {
+        $counts['payouts'] = (int)$conn->query("SELECT COUNT(*) FROM payout_requests WHERE status = 'pending'")->fetchColumn();
+    } catch (Throwable $e) {}
+    try {
+        $counts['calls'] = (int)$conn->query("SELECT COUNT(*) FROM call_sessions WHERE status IN ('ringing','accepted')")->fetchColumn();
+    } catch (Throwable $e) {}
+    return $counts;
 }
 
 function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
@@ -171,30 +276,38 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
     unset($_SESSION['admin_flash']);
     $adminName = $_SESSION['admin_name'] ?? 'Admin';
     $adminEmail = $_SESSION['admin_email'] ?? '';
+    $counts = admin_nav_counts();
 
+    // [href, icon, label, key, count key]
     $nav = [
         ['Overview', [
-            ['index.php', 'dashboard', 'Dashboard', 'dashboard'],
+            ['index.php', 'dashboard', 'Dashboard', 'dashboard', null],
         ]],
         ['People', [
-            ['users.php', 'users', 'Users', 'users'],
-            ['consultants.php', 'consultant', 'Consultants', 'consultants'],
+            ['users.php', 'users', 'Users', 'users', null],
+            ['consultants.php', 'consultant', 'Consultants', 'consultants', null],
         ]],
         ['Monitoring', [
-            ['threads.php', 'thread', 'Threads', 'threads'],
-            ['chats.php', 'chat', 'Chats', 'chats'],
-            ['calls.php', 'video', 'Calls', 'calls'],
-            ['transcripts.php', 'transcript', 'In-call messages', 'transcripts'],
+            ['threads.php', 'thread', 'Threads', 'threads', null],
+            ['chats.php', 'chat', 'Chats', 'chats', null],
+            ['calls.php', 'video', 'Calls', 'calls', 'calls'],
+            ['transcripts.php', 'transcript', 'In-call messages', 'transcripts', null],
         ]],
         ['Money', [
-            ['payments.php', 'payment', 'Payments', 'payments'],
-            ['payouts.php', 'payout', 'Payouts', 'payouts'],
+            ['payments.php', 'payment', 'Payments', 'payments', null],
+            ['payouts.php', 'payout', 'Payouts', 'payouts', 'payouts'],
         ]],
         ['Settings', [
-            ['settings.php', 'key', 'API keys', 'settings'],
-            ['change_password.php', 'lock', 'Change password', 'password'],
+            ['settings.php', 'key', 'API keys', 'settings', null],
+            ['change_password.php', 'lock', 'Change password', 'password', null],
         ]],
     ];
+    $section = '';
+    foreach ($nav as [$group, $items]) {
+        foreach ($items as $item) {
+            if ($item[3] === $active) $section = $group;
+        }
+    }
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -203,71 +316,107 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title><?= e($title) ?> · Ank Talks Admin</title>
+    <script>
+        // Apply the saved sidebar width before the page draws, so it doesn't jump.
+        try { if (localStorage.getItem('admin_sidebar') === 'collapsed') document.documentElement.classList.add('sb-collapsed'); } catch (e) {}
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: {
             fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-            colors: { brand: { 50: '#E6F4F2', 500: '#0F766E', 600: '#0F766E', 700: '#115E59' } }
+            colors: { brand: { 50: '#E6F4F2', 100: '#CCEAE6', 500: '#0F766E', 600: '#0F766E', 700: '#115E59' } }
         } } };
     </script>
     <style>
-        [x-cloak] { display: none; }
         .table-row:hover { background: #F8FAFC; }
+        #sidebar { width: 16rem; }
+        #sidebar nav::-webkit-scrollbar { width: 6px; }
+        #sidebar nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
+        @media (min-width: 1024px) {
+            .sb-collapsed #sidebar { width: 4.5rem; }
+            .sb-collapsed #sidebar .sb-label, .sb-collapsed #sidebar .sb-group, .sb-collapsed #sidebar .sb-brand-text,
+            .sb-collapsed #sidebar .sb-admin-text { display: none; }
+            .sb-collapsed #sidebar .sb-item { justify-content: center; padding-left: 0; padding-right: 0; }
+            .sb-collapsed #sidebar .sb-count { position: absolute; top: 2px; right: 6px; min-width: 1.1rem; height: 1.1rem; font-size: 10px; padding: 0 4px; }
+            .sb-collapsed #sidebar .sb-admin { flex-direction: column; }
+            .sb-collapsed .sb-collapse-icon { transform: scaleX(-1); }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-white focus:px-3 focus:py-2 focus:rounded-lg focus:shadow">Skip to content</a>
 <div class="min-h-screen lg:flex">
     <!-- Sidebar -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col -translate-x-full lg:translate-x-0 lg:static transition-transform">
-        <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-100">
-            <svg width="32" height="32" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#0F766E"/><g transform="translate(512 512) scale(0.92) translate(-512 -512)"><rect x="250" y="300" width="340" height="260" rx="80" fill="#5EEAD4"/><path d="M330 560 L290 610 L410 555Z" fill="#5EEAD4"/><rect x="380" y="380" width="380" height="290" rx="90" fill="#fff"/><path d="M660 670 L730 730 L600 665Z" fill="#fff"/><circle cx="500" cy="525" r="28" fill="#0F766E"/><circle cx="570" cy="525" r="28" fill="#0F766E"/><circle cx="640" cy="525" r="28" fill="#0F766E"/></g></svg>
-            <div>
-                <div class="font-semibold text-slate-900 leading-tight">Ank Talks</div>
-                <div class="text-xs text-slate-500 leading-tight">Admin console</div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 bg-slate-900 text-slate-300 flex flex-col -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0 transition-[transform,width] duration-200" aria-label="Admin menu">
+        <div class="h-16 flex items-center gap-3 px-4 border-b border-white/10 shrink-0">
+            <svg width="34" height="34" viewBox="0 0 1024 1024" aria-hidden="true" class="shrink-0"><rect width="1024" height="1024" rx="230" fill="#0F766E"/><g transform="translate(512 512) scale(0.92) translate(-512 -512)"><rect x="250" y="300" width="340" height="260" rx="80" fill="#5EEAD4"/><path d="M330 560 L290 610 L410 555Z" fill="#5EEAD4"/><rect x="380" y="380" width="380" height="290" rx="90" fill="#fff"/><path d="M660 670 L730 730 L600 665Z" fill="#fff"/><circle cx="500" cy="525" r="28" fill="#0F766E"/><circle cx="570" cy="525" r="28" fill="#0F766E"/><circle cx="640" cy="525" r="28" fill="#0F766E"/></g></svg>
+            <div class="sb-brand-text min-w-0 flex-1">
+                <div class="font-semibold text-white leading-tight">Ank Talks</div>
+                <div class="text-[11px] text-slate-400 leading-tight">Admin console</div>
             </div>
+            <button class="lg:hidden p-2 -mr-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10" onclick="toggleNav()" aria-label="Close menu"><?= icon('close') ?></button>
         </div>
-        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+
+        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6">
             <?php foreach ($nav as [$group, $items]): ?>
                 <div>
-                    <div class="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400"><?= e($group) ?></div>
-                    <?php foreach ($items as [$href, $ic, $label, $key]): $on = $key === $active; ?>
-                        <a href="<?= $href ?>" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm <?= $on ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' ?>">
-                            <?= icon($ic, 'w-[18px] h-[18px] ' . ($on ? 'text-brand-600' : 'text-slate-400')) ?>
-                            <?= e($label) ?>
+                    <div class="sb-group px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500"><?= e($group) ?></div>
+                    <div class="space-y-0.5">
+                    <?php foreach ($items as [$href, $ic, $label, $key, $countKey]):
+                        $on = $key === $active;
+                        $count = $countKey ? ($counts[$countKey] ?? 0) : 0; ?>
+                        <a href="<?= $href ?>" title="<?= e($label) ?>" <?= $on ? 'aria-current="page"' : '' ?>
+                           class="sb-item relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors <?= $on ? 'bg-white/10 text-white font-medium' : 'text-slate-300 hover:bg-white/5 hover:text-white' ?>">
+                            <?php if ($on): ?><span class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-teal-400" aria-hidden="true"></span><?php endif; ?>
+                            <?= icon($ic, 'w-[18px] h-[18px] shrink-0 ' . ($on ? 'text-teal-300' : 'text-slate-400')) ?>
+                            <span class="sb-label flex-1 truncate"><?= e($label) ?></span>
+                            <?php if ($count > 0): ?>
+                                <span class="sb-count inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[11px] font-semibold <?= $countKey === 'calls' ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-900' ?>"
+                                      title="<?= $countKey === 'calls' ? $count . ' live now' : $count . ' waiting' ?>"><?= $count > 99 ? '99+' : $count ?></span>
+                            <?php endif; ?>
                         </a>
                     <?php endforeach; ?>
+                    </div>
                 </div>
             <?php endforeach; ?>
         </nav>
-        <div class="border-t border-slate-100 p-3">
-            <div class="flex items-center gap-3 px-2 py-2">
-                <?= avatar_html($adminName, null, 32) ?>
-                <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium text-slate-900 truncate"><?= e($adminName) ?></div>
-                    <div class="text-xs text-slate-500 truncate"><?= e($adminEmail) ?></div>
+
+        <div class="border-t border-white/10 p-3 shrink-0">
+            <div class="sb-admin flex items-center gap-3 px-2 py-2 rounded-lg">
+                <?= avatar_html($adminName, null, 34) ?>
+                <div class="sb-admin-text min-w-0 flex-1">
+                    <div class="text-sm font-medium text-white truncate"><?= e($adminName) ?></div>
+                    <div class="text-xs text-slate-400 truncate"><?= e($adminEmail) ?></div>
                 </div>
-                <a href="logout.php" title="Sign out" class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"><?= icon('logout', 'w-4 h-4') ?></a>
+                <a href="logout.php" title="Sign out" aria-label="Sign out" class="p-2 rounded-lg text-slate-400 hover:text-red-300 hover:bg-white/10"><?= icon('logout', 'w-4 h-4') ?></a>
             </div>
         </div>
     </aside>
-    <div id="backdrop" class="fixed inset-0 z-30 bg-slate-900/30 hidden lg:hidden" onclick="toggleNav()"></div>
+    <div id="backdrop" class="fixed inset-0 z-30 bg-slate-900/50 hidden lg:hidden" onclick="toggleNav()"></div>
 
     <!-- Main -->
-    <div class="flex-1 min-w-0">
-        <header class="h-16 bg-white border-b border-slate-200 flex items-center gap-3 px-4 lg:px-8 sticky top-0 z-20">
-            <button class="lg:hidden p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100" onclick="toggleNav()" aria-label="Menu"><?= icon('menu') ?></button>
+    <div class="flex-1 min-w-0 flex flex-col">
+        <header class="h-16 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center gap-3 px-4 lg:px-8 sticky top-0 z-20">
+            <button class="lg:hidden p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100" onclick="toggleNav()" aria-label="Open menu"><?= icon('menu') ?></button>
+            <button class="hidden lg:inline-flex p-2 -ml-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" onclick="toggleCollapse()" aria-label="Collapse or expand the menu" title="Collapse or expand the menu"><?= icon('sidebar', 'sb-collapse-icon w-5 h-5') ?></button>
             <div class="min-w-0 flex-1">
-                <h1 class="text-lg font-semibold text-slate-900 truncate"><?= e($title) ?></h1>
-                <?php if ($subtitle): ?><p class="text-xs text-slate-500 truncate"><?= e($subtitle) ?></p><?php endif; ?>
+                <?php if ($section && $section !== 'Overview'): ?>
+                    <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400 leading-none mb-1"><?= e($section) ?></div>
+                <?php endif; ?>
+                <div class="flex items-baseline gap-3 min-w-0">
+                    <h1 class="text-lg font-semibold text-slate-900 truncate leading-tight"><?= e($title) ?></h1>
+                    <?php if ($subtitle): ?><p class="hidden sm:block text-sm text-slate-500 truncate"><?= e($subtitle) ?></p><?php endif; ?>
+                </div>
             </div>
-            <div class="flex items-center gap-2"><?= $actionsHtml ?></div>
+            <div class="flex items-center gap-2 shrink-0"><?= $actionsHtml ?></div>
         </header>
-        <main class="p-4 lg:p-8 max-w-7xl">
+        <main id="main" class="flex-1 w-full max-w-7xl mx-auto p-4 lg:p-8">
             <?php if ($flash): ?>
-                <div class="mb-6 px-4 py-3 rounded-xl border text-sm <?= $flash['type'] === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800' ?>">
-                    <?= e($flash['message']) ?>
+                <div role="status" class="mb-6 flex items-start gap-3 px-4 py-3 rounded-xl border text-sm <?= $flash['type'] === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800' ?>">
+                    <span class="flex-1"><?= e($flash['message']) ?></span>
+                    <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100" aria-label="Dismiss"><?= icon('close', 'w-4 h-4') ?></button>
                 </div>
             <?php endif; ?>
 <?php
@@ -276,6 +425,9 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
 function admin_footer() {
     ?>
         </main>
+        <footer class="px-4 lg:px-8 py-4 text-xs text-slate-400 border-t border-slate-200 bg-white">
+            Ank Talks admin · times shown in IST
+        </footer>
     </div>
 </div>
 <script>
@@ -283,6 +435,13 @@ function admin_footer() {
         document.getElementById('sidebar').classList.toggle('-translate-x-full');
         document.getElementById('backdrop').classList.toggle('hidden');
     }
+    function toggleCollapse() {
+        const collapsed = document.documentElement.classList.toggle('sb-collapsed');
+        try { localStorage.setItem('admin_sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
+    }
+    document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape' && !document.getElementById('backdrop').classList.contains('hidden')) toggleNav();
+    });
     // Confirm dangerous actions: <form data-confirm="...">
     document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', ev => {
         if (!confirm(f.dataset.confirm)) ev.preventDefault();

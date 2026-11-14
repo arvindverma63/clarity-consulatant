@@ -68,9 +68,14 @@ if ($viewId > 0) {
         header('Location: threads.php');
         exit;
     }
+    // Newest comments first, each followed by its replies; 50 rows per page.
+    [$limit, $offset, $page] = paginate(50);
+    $countComments = $conn->prepare("SELECT COUNT(*) FROM post_comments WHERE post_id = :id");
+    $countComments->execute([':id' => $viewId]);
+    $total = (int)$countComments->fetchColumn();
     $cs = $conn->prepare("SELECT c.*, u.name AS user_name, u.avatar AS user_avatar, u.role AS user_role
                           FROM post_comments c JOIN users u ON u.id = c.user_id
-                          WHERE c.post_id = :id ORDER BY COALESCE(c.parent_id, c.id) DESC, c.id ASC LIMIT 500");
+                          WHERE c.post_id = :id ORDER BY COALESCE(c.parent_id, c.id) DESC, c.id ASC LIMIT $limit OFFSET $offset");
     $cs->execute([':id' => $viewId]);
     $comments = $cs->fetchAll();
 
@@ -101,7 +106,7 @@ if ($viewId > 0) {
             <?php card_close(); ?>
         </div>
         <div class="lg:col-span-3">
-            <?php card_open('Comments (' . count($comments) . ')', '', false); ?>
+            <?php card_open('Comments (' . number_format($total) . ')', '', false); ?>
             <?php if (!$comments): ?>
                 <p class="px-5 py-10 text-center text-sm text-slate-500">No comments on this thread.</p>
             <?php else: foreach ($comments as $c): ?>
@@ -131,6 +136,7 @@ if ($viewId > 0) {
                     </form>
                 </div>
             <?php endforeach; endif; ?>
+            <?= pager_html($page, $limit, $total, true) ?>
             <?php card_close(); ?>
         </div>
     </div>
@@ -241,7 +247,7 @@ admin_header('Threads', 'threads', 'Posts by consultants, shown to clients in th
 </table>
 </div>
 <?php endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
-<?= pager_html($page, $limit, $total) ?>
 
 <?php admin_footer();

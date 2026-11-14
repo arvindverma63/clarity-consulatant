@@ -41,6 +41,13 @@ if (in_array($type, ['video', 'audio'], true)) {
     $where[] = "cs.call_type = :ty";
     $params[':ty'] = $type;
 }
+$userFilter = intval($_GET['user'] ?? 0);
+if ($userFilter > 0) {
+    $where[] = "(cs.caller_id = :u1 OR cs.receiver_id = :u2)";
+    $params[':u1'] = $userFilter;
+    $params[':u2'] = $userFilter;
+}
+$filteredUser = $userFilter > 0 ? admin_user_name($conn, $userFilter) : null;
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 $from = "FROM call_sessions cs LEFT JOIN users c ON c.id = cs.caller_id LEFT JOIN users r ON r.id = cs.receiver_id";
 
@@ -74,7 +81,9 @@ admin_header('Calls', 'calls', 'Voice and video consultations');
 </div>
 
 <?php card_open('', '', false); ?>
+<?= filter_chip_html($filteredUser, 'calls.php') ?>
 <form class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-100">
+    <?php if ($userFilter > 0): ?><input type="hidden" name="user" value="<?= $userFilter ?>"><?php endif; ?>
     <input name="q" value="<?= e($search) ?>" placeholder="Search by name or room" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
     <select name="status" class="px-3 py-2 rounded-lg border border-slate-200 text-sm">
         <?php foreach (['all' => 'Any status', 'accepted' => 'In progress', 'ringing' => 'Ringing', 'ended' => 'Completed', 'missed' => 'Missed', 'rejected' => 'Declined'] as $k => $l): ?>
@@ -141,7 +150,7 @@ admin_header('Calls', 'calls', 'Voice and video consultations');
 </table>
 </div>
 <?php endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
-<?= pager_html($page, $limit, $total) ?>
 
 <?php admin_footer();

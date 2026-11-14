@@ -27,6 +27,12 @@ if ($search !== '') {
     $where[] = "(u.name LIKE :s1 OR wo.razorpay_order_id LIKE :s2 OR wo.razorpay_payment_id LIKE :s3)";
     foreach (['s1', 's2', 's3'] as $k) $params[":$k"] = "%$search%";
 }
+$userFilter = intval($_GET['user'] ?? 0);
+if ($userFilter > 0) {
+    $where[] = "wo.user_id = :u";
+    $params[':u'] = $userFilter;
+}
+$filteredUser = $userFilter > 0 ? admin_user_name($conn, $userFilter) : null;
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 $from = "FROM wallet_orders wo LEFT JOIN users u ON u.id = wo.user_id";
 
@@ -62,7 +68,9 @@ admin_header('Payments', 'payments', 'Minute purchases through Razorpay', $mode)
 </div>
 
 <?php card_open('', '', false); ?>
+<?= filter_chip_html($filteredUser, 'payments.php') ?>
 <form class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-100">
+    <?php if ($userFilter > 0): ?><input type="hidden" name="user" value="<?= $userFilter ?>"><?php endif; ?>
     <input name="q" value="<?= e($search) ?>" placeholder="Search name, order or payment ID" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
     <select name="status" class="px-3 py-2 rounded-lg border border-slate-200 text-sm">
         <option value="paid" <?= $status === 'paid' ? 'selected' : '' ?>>Paid</option>
@@ -108,8 +116,8 @@ admin_header('Payments', 'payments', 'Minute purchases through Razorpay', $mode)
 </table>
 </div>
 <?php endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
-<?= pager_html($page, $limit, $total) ?>
 <p class="mt-4 text-xs text-slate-500">"Not completed" means checkout was opened but the payment wasn't finished or verified, so no minutes were added.</p>
 
 <?php admin_footer();

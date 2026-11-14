@@ -24,18 +24,31 @@ if (!$conv) {
     exit;
 }
 
-$msgs = $conn->prepare("SELECT * FROM chat_messages WHERE conversation_id = :c ORDER BY id ASC LIMIT 2000");
+$stats = $conn->prepare("SELECT COUNT(*) AS total,
+        SUM(CASE WHEN image_url IS NOT NULL THEN 1 ELSE 0 END) AS photos,
+        SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS deleted
+    FROM chat_messages WHERE conversation_id = :c");
+$stats->execute([':c' => $id]);
+$s = $stats->fetch();
+$total = intval($s['total']);
+$photos = intval($s['photos']);
+$deleted = intval($s['deleted']);
+
+// 100 messages per page, oldest first within a page. Without ?page= it opens on the latest messages.
+[$limit, , ] = paginate(100);
+$pages = max(1, (int)ceil($total / $limit));
+$page = isset($_GET['page']) ? min(max(1, intval($_GET['page'])), $pages) : $pages;
+$offset = ($page - 1) * $limit;
+$msgs = $conn->prepare("SELECT * FROM chat_messages WHERE conversation_id = :c ORDER BY id ASC LIMIT $limit OFFSET $offset");
 $msgs->execute([':c' => $id]);
 $messages = $msgs->fetchAll();
 
 $clientId = intval($conv['client_id']);
-$photos = count(array_filter($messages, function ($m) { return !empty($m['image_url']); }));
-$deleted = count(array_filter($messages, function ($m) { return !empty($m['deleted_at']); }));
 
 admin_header(
     $conv['client_name'] . ' ↔ ' . $conv['consultant_name'],
     'chats',
-    count($messages) . ' messages · started ' . fmt_time($conv['created_at']),
+    number_format($total) . ' messages · started ' . fmt_time($conv['created_at']),
     '<a href="chats.php" class="px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">All chats</a>'
 );
 ?>
@@ -83,6 +96,7 @@ admin_header(
                 </div>
             <?php endforeach; ?>
         </div>
+        <?= pager_html($page, $limit, $total, true) ?>
         <?php card_close(); ?>
     </div>
 
@@ -104,7 +118,7 @@ admin_header(
 
         <?php card_open('Details'); ?>
             <dl class="text-sm space-y-3">
-                <div class="flex justify-between"><dt class="text-slate-500">Messages</dt><dd class="font-medium"><?= count($messages) ?></dd></div>
+                <div class="flex justify-between"><dt class="text-slate-500">Messages</dt><dd class="font-medium"><?= number_format($total) ?></dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Photos</dt><dd class="font-medium"><?= $photos ?></dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Deleted for everyone</dt><dd class="font-medium"><?= $deleted ?></dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Unread (client / consultant)</dt><dd class="font-medium"><?= intval($conv['client_unread']) ?> / <?= intval($conv['consultant_unread']) ?></dd></div>

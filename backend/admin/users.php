@@ -152,7 +152,7 @@ admin_header('Users', 'users', number_format($total) . ' matching');
 </table>
 </div>
 <?php endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
-<?= pager_html($page, $limit, $total) ?>
 
 <?php admin_footer();

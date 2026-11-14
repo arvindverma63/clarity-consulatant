@@ -66,18 +66,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect_back('consultants.php');
 }
 
-$consultants = $conn->query("
+$search = trim($_GET['q'] ?? '');
+[$limit, $offset, $page] = paginate(25);
+$where = "WHERE u.role = 'consultant'";
+$params = [];
+if ($search !== '') {
+    $where .= " AND (u.name LIKE :s1 OR u.title LIKE :s2 OR u.phone LIKE :s3 OR u.google_email LIKE :s4)";
+    foreach (['s1', 's2', 's3', 's4'] as $k) $params[":$k"] = "%$search%";
+}
+$count = $conn->prepare("SELECT COUNT(*) FROM users u $where");
+$count->execute($params);
+$total = (int)$count->fetchColumn();
+
+$stmt = $conn->prepare("
     SELECT u.id, u.name, u.title, u.category, u.hourly_rate, u.phone, u.google_email, u.is_online, u.avatar, u.rating, u.reviews_count,
            (SELECT COALESCE(SUM(cs.total_cost),0) FROM call_sessions cs WHERE cs.receiver_id = u.id AND cs.status = 'ended') AS earned,
            (SELECT COUNT(*) FROM call_sessions cs WHERE cs.receiver_id = u.id AND cs.status = 'ended' AND cs.duration_seconds > 0) AS calls
-    FROM users u WHERE u.role = 'consultant' ORDER BY u.is_online DESC, u.name")->fetchAll();
-$linked = count(array_filter($consultants, function ($c) { return !empty($c['phone']) || !empty($c['google_email']); }));
+    FROM users u $where ORDER BY u.is_online DESC, u.name LIMIT $limit OFFSET $offset");
+$stmt->execute($params);
+$consultants = $stmt->fetchAll();
+
+$all = (int)$conn->query("SELECT COUNT(*) FROM users WHERE role = 'consultant'")->fetchColumn();
+$linked = (int)$conn->query("SELECT COUNT(*) FROM users WHERE role = 'consultant' AND ((phone IS NOT NULL AND phone <> '') OR (google_email IS NOT NULL AND google_email <> ''))")->fetchColumn();
 $inputCls = 'px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
-admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants) . ' can sign in to the Expert app');
+admin_header('Consultants', 'consultants', $linked . ' of ' . $all . ' can sign in to the Expert app');
 ?>
 
 <?php card_open('', '', false); ?>
+<form class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-100">
+    <input name="q" value="<?= e($search) ?>" placeholder="Search name, title, number or Gmail" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+    <button class="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700">Search</button>
+</form>
 <div class="overflow-x-auto">
 <table class="w-full text-sm">
     <thead class="text-xs uppercase text-slate-500 bg-slate-50">
@@ -108,6 +128,7 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
             <td class="px-5 py-3">
                 <form method="post" class="flex gap-2 items-center">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="return_to" value="<?= e(current_page()) ?>">
                     <input type="hidden" name="action" value="set_google">
                     <input type="hidden" name="id" value="<?= intval($c['id']) ?>">
                     <input name="google_email" type="email" value="<?= e($c['google_email'] ?? '') ?>" placeholder="name@gmail.com" class="<?= $inputCls ?> w-52">
@@ -117,6 +138,7 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
             <td class="px-5 py-3">
                 <form method="post" class="flex gap-2 items-center">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="return_to" value="<?= e(current_page()) ?>">
                     <input type="hidden" name="action" value="set_phone">
                     <input type="hidden" name="id" value="<?= intval($c['id']) ?>">
                     <input name="phone" value="<?= e($c['phone'] ?? '') ?>" placeholder="Not linked" class="<?= $inputCls ?> w-40">
@@ -126,11 +148,12 @@ admin_header('Consultants', 'consultants', $linked . ' of ' . count($consultants
         </tr>
     <?php endforeach; ?>
     <?php if (!$consultants): ?>
-        <tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">No consultants yet.</td></tr>
+        <tr><td colspan="7" class="px-5 py-10 text-center text-slate-500"><?= $search !== '' ? 'No consultants match your search.' : 'No consultants yet.' ?></td></tr>
     <?php endif; ?>
     </tbody>
 </table>
 </div>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
 
 <div class="mt-6 max-w-3xl">

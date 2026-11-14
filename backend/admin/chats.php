@@ -19,6 +19,13 @@ if ($search !== '') {
     $where[] = "(cl.name LIKE :s1 OR co.name LIKE :s2 OR cl.phone LIKE :s3 OR co.phone LIKE :s4)";
     foreach (['s1', 's2', 's3', 's4'] as $k) $params[":$k"] = "%$search%";
 }
+$userFilter = intval($_GET['user'] ?? 0);
+if ($userFilter > 0) {
+    $where[] = "(cc.client_id = :u1 OR cc.consultant_id = :u2)";
+    $params[':u1'] = $userFilter;
+    $params[':u2'] = $userFilter;
+}
+$filteredUser = $userFilter > 0 ? admin_user_name($conn, $userFilter) : null;
 if ($filter === 'blocked') $where[] = "(cc.client_blocked = 1 OR cc.consultant_blocked = 1)";
 if ($filter === 'unread') $where[] = "(cc.client_unread > 0 OR cc.consultant_unread > 0)";
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
@@ -56,7 +63,9 @@ admin_header('Chats', 'chats', 'Messages between clients and consultants');
 </div>
 
 <?php card_open('', '', false); ?>
+<?= filter_chip_html($filteredUser, 'chats.php') ?>
 <form class="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-slate-100">
+    <?php if ($userFilter > 0): ?><input type="hidden" name="user" value="<?= $userFilter ?>"><?php endif; ?>
     <input name="q" value="<?= e($search) ?>" placeholder="Search by name or phone" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
     <select name="filter" class="px-3 py-2 rounded-lg border border-slate-200 text-sm">
         <option value="all" <?= $filter === 'all' ? 'selected' : '' ?>>All chats</option>
@@ -118,7 +127,7 @@ admin_header('Chats', 'chats', 'Messages between clients and consultants');
 </table>
 </div>
 <?php endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
-<?= pager_html($page, $limit, $total) ?>
 
 <?php admin_footer();

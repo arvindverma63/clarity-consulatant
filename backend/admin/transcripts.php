@@ -16,12 +16,16 @@ if ($room !== '') {
     $call->execute([':r' => $room]);
     $c = $call->fetch();
 
-    $msgs = $conn->prepare("SELECT * FROM call_messages WHERE room_id = :r ORDER BY created_at ASC, id ASC");
+    [$limit, $offset, $page] = paginate(100);
+    $countMsgs = $conn->prepare("SELECT COUNT(*) FROM call_messages WHERE room_id = :r");
+    $countMsgs->execute([':r' => $room]);
+    $total = (int)$countMsgs->fetchColumn();
+    $msgs = $conn->prepare("SELECT * FROM call_messages WHERE room_id = :r ORDER BY created_at ASC, id ASC LIMIT $limit OFFSET $offset");
     $msgs->execute([':r' => $room]);
     $messages = $msgs->fetchAll();
 
     $title = $c ? ($c['caller_name'] . ' → ' . $c['receiver_name']) : 'Call messages';
-    admin_header($title, 'transcripts', count($messages) . ' messages' . ($c ? ' · ' . fmt_time($c['created_at']) : ''),
+    admin_header($title, 'transcripts', number_format($total) . ' messages' . ($c ? ' · ' . fmt_time($c['created_at']) : ''),
         '<a href="transcripts.php" class="px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">All calls</a>');
     ?>
     <div class="max-w-3xl">
@@ -37,6 +41,7 @@ if ($room !== '') {
             </div>
         <?php endforeach; ?>
         </div>
+        <?= pager_html($page, $limit, $total, true) ?>
     <?php card_close(); ?>
     </div>
     <?php
@@ -46,12 +51,16 @@ if ($room !== '') {
 
 // ---- List of calls that have messages ----
 $search = trim($_GET['q'] ?? '');
+[$limit, $offset, $page] = paginate(25);
 $params = [];
 $where = '';
 if ($search !== '') {
     $where = "WHERE cm.message LIKE :s1 OR cm.sender_name LIKE :s2 OR cm.room_id LIKE :s3";
     foreach (['s1', 's2', 's3'] as $k) $params[":$k"] = "%$search%";
 }
+$count = $conn->prepare("SELECT COUNT(DISTINCT cm.room_id) FROM call_messages cm $where");
+$count->execute($params);
+$total = (int)$count->fetchColumn();
 $stmt = $conn->prepare("
     SELECT cm.room_id, COUNT(*) AS message_count, MAX(cm.created_at) AS last_at,
            MAX(cs.call_type) AS call_type, MAX(c.name) AS caller_name, MAX(r.name) AS receiver_name,
@@ -59,7 +68,7 @@ $stmt = $conn->prepare("
     FROM call_messages cm
     LEFT JOIN call_sessions cs ON cs.room_id = cm.room_id
     LEFT JOIN users c ON c.id = cs.caller_id LEFT JOIN users r ON r.id = cs.receiver_id
-    $where GROUP BY cm.room_id ORDER BY last_at DESC LIMIT 200");
+    $where GROUP BY cm.room_id ORDER BY last_at DESC LIMIT $limit OFFSET $offset");
 $stmt->execute($params);
 $rows = $stmt->fetchAll();
 
@@ -85,6 +94,7 @@ admin_header('In-call messages', 'transcripts', 'Text messages sent during calls
         </div>
     </a>
 <?php endforeach; endif; ?>
+<?= pager_html($page, $limit, $total, true) ?>
 <?php card_close(); ?>
 
 <?php admin_footer();
