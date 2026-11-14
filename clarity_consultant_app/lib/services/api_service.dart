@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
 import '../models/call_session_model.dart';
+import 'msg91_otp.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -80,16 +81,34 @@ class ApiService {
   }
 
   /// Sends an SMS code. The server refuses numbers not linked to a consultant.
-  Future<Map<String, dynamic>> sendOtp(String phone) =>
-      _postJson('auth/send_otp.php', {'phone': phone, 'expected_role': 'consultant'});
+  /// Sends an SMS OTP to a 10-digit number linked to a consultant account. The server either
+  /// sends it itself or tells the app to send it through MSG91's widget.
+  Future<Map<String, dynamic>> sendOtp(String phone) async {
+    final result = await _postJson('auth/send_otp.php', {'phone': phone, 'expected_role': 'consultant'});
+    final widget = result['success'] == true && result['data'] is Map ? result['data']['widget'] : null;
+    if (widget is! Map) {
+      Msg91Otp.reset();
+      return result;
+    }
+    final error = await Msg91Otp.send(phone, widget);
+    return error == null ? {'success': true} : {'success': false, 'message': error};
+  }
 
   Future<Map<String, dynamic>> verifyOtp(String phone, String code) async {
+    String? accessToken;
+    if (Msg91Otp.active) {
+      final (token, error) = await Msg91Otp.verify(phone, code);
+      if (error != null) return {'success': false, 'message': error};
+      accessToken = token;
+    }
     final result = await _postJson('auth/verify_otp.php', {
       'phone': phone,
       'code': code,
+      'access_token': ?accessToken,
       'expected_role': 'consultant',
     });
     if (result['success'] != true) return result;
+    Msg91Otp.reset();
     _authToken = result['data']['token'];
     _currentUser = UserModel.fromJson(result['data']['user']);
     final prefs = await SharedPreferences.getInstance();

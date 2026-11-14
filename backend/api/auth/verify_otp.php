@@ -3,6 +3,7 @@
  * Verify OTP and sign in (creates the account on first login)
  * Endpoint: POST /api/auth/verify_otp.php
  * Body: { "phone": "9876543210", "code": "123456", "name": "optional", "expected_role": "client" }
+ *   or, with the MSG91 widget: { "phone": "9876543210", "access_token": "<JWT from the widget>", ... }
  */
 
 require_once __DIR__ . '/../../config/database.php';
@@ -18,17 +19,25 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $input        = ResponseHelper::getJsonInput();
 $phone        = PhoneAuthHelper::normalizePhone($input['phone'] ?? '');
 $code         = trim($input['code'] ?? '');
+$accessToken  = trim((string)($input['access_token'] ?? ''));
 $name         = trim($input['name'] ?? '');
 $expectedRole = trim($input['expected_role'] ?? '');
 
 if (!$phone) {
     ResponseHelper::error("Enter a valid mobile number.", 422);
 }
-if (!preg_match('/^\d{4,10}$/', $code)) {
-    ResponseHelper::error("Enter the OTP you received.", 422);
-}
 
-$error = PhoneAuthHelper::verifyOtp($phone, $code);
+if ($accessToken !== '') {
+    // Code already checked in the app by the MSG91 widget; confirm its access token.
+    if (!PhoneAuthHelper::widgetConfig()) {
+        ResponseHelper::error("OTP service is not configured. Add MSG91 widget keys in Admin → API keys.", 500);
+    }
+    $error = PhoneAuthHelper::verifyWidgetToken($phone, $accessToken);
+} elseif (!preg_match('/^\d{4,10}$/', $code)) {
+    ResponseHelper::error("Enter the OTP you received.", 422);
+} else {
+    $error = PhoneAuthHelper::verifyOtp($phone, $code);
+}
 if ($error !== null) {
     ResponseHelper::error($error[0], $error[1]);
 }

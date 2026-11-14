@@ -33,6 +33,12 @@ if (trim($input['expected_role'] ?? '') === 'consultant') {
     }
 }
 
+// MSG91 widget: the app sends the code itself with MSG91's SDK.
+$widget = PhoneAuthHelper::widgetConfig();
+if ($widget) {
+    ResponseHelper::success("Send the code with the MSG91 widget", ['phone' => $phone, 'widget' => $widget]);
+}
+
 $error = PhoneAuthHelper::sendOtp($phone);
 if ($error === null) {
     ResponseHelper::success("OTP sent to {$phone}", ['phone' => $phone]);

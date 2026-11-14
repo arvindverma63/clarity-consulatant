@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
 import '../models/call_session_model.dart';
+import 'msg91_otp.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -90,16 +91,34 @@ class ApiService {
     return {'success': true, 'user': _currentUser};
   }
 
-  /// Sends an SMS OTP. [phone] is a 10-digit Indian number or full E.164.
-  Future<Map<String, dynamic>> sendOtp(String phone) => _postAuth('send_otp.php', {'phone': phone});
+  /// Sends an SMS OTP to a 10-digit Indian number. The server either sends it itself or
+  /// tells the app to send it through MSG91's widget.
+  Future<Map<String, dynamic>> sendOtp(String phone) async {
+    final result = await _postAuth('send_otp.php', {'phone': phone});
+    final widget = result['success'] == true && result['data'] is Map ? result['data']['widget'] : null;
+    if (widget is! Map) {
+      Msg91Otp.reset();
+      return result;
+    }
+    final error = await Msg91Otp.send(phone, widget);
+    return error == null ? {'success': true} : {'success': false, 'message': error};
+  }
 
   /// Verifies the OTP and signs in, creating the account on first login.
   Future<Map<String, dynamic>> verifyOtp(String phone, String code, {String? expectedRole}) async {
+    String? accessToken;
+    if (Msg91Otp.active) {
+      final (token, error) = await Msg91Otp.verify(phone, code);
+      if (error != null) return {'success': false, 'message': error};
+      accessToken = token;
+    }
     final result = await _postAuth('verify_otp.php', {
       'phone': phone,
       'code': code,
+      'access_token': ?accessToken,
       'expected_role': ?expectedRole,
     });
+    if (result['success'] == true) Msg91Otp.reset();
     return _saveSession(result);
   }
 

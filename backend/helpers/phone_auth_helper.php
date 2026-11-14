@@ -109,6 +109,81 @@ class PhoneAuthHelper {
         return null;
     }
 
+    // -----------------------------------------------------------------------
+    // MSG91 OTP widget: the app sends and checks the code with MSG91's SDK and gets an
+    // access token; the server confirms the token and that it belongs to this number.
+    // -----------------------------------------------------------------------
+
+    /** Widget ID + token for the apps, or null when the widget isn't set up. Neither is secret. */
+    public static function widgetConfig() {
+        $id = trim((string)AppSettings::get('msg91_widget_id', ''));
+        $token = trim((string)AppSettings::get('msg91_widget_token', ''));
+        if ($id === '' || $token === '' || !AppSettings::get('msg91_auth_key')) return null;
+        return ['widget_id' => $id, 'token_auth' => $token];
+    }
+
+    /** Returns null when MSG91 confirms the token and it was issued for $e164, else [message, httpStatus]. */
+    public static function verifyWidgetToken($e164, $accessToken) {
+        $ch = curl_init('https://control.msg91.com/api/v5/widget/verifyAccessToken');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => json_encode(['authkey' => AppSettings::get('msg91_auth_key'), 'access-token' => $accessToken]),
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 15,
+        ]);
+        $raw = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($raw === false) {
+            ResponseHelper::error("Could not reach OTP service: " . $err, 502);
+        }
+        return self::interpretWidgetVerify($e164, $status, json_decode($raw, true) ?: [], $accessToken);
+    }
+
+    public static function interpretWidgetVerify($e164, $status, $body, $accessToken) {
+        if ($status < 200 || $status >= 300 || ($body['type'] ?? '') !== 'success') {
+            $msg = strtolower((string)($body['message'] ?? ''));
+            error_log("MSG91 verifyAccessToken failed ($status): $msg");
+            if ($status === 401 || strpos($msg, 'authkey') !== false) {
+                return ['OTP service rejected our credentials. Please try again later.', 502];
+            }
+            return ['Verification expired. Please request a new code.', 401];
+        }
+        if (!self::tokenMatchesPhone($e164, $body, $accessToken)) {
+            error_log('MSG91 verifyAccessToken: verified number not found or different. Response keys: ' . implode(',', array_keys($body)));
+            return ['This code was verified for a different number. Please try again.', 401];
+        }
+        return null;
+    }
+
+    /**
+     * True when the verified number appears in MSG91's response or the token's payload.
+     * MSG91 doesn't document which field holds it, so any value equal to the number counts;
+     * when the number isn't present at all, sign-in is refused.
+     */
+    public static function tokenMatchesPhone($e164, $body, $accessToken) {
+        $want = ltrim($e164, '+');
+        $values = [];
+        array_walk_recursive($body, function ($v) use (&$values) { $values[] = $v; });
+
+        $parts = explode('.', (string)$accessToken);
+        if (count($parts) === 3) {
+            $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
+            if (is_array($payload)) {
+                array_walk_recursive($payload, function ($v) use (&$values) { $values[] = $v; });
+            }
+        }
+
+        foreach ($values as $v) {
+            if (!is_string($v) && !is_int($v)) continue;
+            $digits = preg_replace('/\D+/', '', (string)$v);
+            if ($digits === $want || (strlen($digits) === 10 && '91' . $digits === $want)) return true;
+        }
+        return false;
+    }
+
     /** MSG91 answers HTTP 200 for most errors, with {"type":"error","message":"..."}. */
     public static function interpretMsg91Send($status, $body) {
         if ($status >= 200 && $status < 300 && ($body['type'] ?? '') === 'success') return null;

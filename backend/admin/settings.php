@@ -9,7 +9,11 @@ require_once __DIR__ . '/../helpers/settings.php';
 
 $groups = [
     'MSG91 (SMS sign-in codes)' => [
-        'msg91_auth_key'    => ['label' => 'Auth key', 'secret' => true],
+        'msg91_auth_key'     => ['label' => 'Auth key', 'secret' => true],
+        'msg91_widget_id'    => ['label' => 'OTP widget ID', 'secret' => false, 'placeholder' => 'From MSG91 → OTP → Widget'],
+        'msg91_widget_token' => ['label' => 'Widget token (tokenAuth)', 'secret' => false, 'placeholder' => 'From the same widget page, with Mobile Integration on'],
+    ],
+    'MSG91 without the widget (optional, only if no widget is set)' => [
         'msg91_template_id' => ['label' => 'OTP template ID', 'secret' => false, 'placeholder' => 'From MSG91 → OTP → Templates (DLT-approved)'],
     ],
     'Twilio (backup for sign-in codes, used only if MSG91 is not set)' => [
