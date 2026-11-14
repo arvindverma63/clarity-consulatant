@@ -7,12 +7,25 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:423755670572:android:e0ff00f68d6825e2109d89",
+        "mobilesdk_app_id": "1:423755670572:android:8f6bcf7e243e1abf109d89",
         "android_client_info": {
-          "package_name": "com.clarity.consultant"
+          "package_name": "com.clarity.client"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "423755670572-1gqnma6besbbhkh8vuddvegihiug7mk9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clarity.client",
+            "certificate_hash": "ad7eb99e1c6e68b2755809a5bccf9badd92e1753"
+          }
+        },
+        {
+          "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
@@ -20,18 +33,28 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:423755670572:android:e0ff00f68d6825e2109d89",
+        "mobilesdk_app_id": "1:423755670572:android:1cae53765a2d8ebf109d89",
         "android_client_info": {
-          "package_name": "com.clarity.client"
+          "package_name": "com.clarity.consultant"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
@@ -39,7 +62,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
@@ -50,7 +78,12 @@
           "package_name": "com.clarity.consultant.clarity_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
@@ -58,7 +91,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
