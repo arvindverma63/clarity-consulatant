@@ -7,6 +7,7 @@ import '../widgets/clarity_logo.dart';
 import 'incoming_call_screen.dart';
 import 'call_history_screen.dart';
 import 'login_screen.dart';
+import '../widgets/ui.dart';
 
 class ConsultantDashboardScreen extends StatefulWidget {
   const ConsultantDashboardScreen({super.key});
@@ -67,7 +68,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(
-          pageBuilder: (context, _, __) => const LoginScreen(),
+          pageBuilder: (context, animation, secondaryAnimation) => const LoginScreen(),
           transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
         ),
         (route) => false,
@@ -142,12 +143,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: AppConstants.primary.withValues(alpha: 0.1),
-                      backgroundImage: user?.avatar != null ? NetworkImage(user!.avatar!) : null,
-                      child: user?.avatar == null ? const Icon(Icons.person, size: 28, color: AppConstants.primary) : null,
-                    ),
+                    AppAvatar(name: user?.name ?? 'Consultant', url: user?.avatar, size: 56),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -351,11 +347,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundImage: call.peerAvatar != null ? NetworkImage(call.peerAvatar!) : null,
-            child: call.peerAvatar == null ? const Icon(Icons.person) : null,
-          ),
+          AppAvatar(name: call.peerName ?? 'Client', url: call.peerAvatar, size: 44),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -209,23 +209,50 @@ class _StatusStoryViewScreenState extends State<StatusStoryViewScreen>
                     // Header: Avatar, Name, Time, Close
                     Row(
                       children: [
-                        CircleAvatar(
-                          radius: 18,
-                          backgroundColor: Colors.white24,
-                          backgroundImage: (widget.consultantAvatar != null &&
-                                  widget.consultantAvatar!.isNotEmpty)
-                              ? CachedNetworkImageProvider(widget.consultantAvatar!)
-                              : null,
-                          child: (widget.consultantAvatar == null ||
-                                  widget.consultantAvatar!.isEmpty)
-                              ? Text(
-                                  widget.consultantName.isNotEmpty
-                                      ? widget.consultantName[0].toUpperCase()
-                                      : '?',
-                                  style: const TextStyle(
-                                      color: Colors.white, fontWeight: FontWeight.bold),
-                                )
-                              : null,
+                        ClipOval(
+                          child: SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: (widget.consultantAvatar != null &&
+                                    widget.consultantAvatar!.trim().isNotEmpty)
+                                ? CachedNetworkImage(
+                                    imageUrl: widget.consultantAvatar!.trim(),
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, _) => Container(
+                                      color: Colors.white24,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        widget.consultantName.isNotEmpty
+                                            ? widget.consultantName[0].toUpperCase()
+                                            : '?',
+                                        style: const TextStyle(
+                                            color: Colors.white, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                    errorWidget: (_, _, _) => Container(
+                                      color: Colors.white24,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        widget.consultantName.isNotEmpty
+                                            ? widget.consultantName[0].toUpperCase()
+                                            : '?',
+                                        style: const TextStyle(
+                                            color: Colors.white, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  )
+                                : Container(
+                                    color: Colors.white24,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      widget.consultantName.isNotEmpty
+                                          ? widget.consultantName[0].toUpperCase()
+                                          : '?',
+                                      style: const TextStyle(
+                                          color: Colors.white, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

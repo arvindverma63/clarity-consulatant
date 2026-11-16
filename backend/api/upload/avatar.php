@@ -9,6 +9,7 @@
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/settings.php';
 
 ResponseHelper::initCors();
 
@@ -19,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $uploadsDir = __DIR__ . '/../../uploads/avatars';
 if (!is_dir($uploadsDir)) {
     @mkdir($uploadsDir, 0777, true);
+    @chmod($uploadsDir, 0777);
 }
 
 // Determine protocol and host
@@ -33,8 +35,26 @@ if (strpos($scriptName, '/backend/') !== false) {
     $backendPath = '/backend';
 }
 
-$filename = 'avatar_' . time() . '_' . bin2hex(random_bytes(6)) . '.jpg';
-$targetPath = $uploadsDir . '/' . $filename;
+$imgbbKey = AppSettings::get('imgbb_api_key');
+
+// Helper to try ImgBB cloud upload
+function tryImgbbUpload($bytes, $key) {
+    if (empty($key)) return null;
+    $ch = curl_init('https://api.imgbb.com/1/upload?key=' . urlencode($key));
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => ['image' => base64_encode($bytes)],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 30,
+    ]);
+    $res = json_decode((string)curl_exec($ch), true);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($code === 200 && !empty($res['data']['url'])) {
+        return $res['data']['url'];
+    }
+    return null;
+}
 
 // 1. Check multipart file upload
 if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
@@ -48,9 +68,20 @@ if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
         ResponseHelper::error("Invalid image format. Allowed: JPG, PNG, WEBP.", 422);
     }
 
+    $rawBytes = file_get_contents($tmpName);
+    if ($imgbbKey) {
+        $cloudUrl = tryImgbbUpload($rawBytes, $imgbbKey);
+        if ($cloudUrl) {
+            ResponseHelper::success("Avatar uploaded successfully", ['url' => $cloudUrl]);
+        }
+    }
+
+    $filename = 'avatar_' . time() . '_' . bin2hex(random_bytes(6)) . '.jpg';
+    $targetPath = $uploadsDir . '/' . $filename;
     if (!move_uploaded_file($tmpName, $targetPath)) {
         ResponseHelper::error("Failed to save uploaded file.", 500);
     }
+    @chmod($targetPath, 0666);
 
     $publicUrl = $baseUrl . $backendPath . '/uploads/avatars/' . $filename;
     ResponseHelper::success("Avatar uploaded successfully", ['url' => $publicUrl]);
@@ -71,9 +102,19 @@ if (!empty($base64Data)) {
         ResponseHelper::error("Invalid base64 image data.", 422);
     }
 
+    if ($imgbbKey) {
+        $cloudUrl = tryImgbbUpload($decoded, $imgbbKey);
+        if ($cloudUrl) {
+            ResponseHelper::success("Avatar uploaded successfully", ['url' => $cloudUrl]);
+        }
+    }
+
+    $filename = 'avatar_' . time() . '_' . bin2hex(random_bytes(6)) . '.jpg';
+    $targetPath = $uploadsDir . '/' . $filename;
     if (file_put_contents($targetPath, $decoded) === false) {
         ResponseHelper::error("Failed to write image file.", 500);
     }
+    @chmod($targetPath, 0666);
 
     $publicUrl = $baseUrl . $backendPath . '/uploads/avatars/' . $filename;
     ResponseHelper::success("Avatar uploaded successfully", ['url' => $publicUrl]);

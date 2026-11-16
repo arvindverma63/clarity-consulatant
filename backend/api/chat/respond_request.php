@@ -91,3 +91,4 @@ try {
 } catch (PDOException $e) {
     ResponseHelper::error("Could not respond to chat request: " . $e->getMessage(), 500);
 }
+

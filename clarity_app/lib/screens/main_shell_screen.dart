@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'home_screen.dart';
 import 'users_screen.dart';
 import 'call_history_screen.dart';
@@ -23,6 +22,7 @@ import '../services/firebase_signaling_service.dart';
 import '../services/call_notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/whatsapp_call_notification_overlay.dart';
+import '../widgets/ui.dart';
 
 class MainShellScreen extends StatefulWidget {
   final int initialIndex;
@@ -227,17 +227,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: AppConstants.primarySoft,
-                    backgroundImage: user?.avatar?.isNotEmpty == true ? CachedNetworkImageProvider(user!.avatar!) : null,
-                    child: user?.avatar?.isNotEmpty == true
-                        ? null
-                        : Text(
-                            name[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppConstants.primaryDark),
-                          ),
-                  ),
+                  AppAvatar(name: name, url: user?.avatar, size: 48),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(

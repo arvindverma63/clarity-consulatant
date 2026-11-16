@@ -27,6 +27,21 @@ class StatusRingAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ringColor = hasUnseen ? const Color(0xFF25D366) : const Color(0xFFB0BEC5);
     final innerRadius = radius - (statusCount > 0 ? 3.5 : 0);
+    final diameter = innerRadius * 2;
+    final fallback = Container(
+      width: diameter,
+      height: diameter,
+      color: AppConstants.primarySoft,
+      alignment: Alignment.center,
+      child: Text(
+        name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?',
+        style: TextStyle(
+          fontSize: innerRadius * 0.75,
+          fontWeight: FontWeight.w700,
+          color: AppConstants.primaryDark,
+        ),
+      ),
+    );
 
     return Stack(
       clipBehavior: Clip.none,
@@ -39,22 +54,19 @@ class StatusRingAvatar extends StatelessWidget {
           ),
           child: Container(
             padding: EdgeInsets.all(statusCount > 0 ? 3.5 : 0),
-            child: CircleAvatar(
-              radius: innerRadius,
-              backgroundColor: AppConstants.primarySoft,
-              backgroundImage: (url != null && url!.trim().isNotEmpty)
-                  ? CachedNetworkImageProvider(url!.trim())
-                  : null,
-              child: (url == null || url!.trim().isEmpty)
-                  ? Text(
-                      name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?',
-                      style: TextStyle(
-                        fontSize: innerRadius * 0.75,
-                        fontWeight: FontWeight.w700,
-                        color: AppConstants.primaryDark,
-                      ),
-                    )
-                  : null,
+            child: ClipOval(
+              child: SizedBox(
+                width: diameter,
+                height: diameter,
+                child: (url != null && url!.trim().isNotEmpty)
+                    ? CachedNetworkImage(
+                        imageUrl: url!.trim(),
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => fallback,
+                        errorWidget: (_, _, _) => fallback,
+                      )
+                    : fallback,
+              ),
             ),
           ),
         ),
