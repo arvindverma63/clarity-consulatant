@@ -153,6 +153,28 @@ class Database {
             comment TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
+
+        CREATE TABLE IF NOT EXISTS statuses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            consultant_id INTEGER NOT NULL,
+            media_type TEXT NOT NULL DEFAULT 'image',
+            media_url TEXT,
+            caption TEXT,
+            bg_color TEXT DEFAULT '#075E54',
+            font_style TEXT DEFAULT 'default',
+            views_count INTEGER NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL,
+            expires_at DATETIME NOT NULL,
+            deleted_at DATETIME
+        );
+
+        CREATE TABLE IF NOT EXISTS status_views (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            status_id INTEGER NOT NULL,
+            viewer_id INTEGER NOT NULL,
+            viewed_at DATETIME NOT NULL,
+            UNIQUE (status_id, viewer_id)
+        );
         ";
 
         $this->conn->exec($schema);

@@ -10,6 +10,8 @@ import 'consultant_detail_screen.dart';
 import 'call_history_screen.dart';
 import 'video_call_screen.dart';
 import 'wallet_screen.dart';
+import '../services/status_service.dart';
+import '../widgets/status_tray.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -46,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadConsultants();
     _loadWalletPreview();
+    StatusService().loadStatuses();
   }
 
   @override
@@ -247,7 +250,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       balance: _walletBalance,
                       onTap: _openWallet,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.md),
+                    const StatusTray(),
+                    const SizedBox(height: AppSpacing.md),
                     TextField(
                       controller: _searchController,
                       onChanged: _onSearchChanged,

@@ -6,8 +6,10 @@ import '../models/call_session_model.dart';
 import '../services/api_service.dart';
 import '../services/chat_service.dart';
 import '../services/presence_service.dart';
+import '../services/status_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui.dart';
+import '../widgets/status_tray.dart';
 import 'main_shell_screen.dart';
 
 /// Consultant home ("Studio"): availability, real earnings and recent consultations.
@@ -35,6 +37,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     final api = ApiService();
     final results = await Future.wait([api.getCallHistory(), api.getPayouts()]);
     ChatService().conversations();
+    StatusService().loadStatuses();
     if (!mounted) return;
     setState(() {
       _recentCalls = results[0] as List<CallSessionModel>;
@@ -132,6 +135,20 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                     ],
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            // WhatsApp-style 24-hour Status updates
+            Container(
+              decoration: BoxDecoration(
+                color: AppConstants.surface,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: AppConstants.border),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: StatusTray(
+                onSeeAll: () => MainShellScreen.selectTab(context, ShellTab.status),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

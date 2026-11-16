@@ -489,6 +489,108 @@
           "200": { "description": "Migration output report" }
         }
       }
+    },
+    "/api/statuses/index.php": {
+      "get": {
+        "tags": ["Consultant Status (24h Stories)"],
+        "summary": "Get active statuses expiring within 24 hours (grouped by consultant)",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Active statuses retrieved" }
+        }
+      }
+    },
+    "/api/statuses/create.php": {
+      "post": {
+        "tags": ["Consultant Status (24h Stories)"],
+        "summary": "Upload a WhatsApp-like status (expires automatically in 24 hours)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image_base64": { "type": "string", "description": "Optional base64 image data for photo status" },
+                  "caption": { "type": "string", "description": "Optional caption or text for text status" },
+                  "bg_color": { "type": "string", "example": "#075E54" },
+                  "font_style": { "type": "string", "example": "default" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Status created successfully" }
+        }
+      }
+    },
+    "/api/statuses/view.php": {
+      "post": {
+        "tags": ["Consultant Status (24h Stories)"],
+        "summary": "Record that a user viewed a consultant status",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status_id"],
+                "properties": {
+                  "status_id": { "type": "integer", "example": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Status view recorded" }
+        }
+      }
+    },
+    "/api/statuses/delete.php": {
+      "post": {
+        "tags": ["Consultant Status (24h Stories)"],
+        "summary": "Delete a consultant status before 24h expiration",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status_id"],
+                "properties": {
+                  "status_id": { "type": "integer", "example": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Status removed" }
+        }
+      }
+    },
+    "/api/statuses/views.php": {
+      "get": {
+        "tags": ["Consultant Status (24h Stories)"],
+        "summary": "Get list of viewers who watched a specific status",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "status_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Viewers list retrieved" }
+        }
+      }
     }
   }
 }

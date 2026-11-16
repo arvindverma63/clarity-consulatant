@@ -88,6 +88,35 @@ CREATE TABLE IF NOT EXISTS `call_messages` (
   INDEX `idx_msg_sender` (`sender_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 6. Status Updates (WhatsApp-style 24-hour expiring status for consultants)
+CREATE TABLE IF NOT EXISTS `statuses` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `consultant_id` INT NOT NULL,
+  `media_type` VARCHAR(20) NOT NULL DEFAULT 'image',
+  `media_url` VARCHAR(500) NULL,
+  `caption` TEXT NULL,
+  `bg_color` VARCHAR(20) NULL DEFAULT '#075E54',
+  `font_style` VARCHAR(50) NULL DEFAULT 'default',
+  `views_count` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `deleted_at` DATETIME NULL,
+  INDEX `idx_statuses_consultant` (`consultant_id`, `expires_at`),
+  INDEX `idx_statuses_active` (`expires_at`, `deleted_at`),
+  CONSTRAINT `fk_statuses_consultant` FOREIGN KEY (`consultant_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `status_views` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `status_id` INT NOT NULL,
+  `viewer_id` INT NOT NULL,
+  `viewed_at` DATETIME NOT NULL,
+  UNIQUE KEY `uk_status_viewer` (`status_id`, `viewer_id`),
+  INDEX `idx_status_views_status` (`status_id`),
+  CONSTRAINT `fk_status_views_status` FOREIGN KEY (`status_id`) REFERENCES `statuses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_status_views_viewer` FOREIGN KEY (`viewer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ==============================================================
 -- Seed Sample Data
 -- Password for all seed accounts is: password123 (bcrypt hashed)

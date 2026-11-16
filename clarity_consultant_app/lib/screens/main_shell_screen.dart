@@ -10,7 +10,9 @@ import 'chats_screen.dart';
 import 'threads_screen.dart';
 import 'clients_screen.dart';
 import 'notifications_screen.dart';
+import 'status_screen.dart';
 import '../services/posts_service.dart';
+import '../services/status_service.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../models/user_model.dart';
@@ -33,6 +35,7 @@ class ShellTab {
   static const messages = 5;
   static const threads = 6;
   static const clients = 7;
+  static const status = 8;
 }
 
 class MainShellScreen extends StatefulWidget {
@@ -61,6 +64,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     PresenceService().syncFromUser();
     ChatService().conversations(); // load unread count for the menu badge
     PostsService().refreshUnread();
+    StatusService().loadStatuses();
     _startIncomingCallListener();
   }
 
@@ -140,6 +144,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   void _openDrawer() {
     ChatService().conversations(); // refreshes the unread badge
     PostsService().refreshUnread();
+    StatusService().loadStatuses();
     _scaffoldKey.currentState?.openDrawer();
   }
 
@@ -197,6 +202,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ChatsScreen(onOpenDrawer: _openDrawer),
           ThreadsScreen(onOpenDrawer: _openDrawer),
           ClientsScreen(onOpenDrawer: _openDrawer),
+          StatusScreen(onOpenDrawer: _openDrawer),
         ],
       ),
     );
@@ -268,6 +274,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
                   _item(ShellTab.studio, Icons.space_dashboard_outlined, 'Studio'),
+                  _item(ShellTab.status, Icons.donut_large_rounded, 'Status', badge: StatusService().unseenCount),
                   _item(ShellTab.threads, Icons.forum_outlined, 'Threads'),
                   _item(
                     -1,
