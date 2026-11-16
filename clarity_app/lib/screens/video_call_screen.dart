@@ -10,6 +10,7 @@ import '../services/firebase_signaling_service.dart';
 import '../services/call_sound_service.dart';
 import '../services/call_notification_service.dart';
 import '../widgets/ui.dart';
+import 'main_shell_screen.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String roomId;
@@ -56,6 +57,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   final List<Map<String, dynamic>> _callMessages = [];
   int _unreadMessageCount = 0;
   bool _isChatOpen = false;
+  bool _hasExited = false;
+  bool _canPopNow = false;
 
   @override
   void initState() {
@@ -292,42 +295,68 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   Future<void> _hangupCall() async {
+    if (_hasExited) return;
+
     if (widget.isCaller && _secondsElapsed > 0) {
       ApiService().deductCallMinutes(
         roomId: widget.roomId,
         durationSeconds: _secondsElapsed,
         consultantId: widget.receiverId,
-      );
+      ).catchError((_) => false);
     }
 
-    await ApiService().sendSignal(
+    ApiService().sendSignal(
       roomId: widget.roomId,
       receiverId: widget.receiverId,
       type: 'hangup',
       payload: {'reason': 'user_ended'},
-    );
+    ).catchError((_) => false);
 
-    await ApiService().endCall(widget.roomId);
+    ApiService().endCall(widget.roomId).catchError((_) => false);
+
     _cleanupAndExit();
   }
 
   void _cleanupAndExit() {
+    if (_hasExited) return;
+    _hasExited = true;
+
     CallSoundService().stopAllSounds();
-    _firebaseAnswerSub?.cancel();
-    _firebaseCandidatesSub?.cancel();
-    _chatSubscription?.cancel();
-    if (FirebaseSignalingService().isInitialized) {
-      FirebaseSignalingService().endRoom(widget.roomId);
-    }
+    CallNotificationService().setCallActive(false);
 
     _signalingTimer?.cancel();
     _callDurationTimer?.cancel();
     _statusCheckTimer?.cancel();
-    _webrtcService.dispose();
+    _firebaseAnswerSub?.cancel();
+    _firebaseCandidatesSub?.cancel();
+    _chatSubscription?.cancel();
+
+    if (FirebaseSignalingService().isInitialized) {
+      FirebaseSignalingService().endRoom(widget.roomId);
+    }
+
+    _canPopNow = true;
 
     if (mounted) {
-      Navigator.of(context).pop();
+      if (_isChatOpen) {
+        try {
+          Navigator.of(context).pop();
+        } catch (_) {}
+      }
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MainShellScreen()),
+        );
+      }
     }
+
+    Future.microtask(() async {
+      try {
+        await _webrtcService.dispose();
+      } catch (_) {}
+    });
   }
 
   @override
@@ -459,7 +488,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      canPop: _canPopNow,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _hangupCall();
       },
