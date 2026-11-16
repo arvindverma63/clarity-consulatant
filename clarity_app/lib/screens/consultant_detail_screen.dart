@@ -162,7 +162,6 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
     final title = '${d['title'] ?? ''}';
     final category = '${d['category'] ?? ''}';
     final bio = '${d['bio'] ?? ''}'.trim();
-    final hourlyRate = double.tryParse('${d['hourly_rate']}') ?? 0;
     final rating = double.tryParse('${d['rating']}') ?? 0;
     final reviewsCount = int.tryParse('${d['reviews_count']}') ?? 0;
     final isOnline = d['is_online'] == 1 || d['is_online'] == '1' || d['is_online'] == true;
@@ -224,7 +223,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
                     const VerticalDivider(),
                     _Stat(value: '$reviewsCount', label: 'Reviews'),
                     const VerticalDivider(),
-                    _Stat(value: '${AppConstants.currencySymbol}${hourlyRate.toStringAsFixed(0)}', label: 'Per hour'),
+                    _Stat(value: category.isNotEmpty ? category : 'General', label: 'Category'),
                   ],
                 ),
               ),

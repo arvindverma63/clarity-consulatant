@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../widgets/notification_bell.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../constants.dart';
 import '../models/user_model.dart';
@@ -46,7 +45,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final nameCtrl = TextEditingController(text: user.name);
     final titleCtrl = TextEditingController(text: user.title ?? '');
-    final rateCtrl = TextEditingController(text: user.hourlyRate > 0 ? user.hourlyRate.toStringAsFixed(0) : '');
     final bioCtrl = TextEditingController(text: user.bio ?? '');
     String category = _categories.contains(user.category) ? user.category! : _categories.first;
     String? avatar = user.avatar;
@@ -73,9 +71,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           Future<void> save() async {
             final name = nameCtrl.text.trim();
-            final rate = double.tryParse(rateCtrl.text.trim());
-            if (name.isEmpty || rate == null || rate <= 0) {
-              setSheet(() => error = 'Name and an hourly rate are required.');
+            if (name.isEmpty) {
+              setSheet(() => error = 'Name is required.');
               return;
             }
             setSheet(() {
@@ -86,7 +83,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               name: name,
               title: titleCtrl.text.trim(),
               category: category,
-              hourlyRate: rate,
               bio: bioCtrl.text.trim(),
               avatar: avatar,
             );
@@ -150,17 +146,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: [for (final c in _categories) DropdownMenuItem(value: c, child: Text(c))],
                     onChanged: (v) => setSheet(() => category = v ?? category),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: rateCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      labelText: 'Hourly rate',
-                      prefixText: '${AppConstants.currencySymbol} ',
-                      suffixText: '/ hour',
-                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   TextField(
@@ -253,8 +238,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             _Stat(value: '${user?.reviewsCount ?? 0}', label: 'Reviews'),
                             const VerticalDivider(),
                             _Stat(
-                              value: '${AppConstants.currencySymbol}${user?.hourlyRate.toStringAsFixed(0) ?? '0'}',
-                              label: 'Per hour',
+                              value: user?.category?.isNotEmpty == true ? user!.category! : 'General',
+                              label: 'Category',
                             ),
                           ],
                         ),

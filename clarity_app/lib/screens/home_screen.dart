@@ -32,14 +32,12 @@ class _HomeScreenState extends State<HomeScreen> {
   String _selectedCategory = 'All';
   bool _onlineOnly = false;
   bool _topRatedOnly = false;
-  String _sortBy = 'rating'; // 'rating', 'price_asc', 'price_desc', 'reviews'
+  String _sortBy = 'rating'; // 'rating', 'reviews'
 
   static const _categories = ['All', 'Technology', 'Healthcare', 'Legal', 'Finance', 'Career', 'Business'];
 
   static const _sortOptions = {
     'rating': 'Top rated',
-    'price_asc': 'Price: low to high',
-    'price_desc': 'Price: high to low',
     'reviews': 'Most reviewed',
   };
 
@@ -538,22 +536,33 @@ class _ConsultantCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text.rich(
-                          TextSpan(children: [
-                            TextSpan(
-                              text: '${AppConstants.currencySymbol}${c.hourlyRate.toStringAsFixed(0)}',
-                              style: textTheme.titleMedium,
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: c.isOnline ? AppConstants.success : AppConstants.textMuted,
+                              ),
                             ),
-                            TextSpan(text: ' / hour', style: textTheme.bodySmall),
-                          ]),
+                            const SizedBox(width: 6),
+                            Text(
+                              c.isOnline ? 'Available now' : 'Currently away',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: c.isOnline ? AppConstants.success : AppConstants.textMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          c.isOnline ? 'Available now' : 'Currently away',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: c.isOnline ? AppConstants.success : AppConstants.textMuted,
-                            fontWeight: FontWeight.w500,
+                        if (c.category?.isNotEmpty == true) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            c.category!,
+                            style: textTheme.bodySmall?.copyWith(color: AppConstants.textSecondary),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

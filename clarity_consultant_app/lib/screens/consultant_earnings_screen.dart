@@ -167,7 +167,6 @@ class _ConsultantEarningsScreenState extends State<ConsultantEarningsScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final user = ApiService().currentUser;
 
     return Scaffold(
       appBar: AppBar(leading: drawerButton(widget.onOpenDrawer), title: const Text('Earnings & payouts'), actions: const [NotificationBell()]),
@@ -232,7 +231,6 @@ class _ConsultantEarningsScreenState extends State<ConsultantEarningsScreen> {
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        'Your rate is ${AppConstants.currencySymbol}${user?.hourlyRate.toStringAsFixed(0) ?? '0'}/hour. '
                         'Earnings are added when a paid consultation ends.',
                         style: textTheme.bodySmall,
                       ),

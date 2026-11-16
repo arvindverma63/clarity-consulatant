@@ -147,8 +147,7 @@ class _UsersScreenState extends State<UsersScreen> {
                                             Text(
                                               [
                                                 if (user.title?.isNotEmpty == true) user.title!,
-                                                if (user.hourlyRate > 0)
-                                                  '${AppConstants.currencySymbol}${user.hourlyRate.toStringAsFixed(0)}/hr',
+                                                if (user.category?.isNotEmpty == true) user.category!,
                                               ].join('  ·  '),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
