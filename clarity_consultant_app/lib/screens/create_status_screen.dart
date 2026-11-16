@@ -180,90 +180,115 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
   Widget _buildTextMode() {
     final currentColor = _bgColors[_colorIndex];
 
-    return Scaffold(
-      backgroundColor: currentColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
-          onPressed: () => Navigator.of(context).pop(),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textSelectionTheme: const TextSelectionThemeData(
+          cursorColor: Colors.white,
+          selectionColor: Colors.white38,
+          selectionHandleColor: Colors.white,
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.color_lens_outlined, color: Colors.white, size: 28),
-            tooltip: 'Change color',
-            onPressed: _cycleColor,
-          ),
-          IconButton(
-            icon: const Icon(Icons.photo_camera_outlined, color: Colors.white, size: 28),
-            tooltip: 'Photo status',
-            onPressed: () => _pickImage(ImageSource.gallery),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: TextField(
-                    controller: _textStatusController,
-                    autofocus: true,
-                    maxLines: null,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Type a status...',
-                      hintStyle: TextStyle(color: Colors.white60, fontSize: 28),
-                      border: InputBorder.none,
+      child: Scaffold(
+        backgroundColor: currentColor,
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.color_lens_outlined, color: Colors.white, size: 28),
+              tooltip: 'Change color',
+              onPressed: _cycleColor,
+            ),
+            IconButton(
+              icon: const Icon(Icons.photo_camera_outlined, color: Colors.white, size: 28),
+              tooltip: 'Photo status',
+              onPressed: () => _pickImage(ImageSource.gallery),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: TextField(
+                      controller: _textStatusController,
+                      autofocus: true,
+                      maxLines: null,
+                      keyboardType: TextInputType.multiline,
+                      textCapitalization: TextCapitalization.sentences,
+                      textAlign: TextAlign.center,
+                      cursorColor: Colors.white,
+                      cursorWidth: 3,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'Type a status...',
+                        hintStyle: TextStyle(
+                          color: Colors.white60,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black26,
-                      borderRadius: BorderRadius.circular(16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.timer_outlined, size: 14, color: Colors.white70),
+                          SizedBox(width: 4),
+                          Text(
+                            'Expires in 24h',
+                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.timer_outlined, size: 14, color: Colors.white70),
-                        SizedBox(width: 4),
-                        Text(
-                          'Expires in 24h',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                      ],
+                    FloatingActionButton(
+                      backgroundColor: const Color(0xFF00A884),
+                      onPressed: _isSubmitting ? null : _submit,
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                            )
+                          : const Icon(Icons.send_rounded, color: Colors.white),
                     ),
-                  ),
-                  FloatingActionButton(
-                    backgroundColor: const Color(0xFF00A884),
-                    onPressed: _isSubmitting ? null : _submit,
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                          )
-                        : const Icon(Icons.send_rounded, color: Colors.white),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -271,98 +296,117 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
   }
 
   Widget _buildPhotoMode() {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
-          onPressed: () => Navigator.of(context).pop(),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textSelectionTheme: const TextSelectionThemeData(
+          cursorColor: Color(0xFF00A884),
+          selectionColor: Colors.white24,
+          selectionHandleColor: Color(0xFF00A884),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.title_rounded, color: Colors.white, size: 28),
-            tooltip: 'Text status',
-            onPressed: () {
-              setState(() {
-                _isTextMode = true;
-              });
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 28),
-            tooltip: 'Gallery',
-            onPressed: () => _pickImage(ImageSource.gallery),
-          ),
-          IconButton(
-            icon: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 28),
-            tooltip: 'Camera',
-            onPressed: () => _pickImage(ImageSource.camera),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: _imageFile != null
-                    ? Image.file(_imageFile!, fit: BoxFit.contain)
-                    : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.add_photo_alternate_outlined, size: 64, color: Colors.white54),
-                          const SizedBox(height: 16),
-                          TextButton.icon(
-                            icon: const Icon(Icons.photo_library, color: Colors.white),
-                            label: const Text('Select photo from gallery', style: TextStyle(color: Colors.white)),
-                            onPressed: () => _pickImage(ImageSource.gallery),
-                          ),
-                        ],
-                      ),
-              ),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.title_rounded, color: Colors.white, size: 28),
+              tooltip: 'Text status',
+              onPressed: () {
+                setState(() {
+                  _isTextMode = true;
+                });
+              },
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1F2C34),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: TextField(
-                        controller: _captionController,
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
-                          hintText: 'Add a caption...',
-                          hintStyle: TextStyle(color: Colors.white54),
-                          border: InputBorder.none,
-                          icon: Icon(Icons.edit_note_rounded, color: Colors.white54),
+            IconButton(
+              icon: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 28),
+              tooltip: 'Gallery',
+              onPressed: () => _pickImage(ImageSource.gallery),
+            ),
+            IconButton(
+              icon: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 28),
+              tooltip: 'Camera',
+              onPressed: () => _pickImage(ImageSource.camera),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: _imageFile != null
+                      ? Image.file(_imageFile!, fit: BoxFit.contain)
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.add_photo_alternate_outlined, size: 64, color: Colors.white54),
+                            const SizedBox(height: 16),
+                            TextButton.icon(
+                              icon: const Icon(Icons.photo_library, color: Colors.white),
+                              label: const Text('Select photo from gallery', style: TextStyle(color: Colors.white)),
+                              onPressed: () => _pickImage(ImageSource.gallery),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1F2C34),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: TextField(
+                          controller: _captionController,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: const TextStyle(color: Colors.white, fontSize: 16),
+                          cursorColor: const Color(0xFF00A884),
+                          decoration: const InputDecoration(
+                            hintText: 'Add a caption...',
+                            hintStyle: TextStyle(color: Colors.white54, fontSize: 16),
+                            filled: false,
+                            fillColor: Colors.transparent,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: 14),
+                            icon: Icon(Icons.edit_note_rounded, color: Colors.white70),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  FloatingActionButton(
-                    backgroundColor: const Color(0xFF00A884),
-                    onPressed: _isSubmitting ? null : _submit,
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                          )
-                        : const Icon(Icons.send_rounded, color: Colors.white),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    FloatingActionButton(
+                      backgroundColor: const Color(0xFF00A884),
+                      onPressed: _isSubmitting ? null : _submit,
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                            )
+                          : const Icon(Icons.send_rounded, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
