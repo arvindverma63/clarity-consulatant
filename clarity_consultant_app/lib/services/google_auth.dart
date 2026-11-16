@@ -31,16 +31,20 @@ class GoogleAuth {
       debugPrint('Google sign-in error: ${e.code} ${e.description}');
       switch (e.code) {
         case GoogleSignInExceptionCode.canceled:
+          final desc = (e.description ?? '').trim();
+          if (desc.isNotEmpty && desc.toLowerCase() != 'canceled' && desc.toLowerCase() != 'user canceled') {
+            return (null, 'Google sign-in: $desc');
+          }
           return (null, null);
         case GoogleSignInExceptionCode.clientConfigurationError:
         case GoogleSignInExceptionCode.providerConfigurationError:
-          return (null, 'Google sign-in isn\'t set up for this app yet. Please contact Ank Talks.');
+          return (null, 'Google sign-in isn\'t set up for this app yet (${e.description ?? e.code.name}).');
         default:
-          return (null, 'Google sign-in failed. Please try again.');
+          return (null, 'Google sign-in failed: ${e.description ?? e.code.name}');
       }
     } catch (e) {
       debugPrint('Google sign-in error: $e');
-      return (null, 'Google sign-in failed. Check your connection and try again.');
+      return (null, 'Google sign-in failed: $e');
     }
   }
 

@@ -21,7 +21,11 @@ class GoogleAuthHelper {
     /** Client IDs our apps request tokens for; several may be saved, separated by commas. */
     public static function clientIds() {
         $raw = (string)AppSettings::get('google_web_client_id', '');
-        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+        $ids = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        if (empty($ids)) {
+            $ids = ['423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com'];
+        }
+        return $ids;
     }
 
     /** Asks Google to check the token. Returns [httpStatus, decodedBody]. */
