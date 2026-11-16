@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/moderation_helper.php';
 
 ResponseHelper::initCors();
 
@@ -34,6 +35,34 @@ if (!$conn) {
 }
 
 try {
+    ModerationHelper::ensureSchema($conn, $dbInstance->getDriver());
+
+    // Check for abusive or adult/explicit content
+    $modCheck = ModerationHelper::checkText($message);
+    if ($modCheck['is_violation']) {
+        // Fetch receiver ID if possible from call_sessions
+        $otherId = 0;
+        try {
+            $sessStmt = $conn->prepare("SELECT caller_id, receiver_id FROM call_sessions WHERE room_id = :r LIMIT 1");
+            $sessStmt->execute([':r' => $roomId]);
+            $sess = $sessStmt->fetch();
+            if ($sess) {
+                $otherId = ($sess['caller_id'] == $senderId) ? intval($sess['receiver_id']) : intval($sess['caller_id']);
+            }
+        } catch (Exception $e) {}
+
+        ModerationHelper::logReport($conn, [
+            'reporter_id'     => 0, // Automated
+            'offender_id'     => $senderId,
+            'type'            => 'video_call',
+            'reason'          => ucfirst($modCheck['category']) . ' in-call text: ' . $modCheck['reason'],
+            'content_snippet' => $message,
+            'room_id'         => $roomId,
+        ]);
+
+        ResponseHelper::error("⚠️ Message blocked: " . $modCheck['reason'] . " This violation has been reported to the admin team.", 422);
+    }
+
     // 1. Fetch sender name and role
     $userStmt = $conn->prepare("SELECT name, role FROM users WHERE id = :id LIMIT 1");
     $userStmt->execute([':id' => $senderId]);

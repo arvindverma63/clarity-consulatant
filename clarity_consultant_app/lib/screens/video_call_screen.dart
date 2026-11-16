@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -37,6 +41,7 @@ class VideoCallScreen extends StatefulWidget {
 
 class _VideoCallScreenState extends State<VideoCallScreen> {
   final WebRtcService _webrtcService = WebRtcService();
+  final GlobalKey _callViewKey = GlobalKey();
   bool get isAudioCall => widget.callType == 'audio';
   bool _isSpeakerOn = false;
   Timer? _signalingTimer;
@@ -44,6 +49,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   Timer? _statusCheckTimer;
   StreamSubscription? _firebaseAnswerSub;
   StreamSubscription? _firebaseCandidatesSub;
+  StreamSubscription? _roomEventsSub;
+  bool _violationAlertShown = false;
 
   int _secondsElapsed = 0;
   bool _isConnected = false;
@@ -65,6 +72,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     CallNotificationService().setCallActive(true);
     _initCall();
     _initChatStream();
+    _initRoomEventsListener();
   }
 
   Future<void> _initCall() async {
@@ -239,6 +247,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           _showToast('Consultation ended');
           _cleanupAndExit();
         }
+
+        final myId = ApiService().currentUser?.id ?? 0;
+        if (status.hasViolation && status.violationOffenderId == myId && !_violationAlertShown) {
+          _violationAlertShown = true;
+          _showViolationWarningAlert();
+        }
       }
     });
   }
@@ -304,6 +318,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _firebaseAnswerSub?.cancel();
     _firebaseCandidatesSub?.cancel();
     _chatSubscription?.cancel();
+    _roomEventsSub?.cancel();
 
     if (FirebaseSignalingService().isInitialized) {
       FirebaseSignalingService().endRoom(widget.roomId);
@@ -341,6 +356,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _callDurationTimer?.cancel();
     _statusCheckTimer?.cancel();
     _chatSubscription?.cancel();
+    _roomEventsSub?.cancel();
     _webrtcService.dispose();
     super.dispose();
   }
@@ -453,6 +469,216 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     });
   }
 
+  void _initRoomEventsListener() {
+    _roomEventsSub = FirebaseSignalingService().listenForRoomEvents(
+      roomId: widget.roomId,
+      onEvent: (data) {
+        if (!mounted) return;
+        final alert = data['violation_alert'] as Map<String, dynamic>?;
+        if (alert != null) {
+          final myId = ApiService().currentUser?.id ?? 0;
+          final reportedId = int.tryParse(alert['reported_user_id']?.toString() ?? '0') ?? 0;
+          if (reportedId == myId && !_violationAlertShown) {
+            _violationAlertShown = true;
+            _showViolationWarningAlert();
+          }
+        }
+      },
+    );
+  }
+
+  Future<Uint8List?> _captureCallScreenshot() async {
+    try {
+      final boundary = _callViewKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary != null) {
+        final image = await boundary.toImage(pixelRatio: 1.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (byteData != null) {
+          return byteData.buffer.asUint8List();
+        }
+      }
+    } catch (e) {
+      debugPrint('Call screenshot capture error: $e');
+    }
+    try {
+      return await _webrtcService.captureRemoteFrame();
+    } catch (e) {
+      debugPrint('Remote frame capture error: $e');
+    }
+    return null;
+  }
+
+  void _showReportViolationSheet() {
+    String selectedReason = 'Adult / Explicit / Nude Content';
+    bool hangupImmediately = true;
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF0F172A),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: const [
+                  Icon(Icons.shield_rounded, color: Colors.redAccent, size: 24),
+                  SizedBox(width: 10),
+                  Text(
+                    'Report Inappropriate Content',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'A live screenshot of this call and the participant details will be securely sent to the Admin team for review.',
+                style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Select Violation Reason:',
+                style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              ...[
+                'Adult / Explicit / Nude Content',
+                'Abusive or Harassing Behavior',
+                'Violence or Threatening Behavior',
+                'Other Prohibited Behavior',
+              ].map((reason) => RadioListTile<String>(
+                    value: reason,
+                    groupValue: selectedReason,
+                    activeColor: Colors.redAccent,
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(reason, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                    onChanged: (val) {
+                      if (val != null) setSheetState(() => selectedReason = val);
+                    },
+                  )),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                value: hangupImmediately,
+                activeColor: Colors.redAccent,
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: const Text('End call immediately for safety', style: TextStyle(color: Colors.white, fontSize: 14)),
+                onChanged: (val) => setSheetState(() => hangupImmediately = val ?? true),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  icon: isSubmitting
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 20),
+                  label: Text(
+                    isSubmitting ? 'Capturing & Submitting...' : 'Capture Screenshot & Report',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC2626),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: isSubmitting
+                      ? null
+                      : () async {
+                          setSheetState(() => isSubmitting = true);
+                          final bytes = await _captureCallScreenshot();
+                          final b64 = bytes != null ? base64Encode(bytes) : null;
+
+                          final res = await ApiService().reportViolation(
+                            roomId: widget.roomId,
+                            offenderId: widget.receiverId,
+                            reason: selectedReason,
+                            type: 'video_call',
+                            screenshotBase64: b64,
+                          );
+
+                          // Broadcast alert to room
+                          FirebaseSignalingService().sendViolationAlert(
+                            roomId: widget.roomId,
+                            reportedUserId: widget.receiverId,
+                            reason: selectedReason,
+                          );
+
+                          if (ctx.mounted) {
+                            Navigator.pop(ctx);
+                          }
+                          if (mounted) {
+                            _showToast(res['success'] == true
+                                ? 'Screenshot & report submitted to Admin.'
+                                : (res['message'] ?? 'Report submitted.'));
+                            if (hangupImmediately) {
+                              _hangupCall();
+                            }
+                          }
+                        },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showViolationWarningAlert() {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFEF4444), width: 2),
+        ),
+        title: Row(
+          children: const [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444), size: 28),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Violation Warning',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          '🚨 Inappropriate, adult, or abusive behavior was detected or reported during this call.\n\nA live screenshot has been captured and transmitted to the administration team.\n\nContinued violations will result in immediate permanent account termination.',
+          style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.5),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            child: const Text('I Understand', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _formatTimer(int totalSeconds) {
     final mins = (totalSeconds ~/ 60).toString().padLeft(2, '0');
     final secs = (totalSeconds % 60).toString().padLeft(2, '0');
@@ -469,8 +695,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
-          child: Stack(
-            fit: StackFit.expand,
+          child: RepaintBoundary(
+            key: _callViewKey,
+            child: Stack(
+              fit: StackFit.expand,
             children: [
               // 1. Remote Video Stream (Full Screen) or Audio Call Aura
               if (_isConnected && !isAudioCall && _webrtcService.remoteRenderer.srcObject != null)
@@ -671,6 +899,13 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         ],
                       ),
 
+                      // Report Inappropriate / Adult Content
+                      _buildControlButton(
+                        icon: Icons.shield_outlined,
+                        isActive: false,
+                        onTap: _showReportViolationSheet,
+                      ),
+
                       // Hangup Call
                       Container(
                         decoration: const BoxDecoration(
@@ -691,7 +926,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildControlButton({

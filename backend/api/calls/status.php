@@ -78,6 +78,22 @@ try {
         $call['receiver_id'] = intval($call['receiver_id']);
         $call['duration_seconds'] = intval($call['duration_seconds']);
 
+        // Check if a moderation report / violation was filed for this call
+        try {
+            $violationStmt = $conn->prepare("SELECT id, reason, offender_id FROM moderation_reports WHERE room_id = :r ORDER BY id DESC LIMIT 1");
+            $violationStmt->execute([':r' => $roomId]);
+            $viol = $violationStmt->fetch();
+            $call['has_violation'] = (bool)$viol;
+            $call['violation_details'] = $viol ? [
+                'id'          => intval($viol['id']),
+                'reason'      => $viol['reason'],
+                'offender_id' => intval($viol['offender_id']),
+            ] : null;
+        } catch (Exception $e) {
+            $call['has_violation'] = false;
+            $call['violation_details'] = null;
+        }
+
         ResponseHelper::success("Call status retrieved", ['call' => $call]);
     }
 

@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
 require_once __DIR__ . '/../../helpers/chat_helper.php';
+require_once __DIR__ . '/../../helpers/moderation_helper.php';
 require_once __DIR__ . '/../../helpers/image_host.php';
 require_once __DIR__ . '/../../helpers/push_helper.php';
 
@@ -41,7 +42,28 @@ if (!$conn) {
 
 try {
     ChatHelper::ensureSchema($conn, $db->getDriver());
+    ModerationHelper::ensureSchema($conn, $db->getDriver());
     $conv = ChatHelper::requireMembership($conn, $conversationId, $userId);
+
+    // Check for abusive or adult/explicit content
+    if ($body !== '') {
+        $modCheck = ModerationHelper::checkText($body);
+        if ($modCheck['is_violation']) {
+            $isClient = ChatHelper::isClient($conv, $userId);
+            $peerId = intval($isClient ? $conv['consultant_id'] : $conv['client_id']);
+
+            ModerationHelper::logReport($conn, [
+                'reporter_id'     => 0, // Automated detection
+                'offender_id'     => $userId,
+                'type'            => 'chat_text',
+                'reason'          => ucfirst($modCheck['category']) . ' violation: ' . $modCheck['reason'],
+                'content_snippet' => $body,
+                'room_id'         => null,
+            ]);
+
+            ResponseHelper::error("⚠️ Message blocked: " . $modCheck['reason'] . " This violation has been reported to the admin team.", 422);
+        }
+    }
 
     $block = ChatHelper::blockState($conv, $userId);
     if ($block['blocked_by_me']) {

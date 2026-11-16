@@ -151,6 +151,22 @@ class WebRtcService {
     Helper.setSpeakerphoneOn(isSpeakerOn);
   }
 
+  /// Captures a live frame from the remote video track (if available)
+  Future<Uint8List?> captureRemoteFrame() async {
+    try {
+      if (_remoteStream != null) {
+        final videoTracks = _remoteStream!.getVideoTracks();
+        if (videoTracks.isNotEmpty) {
+          final byteBuffer = await videoTracks[0].captureFrame();
+          return byteBuffer.asUint8List();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error in captureRemoteFrame: $e');
+    }
+    return null;
+  }
+
   Future<void> dispose() async {
     try {
       _localStream?.getTracks().forEach((track) => track.stop());

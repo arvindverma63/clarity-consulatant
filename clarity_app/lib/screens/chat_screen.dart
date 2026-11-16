@@ -232,8 +232,42 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     if (saved == null && error != null && !error.startsWith('Network')) {
       _toast(error, error: true);
+      if (error.contains('blocked') || error.contains('prohibited') || error.contains('violation')) {
+        _showViolationWarningDialog(error);
+      }
       _poll(); // pick up a block that happened meanwhile
     }
+  }
+
+  void _showViolationWarningDialog(String message) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+        ),
+        title: Row(
+          children: const [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444), size: 26),
+            SizedBox(width: 8),
+            Text('Content Warning', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Text(
+          message.replaceAll('⚠️ ', ''),
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            child: const Text('I Understand', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _respondRequest(bool accept) async {

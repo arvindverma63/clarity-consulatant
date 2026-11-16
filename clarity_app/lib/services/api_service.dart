@@ -369,6 +369,41 @@ class ApiService {
     } catch (_) {}
   }
 
+  // --- Trust & Safety: Moderation & Abuse Reporting ---
+
+  Future<Map<String, dynamic>> reportViolation({
+    required String roomId,
+    required int offenderId,
+    required String reason,
+    String type = 'video_call',
+    String? screenshotBase64,
+    String? contentSnippet,
+  }) async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/moderation/report.php');
+    try {
+      final response = await http.post(
+        url,
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({
+          'room_id': roomId,
+          'offender_id': offenderId,
+          'reason': reason,
+          'type': type,
+          if (screenshotBase64 != null) 'screenshot_base64': screenshotBase64,
+          if (contentSnippet != null) 'content_snippet': contentSnippet,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      return {
+        'success': data['success'] == true,
+        'message': data['message'] ?? 'Report submitted.',
+      };
+    } catch (e) {
+      debugPrint('Error reporting violation: $e');
+      return {'success': false, 'message': 'Network error while reporting.'};
+    }
+  }
+
   // --- Wallet & Call Minutes System ---
 
   Future<Map<String, dynamic>?> getWalletDetails() async {

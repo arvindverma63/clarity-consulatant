@@ -248,6 +248,7 @@ function icon($name, $cls = 'w-5 h-5') {
         'payout' => '<path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
         'key' => '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
         'lock' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        'shield' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
         'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
         'chevron-left' => '<path d="m15 18-6-6 6-6"/>',
@@ -261,13 +262,16 @@ function icon($name, $cls = 'w-5 h-5') {
 /** Numbers shown next to menu items: pending payouts and live calls. Missing tables count as 0. */
 function admin_nav_counts() {
     $conn = getAdminDb();
-    $counts = ['payouts' => 0, 'calls' => 0];
+    $counts = ['payouts' => 0, 'calls' => 0, 'moderation' => 0];
     if (!$conn) return $counts;
     try {
         $counts['payouts'] = (int)$conn->query("SELECT COUNT(*) FROM payout_requests WHERE status = 'pending'")->fetchColumn();
     } catch (Throwable $e) {}
     try {
         $counts['calls'] = (int)$conn->query("SELECT COUNT(*) FROM call_sessions WHERE status IN ('ringing','accepted')")->fetchColumn();
+    } catch (Throwable $e) {}
+    try {
+        $counts['moderation'] = (int)$conn->query("SELECT COUNT(*) FROM moderation_reports WHERE status = 'pending'")->fetchColumn();
     } catch (Throwable $e) {}
     return $counts;
 }
@@ -293,6 +297,7 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
             ['chats.php', 'chat', 'Chats', 'chats', null],
             ['calls.php', 'video', 'Calls', 'calls', 'calls'],
             ['transcripts.php', 'transcript', 'In-call messages', 'transcripts', null],
+            ['moderation.php', 'shield', 'Trust & Moderation', 'moderation', 'moderation'],
         ]],
         ['Money', [
             ['payments.php', 'payment', 'Payments', 'payments', null],

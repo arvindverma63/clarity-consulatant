@@ -149,6 +149,43 @@ class FirebaseSignalingService {
   }
 
   // 4. Send ICE Candidate
+  Future<void> sendViolationAlert({
+    required String roomId,
+    required int reportedUserId,
+    required String reason,
+  }) async {
+    if (!isInitialized || _firestore == null) return;
+    try {
+      await _firestore!.collection('call_rooms').doc(roomId).update({
+        'violation_alert': {
+          'reported_user_id': reportedUserId,
+          'reason': reason,
+          'timestamp': FieldValue.serverTimestamp(),
+        }
+      });
+    } catch (e) {
+      debugPrint('Error sending violation alert to Firebase: $e');
+    }
+  }
+
+  StreamSubscription? listenForRoomEvents({
+    required String roomId,
+    required Function(Map<String, dynamic> data) onEvent,
+  }) {
+    if (!isInitialized || _firestore == null) return null;
+    final roomRef = _firestore!.collection('call_rooms').doc(roomId);
+    return roomRef.snapshots().listen(
+      (snapshot) {
+        if (!snapshot.exists) return;
+        final data = snapshot.data();
+        if (data != null) {
+          onEvent(data);
+        }
+      },
+      onError: (e) => debugPrint('listenForRoomEvents error: $e'),
+    );
+  }
+
   Future<void> sendIceCandidate({
     required String roomId,
     required RTCIceCandidate candidate,
