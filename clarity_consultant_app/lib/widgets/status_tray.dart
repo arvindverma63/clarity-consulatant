@@ -205,3 +205,4 @@ class StatusTray extends StatelessWidget {
     );
   }
 }
+

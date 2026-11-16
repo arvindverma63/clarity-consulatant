@@ -74,3 +74,4 @@ try {
 } catch (Exception $e) {
     ResponseHelper::error("Could not fetch viewers: " . $e->getMessage(), 500);
 }
+

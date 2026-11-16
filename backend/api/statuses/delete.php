@@ -54,3 +54,4 @@ try {
 } catch (Exception $e) {
     ResponseHelper::error("Could not delete status: " . $e->getMessage(), 500);
 }
+

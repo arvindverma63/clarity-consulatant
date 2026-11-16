@@ -108,3 +108,4 @@ class _StatusRingPainter extends CustomPainter {
         oldDelegate.strokeWidth != strokeWidth;
   }
 }
+

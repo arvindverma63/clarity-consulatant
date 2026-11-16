@@ -131,3 +131,4 @@ try {
 } catch (Exception $e) {
     ResponseHelper::error("Could not fetch statuses: " . $e->getMessage(), 500);
 }
+

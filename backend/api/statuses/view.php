@@ -76,3 +76,4 @@ try {
 } catch (Exception $e) {
     ResponseHelper::error("Could not record view: " . $e->getMessage(), 500);
 }
+

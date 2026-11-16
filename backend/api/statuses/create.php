@@ -95,3 +95,4 @@ try {
 } catch (Exception $e) {
     ResponseHelper::error("Could not upload status: " . $e->getMessage(), 500);
 }
+
