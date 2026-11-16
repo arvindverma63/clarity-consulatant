@@ -10,6 +10,8 @@ import 'consultant_detail_screen.dart';
 import 'call_history_screen.dart';
 import 'video_call_screen.dart';
 import 'wallet_screen.dart';
+import 'chat_screen.dart';
+import '../services/chat_service.dart';
 import '../services/status_service.dart';
 import '../widgets/status_tray.dart';
 
@@ -151,6 +153,23 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _openChat(UserModel consultant) async {
+    final (conv, error) = await ChatService().start(consultant.id);
+    if (!mounted) return;
+    if (conv == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error ?? 'Could not open chat with ${consultant.name}'),
+          backgroundColor: AppConstants.callHangup,
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ChatScreen(conversationId: conv.id, peer: conv.peer)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ApiService().currentUser;
@@ -287,6 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       consultant: c,
                       onTap: () => _openProfile(c),
                       onCall: () => _initiateQuickCall(c),
+                      onChat: () => _openChat(c),
                     );
                   },
                 ),
@@ -358,8 +378,14 @@ class _ConsultantCard extends StatelessWidget {
   final UserModel consultant;
   final VoidCallback onTap;
   final VoidCallback onCall;
+  final VoidCallback onChat;
 
-  const _ConsultantCard({required this.consultant, required this.onTap, required this.onCall});
+  const _ConsultantCard({
+    required this.consultant,
+    required this.onTap,
+    required this.onCall,
+    required this.onChat,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -479,13 +505,25 @@ class _ConsultantCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: onChat,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                    label: const Text('Chat'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppConstants.primary,
+                      side: const BorderSide(color: AppConstants.primary),
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: onCall,
                     icon: const Icon(Icons.videocam_rounded, size: 18),
                     label: const Text('Call'),
                     style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                   ),
                 ],

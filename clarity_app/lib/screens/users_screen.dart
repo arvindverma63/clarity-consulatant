@@ -7,6 +7,8 @@ import '../theme/app_theme.dart';
 import '../widgets/ui.dart';
 import 'consultant_detail_screen.dart';
 import 'video_call_screen.dart';
+import 'chat_screen.dart';
+import '../services/chat_service.dart';
 
 /// Directory of all consultants (clients are not listed in the client app).
 class UsersScreen extends StatefulWidget {
@@ -68,6 +70,21 @@ class _UsersScreenState extends State<UsersScreen> {
         backgroundColor: AppConstants.callHangup,
       ));
     }
+  }
+
+  Future<void> _openChat(UserModel user) async {
+    final (conv, error) = await ChatService().start(user.id);
+    if (!mounted) return;
+    if (conv == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error ?? 'Could not open chat with ${user.name}'),
+        backgroundColor: AppConstants.callHangup,
+      ));
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ChatScreen(conversationId: conv.id, peer: conv.peer)),
+    );
   }
 
   @override
@@ -157,6 +174,12 @@ class _UsersScreenState extends State<UsersScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: AppSpacing.sm),
+                                      IconButton.filledTonal(
+                                        onPressed: () => _openChat(user),
+                                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                                        tooltip: 'Chat',
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
                                       IconButton.filled(
                                         onPressed: () => _callUser(user),
                                         icon: const Icon(Icons.videocam_rounded, size: 20),
