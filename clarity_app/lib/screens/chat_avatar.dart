@@ -14,11 +14,11 @@ class ChatAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initial = Container(
-      color: const Color(0xFFE6F4F2),
+      color: AppConstants.primarySoft,
       alignment: Alignment.center,
       child: Text(
         name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?',
-        style: TextStyle(fontSize: size * 0.4, fontWeight: FontWeight.w600, color: AppConstants.primaryDark),
+        style: TextStyle(fontSize: size * 0.4, fontWeight: FontWeight.w600, color: AppConstants.primaryLight),
       ),
     );
     final dot = size * 0.28;
@@ -33,7 +33,7 @@ class ChatAvatar extends StatelessWidget {
                   ? CachedNetworkImage(
                       imageUrl: url!,
                       fit: BoxFit.cover,
-                      placeholder: (_, _) => Container(color: const Color(0xFFEEF1F4)),
+                      placeholder: (_, _) => Container(color: AppConstants.divider),
                       errorWidget: (_, _, _) => initial,
                     )
                   : initial,
@@ -49,7 +49,7 @@ class ChatAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppConstants.callOnline,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(color: AppConstants.surface, width: 2),
                 ),
               ),
             ),

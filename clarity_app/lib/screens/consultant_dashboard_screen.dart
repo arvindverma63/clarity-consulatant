@@ -84,7 +84,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     return Scaffold(
       backgroundColor: AppConstants.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppConstants.surface,
         elevation: 0.5,
         title: const Row(
           children: [
@@ -131,11 +131,12 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppConstants.surface,
                   borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppConstants.border),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
+                      color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -272,21 +273,22 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppConstants.surface,
                     borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppConstants.border),
                   ),
                   child: Column(
                     children: [
-                      Icon(Icons.video_call_outlined, size: 48, color: Colors.grey.shade300),
+                      const Icon(Icons.video_call_outlined, size: 48, color: AppConstants.textMuted),
                       const SizedBox(height: 12),
                       const Text(
                         'No consultation calls yet',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: AppConstants.textSecondary),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: AppConstants.textPrimary),
                       ),
                       const SizedBox(height: 4),
                       const Text(
                         'Keep your status Online to receive incoming consultations.',
-                        style: TextStyle(fontSize: 12, color: Colors.black45),
+                        style: TextStyle(fontSize: 12, color: AppConstants.textSecondary),
                       ),
                     ],
                   ),
@@ -304,11 +306,12 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppConstants.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppConstants.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -342,8 +345,9 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppConstants.surface,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppConstants.border),
       ),
       child: Row(
         children: [

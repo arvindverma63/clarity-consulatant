@@ -42,7 +42,7 @@ class PostCard extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppConstants.surface,
         border: Border(bottom: BorderSide(color: AppConstants.border)),
       ),
       child: Column(

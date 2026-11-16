@@ -125,7 +125,7 @@ class _ComposeThreadScreenState extends State<ComposeThreadScreen> {
         if (await _confirmDiscard()) navigator.pop();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppConstants.background,
         appBar: AppBar(
           leading: const CloseButton(),
           title: const Text('New thread'),

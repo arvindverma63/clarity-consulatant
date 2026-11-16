@@ -67,7 +67,7 @@ class _ThreadUsersScreenState extends State<ThreadUsersScreen> {
   Widget build(BuildContext context) {
     final users = _users;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppConstants.background,
       appBar: AppBar(title: Text(widget.title)),
       body: users == null
           ? (_failed

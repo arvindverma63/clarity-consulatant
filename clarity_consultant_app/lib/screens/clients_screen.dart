@@ -160,7 +160,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
         final name = c.name.trim().isEmpty ? 'Client' : c.name.trim();
         final opening = _opening == c.id;
         return Material(
-          color: Colors.white,
+          color: AppConstants.surface,
           child: ListTile(
             key: ValueKey(c.id),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

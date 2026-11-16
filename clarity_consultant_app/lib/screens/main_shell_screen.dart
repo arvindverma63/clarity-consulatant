@@ -317,7 +317,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       child: ListTile(
         selected: selected,
         selectedTileColor: AppConstants.primarySoft,
-        selectedColor: AppConstants.primaryDark,
+        selectedColor: AppConstants.primaryLight,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         leading: Icon(icon, size: 22),
         title: Text(title, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),

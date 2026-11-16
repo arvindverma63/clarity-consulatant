@@ -76,3 +76,4 @@ try {
 } catch (PDOException $e) {
     ResponseHelper::error("Failed to record moderation report: " . $e->getMessage(), 500);
 }
+

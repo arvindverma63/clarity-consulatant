@@ -82,7 +82,7 @@ class StatusRingAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xFF00A884), // WhatsApp vibrant teal
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(color: AppConstants.surface, width: 2),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.15),

@@ -23,10 +23,10 @@ class AppRadius {
 }
 
 class AppTheme {
-  static ThemeData get light {
+  static ThemeData get dark {
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       fontFamily: GoogleFonts.inter().fontFamily,
     );
     final text = base.textTheme.apply(
@@ -34,14 +34,17 @@ class AppTheme {
       displayColor: AppConstants.textPrimary,
     );
 
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppConstants.primary,
+    final scheme = ColorScheme.dark(
       primary: AppConstants.primary,
-      onPrimary: Colors.white,
-      secondary: AppConstants.primaryDark,
+      onPrimary: const Color(0xFF0B0F19),
+      primaryContainer: AppConstants.primarySoft,
+      onPrimaryContainer: AppConstants.primaryLight,
+      secondary: AppConstants.primaryLight,
+      onSecondary: const Color(0xFF0B0F19),
       surface: AppConstants.surface,
       onSurface: AppConstants.textPrimary,
       error: AppConstants.callHangup,
+      onError: Colors.white,
       outline: AppConstants.border,
       outlineVariant: AppConstants.divider,
     );
@@ -54,14 +57,17 @@ class AppTheme {
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: AppConstants.background,
+      canvasColor: AppConstants.surface,
+      cardColor: AppConstants.surface,
       textTheme: text.copyWith(
-        headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
-        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
-        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+        headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3, color: AppConstants.textPrimary),
+        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2, color: AppConstants.textPrimary),
+        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
+        bodyLarge: text.bodyLarge?.copyWith(color: AppConstants.textPrimary),
         bodyMedium: text.bodyMedium?.copyWith(color: AppConstants.textPrimary),
         bodySmall: text.bodySmall?.copyWith(color: AppConstants.textSecondary),
-        labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: AppConstants.textPrimary),
       ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
@@ -106,9 +112,9 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           elevation: 0,
           backgroundColor: AppConstants.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppConstants.primary.withValues(alpha: 0.4),
-          disabledForegroundColor: Colors.white,
+          foregroundColor: const Color(0xFF0B0F19),
+          disabledBackgroundColor: AppConstants.primary.withValues(alpha: 0.3),
+          disabledForegroundColor: Colors.white38,
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
@@ -117,6 +123,8 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: AppConstants.primary,
+          foregroundColor: const Color(0xFF0B0F19),
           minimumSize: const Size(64, 48),
           textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
@@ -134,7 +142,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppConstants.primary,
+          foregroundColor: AppConstants.primaryLight,
           textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
@@ -144,7 +152,7 @@ class AppTheme {
         side: const BorderSide(color: AppConstants.border),
         shape: RoundedRectangleBorder(borderRadius: AppRadius.smAll),
         labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: AppConstants.textPrimary),
-        secondaryLabelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.primaryDark),
+        secondaryLabelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: AppConstants.primaryLight),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         showCheckmark: false,
       ),
@@ -167,9 +175,9 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppConstants.textPrimary,
-        contentTextStyle: GoogleFonts.inter(fontSize: 14, color: Colors.white),
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        backgroundColor: AppConstants.surface,
+        contentTextStyle: GoogleFonts.inter(fontSize: 14, color: AppConstants.textPrimary),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll, side: const BorderSide(color: AppConstants.border)),
       ),
       drawerTheme: const DrawerThemeData(
         backgroundColor: AppConstants.surface,
@@ -180,8 +188,10 @@ class AppTheme {
         backgroundColor: AppConstants.surface,
         indicatorColor: AppConstants.primarySoft,
         surfaceTintColor: Colors.transparent,
-        labelTextStyle: WidgetStatePropertyAll(GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600)),
+        labelTextStyle: WidgetStatePropertyAll(GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: AppConstants.textPrimary)),
       ),
     );
   }
+
+  static ThemeData get light => dark; // Enforce dark theme across all contexts
 }

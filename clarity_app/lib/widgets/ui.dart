@@ -39,7 +39,7 @@ class AppAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?',
-        style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w600, color: AppConstants.primaryDark),
+        style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w600, color: AppConstants.primaryLight),
       ),
     );
     final dot = size * 0.26;
@@ -72,7 +72,7 @@ class AppAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppConstants.callOnline,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(color: AppConstants.surface, width: 2),
                 ),
               ),
             ),

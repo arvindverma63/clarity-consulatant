@@ -668,9 +668,9 @@ class _DateChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppConstants.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: AppConstants.border),
           ),
           child: Text(label, style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary)),
         ),
@@ -765,15 +765,15 @@ class _Bubble extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: m.deleted
-                    ? (mine ? AppConstants.primary.withValues(alpha: 0.75) : Colors.white)
-                    : (mine ? AppConstants.primary : Colors.white),
+                    ? (mine ? AppConstants.primary.withValues(alpha: 0.75) : AppConstants.surface)
+                    : (mine ? AppConstants.primary : AppConstants.surface),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
                   bottomLeft: Radius.circular(mine ? 18 : 4),
                   bottomRight: Radius.circular(mine ? 4 : 18),
                 ),
-                border: mine ? null : Border.all(color: const Color(0xFFE2E8F0)),
+                border: mine ? null : Border.all(color: AppConstants.border),
               ),
               child: content,
             ),
@@ -823,9 +823,9 @@ class _ChatImage extends StatelessWidget {
         : CachedNetworkImage(
             imageUrl: message.imageUrl!,
             fit: BoxFit.cover,
-            placeholder: (_, _) => Container(color: const Color(0xFFEEF1F4)),
+            placeholder: (_, _) => Container(color: AppConstants.divider),
             errorWidget: (_, _, _) => Container(
-              color: const Color(0xFFEEF1F4),
+              color: AppConstants.divider,
               alignment: Alignment.center,
               child: const Icon(Icons.broken_image_outlined, color: AppConstants.textMuted),
             ),
@@ -889,8 +889,8 @@ class _InfoBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFEEF1F4))),
+        color: AppConstants.surface,
+        border: Border(top: BorderSide(color: AppConstants.border)),
       ),
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: SafeArea(
@@ -947,8 +947,8 @@ class _ComposerState extends State<_Composer> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFEEF1F4))),
+        color: AppConstants.surface,
+        border: Border(top: BorderSide(color: AppConstants.border)),
       ),
       padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
       child: SafeArea(
@@ -986,7 +986,7 @@ class _ComposerState extends State<_Composer> {
               tooltip: 'Send',
               style: IconButton.styleFrom(
                 backgroundColor: AppConstants.primary,
-                disabledBackgroundColor: const Color(0xFFCBD5E1),
+                disabledBackgroundColor: AppConstants.border,
                 fixedSize: const Size(46, 46),
               ),
               icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
@@ -1008,19 +1008,19 @@ class _PendingRequesterBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.amber.shade50,
-        border: Border(top: BorderSide(color: Colors.amber.shade200)),
+        color: Colors.amber.shade900.withValues(alpha: 0.15),
+        border: Border(top: BorderSide(color: Colors.amber.shade700.withValues(alpha: 0.3))),
       ),
       child: SafeArea(
         top: false,
         child: Row(
           children: [
-            Icon(Icons.hourglass_top_rounded, color: Colors.amber.shade800, size: 22),
+            Icon(Icons.hourglass_top_rounded, color: Colors.amber.shade400, size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Request pending · You can send more messages once $peerName accepts your request.',
-                style: TextStyle(fontSize: 13, color: Colors.amber.shade900, height: 1.3),
+                style: TextStyle(fontSize: 13, color: Colors.amber.shade200, height: 1.3),
               ),
             ),
           ],
@@ -1048,16 +1048,9 @@ class _RequestActionBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.grey.shade200)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-        ],
+      decoration: const BoxDecoration(
+        color: AppConstants.surface,
+        border: Border(top: BorderSide(color: AppConstants.border)),
       ),
       child: SafeArea(
         top: false,
@@ -1132,15 +1125,15 @@ class _RequestHintBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: Colors.blue.shade50,
+      color: AppConstants.primarySoft.withValues(alpha: 0.35),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: Colors.blue.shade700),
+          const Icon(Icons.info_outline_rounded, size: 16, color: AppConstants.primaryLight),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Send 1 message to start a chat request with $peerName.',
-              style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
+              style: const TextStyle(fontSize: 12, color: AppConstants.primaryLight),
             ),
           ),
         ],

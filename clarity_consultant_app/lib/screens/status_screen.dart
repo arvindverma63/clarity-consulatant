@@ -111,19 +111,19 @@ class _StatusScreenState extends State<StatusScreen> {
                           margin: const EdgeInsets.all(12),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
+                            color: AppConstants.primarySoft.withValues(alpha: 0.35),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFA5D6A7)),
+                            border: Border.all(color: AppConstants.primaryDark),
                           ),
                           child: const Row(
                             children: [
-                              Icon(Icons.history_toggle_off_rounded, color: Color(0xFF2E7D32), size: 20),
+                              Icon(Icons.history_toggle_off_rounded, color: AppConstants.primaryLight, size: 20),
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'Status updates disappear automatically after 24 hours.',
                                   style: TextStyle(
-                                    color: Color(0xFF1B5E20),
+                                    color: AppConstants.primaryLight,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -194,10 +194,10 @@ class _StatusScreenState extends State<StatusScreen> {
           // Small Pencil FAB for Text Status
           FloatingActionButton.small(
             heroTag: 'text_status_fab',
-            backgroundColor: const Color(0xFFECEFF1),
+            backgroundColor: AppConstants.surface,
             elevation: 3,
             onPressed: () => _openCreateStatus(textMode: true),
-            child: const Icon(Icons.edit_rounded, color: Color(0xFF37474F), size: 20),
+            child: const Icon(Icons.edit_rounded, color: AppConstants.textPrimary, size: 20),
           ),
           const SizedBox(height: 12),
           // Large Camera FAB for Photo Status

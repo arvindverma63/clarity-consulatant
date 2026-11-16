@@ -13,8 +13,8 @@ class GoogleSignInButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: loading ? null : onPressed,
       style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: AppConstants.textPrimary,
+        backgroundColor: AppConstants.surface,
+        foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(52),
         side: const BorderSide(color: AppConstants.border),
       ),

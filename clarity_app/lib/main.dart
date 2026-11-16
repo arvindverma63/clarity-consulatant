@@ -28,6 +28,13 @@ void main() async {
   // 3. Initialize System-level Call Notifications with sound, vibration & actions
   await CallNotificationService().init();
 
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: Color(0xFF0B0F19),
+    systemNavigationBarIconBrightness: Brightness.light,
+  ));
+
   runApp(const ClarityApp());
 }
 
@@ -40,7 +47,9 @@ class ClarityApp extends StatelessWidget {
       title: 'Ank Talks',
       navigatorKey: CallNotificationService.navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
       home: const SplashScreen(),
     );
   }

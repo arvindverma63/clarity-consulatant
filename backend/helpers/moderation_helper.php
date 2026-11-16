@@ -219,3 +219,4 @@ class ModerationHelper {
         return $reportId;
     }
 }
+

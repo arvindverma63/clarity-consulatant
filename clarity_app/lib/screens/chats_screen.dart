@@ -141,7 +141,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
           preview = c.lastMessage!;
         }
         return Material(
-          color: Colors.white,
+          color: AppConstants.surface,
           child: InkWell(
             onTap: () => _open(c),
             child: Padding(

@@ -240,7 +240,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   Widget build(BuildContext context) {
     final count = widget.post.commentCount;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppConstants.background,
       appBar: AppBar(
         title: Text(count > 0 ? 'Comments ($count)' : 'Comments'),
         actions: [
@@ -347,7 +347,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     final replyTo = _replyTo;
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppConstants.surface,
         border: Border(top: BorderSide(color: AppConstants.border)),
       ),
       child: SafeArea(

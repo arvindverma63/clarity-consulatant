@@ -97,7 +97,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppConstants.background,
       appBar: AppBar(title: const Text('Notifications')),
       body: RefreshIndicator(onRefresh: _load, child: _body()),
     );
@@ -150,7 +150,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final name = n.actorName.trim().isEmpty ? 'Someone' : n.actorName.trim();
     return Material(
       key: ValueKey(n.id),
-      color: n.read ? Colors.white : AppConstants.primarySoft,
+      color: n.read ? AppConstants.background : AppConstants.primarySoft.withValues(alpha: 0.35),
       child: InkWell(
         onTap: () => _open(n),
         child: Padding(
@@ -170,7 +170,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       decoration: BoxDecoration(
                         color: _color(n.type),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: AppConstants.surface, width: 2),
                       ),
                       child: Icon(_icon(n.type), size: 11, color: Colors.white),
                     ),

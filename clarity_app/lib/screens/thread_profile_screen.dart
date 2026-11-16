@@ -129,7 +129,7 @@ class _ThreadProfileScreenState extends State<ThreadProfileScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppConstants.surface,
         border: Border(bottom: BorderSide(color: AppConstants.border)),
       ),
       child: Column(
