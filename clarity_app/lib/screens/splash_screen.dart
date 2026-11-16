@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
+import '../services/call_notification_service.dart';
 import '../widgets/clarity_logo.dart';
 import 'main_shell_screen.dart';
 import 'login_screen.dart';
@@ -42,14 +43,30 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Future<void> _initializeApp() async {
     await Future.wait([
       ApiService().init(),
-      Future.delayed(const Duration(milliseconds: 1400)),
+      Future.delayed(const Duration(milliseconds: 1000)),
     ]);
     if (!mounted) return;
 
-    final destination = ApiService().currentUser != null ? const MainShellScreen() : const LoginScreen();
+    if (ApiService().currentUser == null) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+      return;
+    }
+
+    final pending = CallNotificationService().pendingLaunchResponse;
+    if (pending != null) {
+      CallNotificationService().consumePendingLaunchResponse();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainShellScreen()),
+      );
+      CallNotificationService().handleNotificationResponse(pending);
+      return;
+    }
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, _, _) => destination,
+        pageBuilder: (context, _, _) => const MainShellScreen(),
         transitionsBuilder: (context, animation, _, child) => FadeTransition(opacity: animation, child: child),
         transitionDuration: const Duration(milliseconds: 350),
       ),

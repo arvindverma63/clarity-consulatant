@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants.dart';
 import '../models/call_session_model.dart';
 import '../services/api_service.dart';
+import '../services/call_notification_service.dart';
 import '../widgets/clarity_logo.dart';
 import 'incoming_call_screen.dart';
 import 'call_history_screen.dart';
@@ -38,7 +39,7 @@ class _ConsultantDashboardScreenState extends State<ConsultantDashboardScreen> {
   void _startIncomingCallListener() {
     _incomingCallTimer?.cancel();
     _incomingCallTimer = Timer.periodic(const Duration(milliseconds: 2500), (timer) async {
-      if (!_isOnline) return;
+      if (!_isOnline || CallNotificationService().isInCall) return;
       final incoming = await ApiService().checkIncomingCall();
       if (incoming != null && mounted) {
         timer.cancel();

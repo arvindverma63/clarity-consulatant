@@ -82,7 +82,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       _firebaseCallSubscription = FirebaseSignalingService().listenForIncomingCalls(
         myUserId: currentUser.id,
         onIncomingCall: (callData) async {
-          if (!mounted) return;
+          if (!mounted || CallNotificationService().isInCall) return;
           final session = CallSessionModel(
             id: 0,
             roomId: callData['room_id'] ?? '',
@@ -117,7 +117,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     // 2. Secondary fallback polling
     _incomingCallTimer?.cancel();
     _incomingCallTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
-      if (_isCheckingCall || !mounted) return;
+      if (_isCheckingCall || !mounted || CallNotificationService().isInCall) return;
       _isCheckingCall = true;
 
       try {

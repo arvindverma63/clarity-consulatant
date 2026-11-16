@@ -26,6 +26,7 @@ class WhatsAppCallNotificationOverlay {
     required BuildContext context,
     required CallSessionModel callSession,
   }) {
+    if (CallNotificationService().isInCall) return;
     if (_isShowing && _currentSession?.roomId == callSession.roomId) return;
     dismiss();
 

@@ -10,10 +10,13 @@ import '../models/call_session_model.dart';
 import '../models/chat_models.dart';
 import '../screens/chat_screen.dart';
 import '../screens/incoming_call_screen.dart';
+import '../screens/video_call_screen.dart';
 import '../screens/notifications_screen.dart';
+import '../widgets/whatsapp_call_notification_overlay.dart';
 import 'posts_service.dart';
 import 'chat_service.dart';
 import 'api_service.dart';
+import 'firebase_signaling_service.dart';
 
 /// Handles notification action buttons (Decline) while app is in background.
 /// Must be top-level and @pragma('vm:entry-point') for flutter_local_notifications.
@@ -115,9 +118,25 @@ class CallNotificationService {
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
   bool _isInCall = false;
+  bool get isInCall => _isInCall;
+
+  NotificationResponse? _pendingLaunchResponse;
+  NotificationResponse? get pendingLaunchResponse => _pendingLaunchResponse;
+
+  void consumePendingLaunchResponse() {
+    _pendingLaunchResponse = null;
+  }
 
   void setCallActive(bool active) {
     _isInCall = active;
+    if (active) {
+      cancelCallNotification();
+      WhatsAppCallNotificationOverlay().dismiss();
+    }
+  }
+
+  void handleNotificationResponse(NotificationResponse response) {
+    _onNotificationTapped(response);
   }
 
   Future<void> init() async {
@@ -224,13 +243,17 @@ class CallNotificationService {
       debugPrint('ℹ Firebase Messaging init error (non-fatal): $e');
     }
 
-    // Check if app was launched by tapping the Accept action on a local notification (killed state)
+    // Check if app was launched by tapping an action on a local notification (killed state)
     try {
       final launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
       if (launchDetails?.didNotificationLaunchApp == true && launchDetails?.notificationResponse != null) {
-        Future.delayed(const Duration(seconds: 2), () {
-          _onNotificationTapped(launchDetails!.notificationResponse!);
-        });
+        _pendingLaunchResponse = launchDetails!.notificationResponse;
+        if (_pendingLaunchResponse?.actionId == 'accept') {
+          // Immediately flag call active & stop ringtone to suppress duplicate prompts while app boots
+          _isInCall = true;
+          CallSoundService().stopAllSounds();
+          cancelCallNotification();
+        }
       }
     } catch (_) {}
 
@@ -434,17 +457,21 @@ class CallNotificationService {
       final actionId = response.actionId;
 
       if (actionId == 'decline') {
-        // Mark room as rejected in Firestore
+        // Mark room as rejected in Firestore & Backend
         final roomId = data['room_id'] ?? '';
         if (roomId.isNotEmpty) {
           try {
             await FirebaseFirestore.instance.collection('call_rooms').doc(roomId).update({
               'status': 'rejected',
             });
+            await ApiService().respondCall(roomId: roomId, action: 'reject');
           } catch (_) {}
         }
+      } else if (actionId == 'accept') {
+        // User clicked "Accept Call" on notification! Connect directly to VideoCallScreen
+        await _acceptAndOpenCall(data);
       } else {
-        // 'accept' or normal tap -> Open IncomingCallScreen
+        // Normal tap on notification body -> Open IncomingCallScreen once
         _handleCallFromData(data);
       }
     } catch (e) {
@@ -452,9 +479,55 @@ class CallNotificationService {
     }
   }
 
+  Future<void> _acceptAndOpenCall(Map<String, dynamic> data) async {
+    final roomId = (data['room_id'] ?? '') as String;
+    if (roomId.isEmpty) return;
+
+    // Immediately stop ringtones, cancel notifications, dismiss overlays and flag call active
+    setCallActive(true);
+    await CallSoundService().stopAllSounds();
+    await cancelCallNotification();
+    WhatsAppCallNotificationOverlay().dismiss();
+
+    // Respond to backend
+    try {
+      await ApiService().respondCall(roomId: roomId, action: 'accept');
+    } catch (_) {}
+
+    // Update Firestore if available
+    try {
+      if (FirebaseSignalingService().isInitialized) {
+        await FirebaseFirestore.instance.collection('call_rooms').doc(roomId).update({
+          'status': 'accepted',
+        });
+      }
+    } catch (_) {}
+
+    final callerId = int.tryParse(data['caller_id']?.toString() ?? '0') ?? 0;
+    final callerName = (data['caller_name'] ?? 'Client') as String;
+    final callerAvatar = data['caller_avatar'] as String?;
+    final callType = (data['call_type'] ?? 'video') as String;
+
+    navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => VideoCallScreen(
+          roomId: roomId,
+          receiverId: callerId,
+          peerName: callerName,
+          peerAvatar: callerAvatar,
+          isCaller: false,
+          callType: callType,
+        ),
+      ),
+    );
+  }
+
   void _handleCallFromData(Map<String, dynamic> data) {
     final roomId = data['room_id'] ?? '';
     if (roomId.isEmpty) return;
+
+    if (_isInCall) return;
+    WhatsAppCallNotificationOverlay().dismiss(stopSound: false);
 
     final myUser = ApiService().currentUser;
     final session = CallSessionModel(
