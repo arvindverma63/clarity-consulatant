@@ -30,16 +30,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounceTimer;
   String _selectedCategory = 'All';
-  bool _onlineOnly = false;
-  bool _topRatedOnly = false;
-  String _sortBy = 'rating'; // 'rating', 'reviews'
 
   static const _categories = ['All', 'Technology', 'Healthcare', 'Legal', 'Finance', 'Career', 'Business'];
-
-  static const _sortOptions = {
-    'rating': 'Top rated',
-    'reviews': 'Most reviewed',
-  };
 
   @override
   void initState() {
@@ -80,17 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final results = await ApiService().getConsultants(
       category: _selectedCategory,
       search: _searchController.text.trim(),
-      isOnline: _onlineOnly ? true : null,
-      sort: _sortBy,
     );
 
     if (!mounted) return;
-    var filtered = List<UserModel>.from(results);
-    if (_topRatedOnly) filtered = filtered.where((c) => c.rating >= 4.8).toList();
-    if (_onlineOnly) filtered = filtered.where((c) => c.isOnline).toList();
 
     setState(() {
-      _consultants = filtered;
+      _consultants = results;
       _isLoading = false;
     });
   }
@@ -99,18 +86,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchController.clear();
     setState(() {
       _selectedCategory = 'All';
-      _onlineOnly = false;
-      _topRatedOnly = false;
-      _sortBy = 'rating';
     });
     _loadConsultants();
   }
 
   bool get _hasActiveFilters =>
       _selectedCategory != 'All' ||
-      _onlineOnly ||
-      _topRatedOnly ||
-      _sortBy != 'rating' ||
       _searchController.text.trim().isNotEmpty;
 
   Future<void> _openWallet() async {
@@ -168,37 +149,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-  }
-
-  void _showSortSheet() {
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Sort by', style: Theme.of(ctx).textTheme.titleLarge),
-            ),
-            for (final entry in _sortOptions.entries)
-              ListTile(
-                title: Text(entry.value),
-                trailing: _sortBy == entry.key
-                    ? const Icon(Icons.check_rounded, color: AppConstants.primary)
-                    : null,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  setState(() => _sortBy = entry.key);
-                  _loadConsultants();
-                },
-              ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -294,43 +244,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     );
                   },
-                ),
-              ),
-            ),
-
-            // Filters + sort
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.sm, AppSpacing.gutter, 0),
-                child: Row(
-                  children: [
-                    FilterChip(
-                      avatar: Icon(Icons.circle,
-                          size: 10, color: _onlineOnly ? AppConstants.callOnline : AppConstants.textMuted),
-                      label: const Text('Online now'),
-                      selected: _onlineOnly,
-                      onSelected: (v) {
-                        setState(() => _onlineOnly = v);
-                        _loadConsultants();
-                      },
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    FilterChip(
-                      label: const Text('4.8+ rating'),
-                      selected: _topRatedOnly,
-                      onSelected: (v) {
-                        setState(() => _topRatedOnly = v);
-                        _loadConsultants();
-                      },
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: _showSortSheet,
-                      icon: const Icon(Icons.swap_vert_rounded, size: 18),
-                      label: Text(_sortOptions[_sortBy]!.split(':').first),
-                      style: TextButton.styleFrom(foregroundColor: AppConstants.textPrimary),
-                    ),
-                  ],
                 ),
               ),
             ),
