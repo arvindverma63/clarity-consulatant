@@ -14,6 +14,7 @@ class CallSessionModel {
   final String? peerTitle;
   final bool hasViolation;
   final int? violationOffenderId;
+  final int? maxDurationSeconds;
 
   CallSessionModel({
     required this.id,
@@ -31,6 +32,7 @@ class CallSessionModel {
     this.peerTitle,
     this.hasViolation = false,
     this.violationOffenderId,
+    this.maxDurationSeconds,
   });
 
   factory CallSessionModel.fromJson(Map<String, dynamic> json) {
@@ -51,6 +53,7 @@ class CallSessionModel {
       peerTitle: json['peer_title']?.toString() ?? json['caller_title']?.toString() ?? json['receiver_title']?.toString(),
       hasViolation: json['has_violation'] == true,
       violationOffenderId: vDetails != null ? int.tryParse(vDetails['offender_id']?.toString() ?? '') : null,
+      maxDurationSeconds: int.tryParse(json['max_duration_seconds']?.toString() ?? ''),
     );
   }
 }

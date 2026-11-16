@@ -168,6 +168,23 @@ class FirebaseSignalingService {
     }
   }
 
+  Future<void> sendTalktimeWarning({
+    required String roomId,
+    required int remainingSeconds,
+  }) async {
+    if (!isInitialized || _firestore == null) return;
+    try {
+      await _firestore!.collection('call_rooms').doc(roomId).update({
+        'talktime_warning': {
+          'remaining_seconds': remainingSeconds,
+          'timestamp': FieldValue.serverTimestamp(),
+        }
+      });
+    } catch (e) {
+      debugPrint('Error sending talktime warning: $e');
+    }
+  }
+
   StreamSubscription? listenForRoomEvents({
     required String roomId,
     required Function(Map<String, dynamic> data) onEvent,

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -24,6 +24,7 @@ class VideoCallScreen extends StatefulWidget {
   final bool isCaller;
 
   final String callType;
+  final int? maxDurationSeconds;
 
   const VideoCallScreen({
     super.key,
@@ -33,6 +34,7 @@ class VideoCallScreen extends StatefulWidget {
     this.peerAvatar,
     required this.isCaller,
     this.callType = 'video',
+    this.maxDurationSeconds,
   });
 
   @override
@@ -55,6 +57,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   int _secondsElapsed = 0;
   int? _maxAllowedSeconds;
   bool _warningShown = false;
+  final ValueNotifier<int> _remainingNotifier = ValueNotifier<int>(0);
+  BuildContext? _talktimeDialogContext;
   bool _isConnected = false;
   String _callStatusText = 'Establishing connection...';
   bool _isAudioMuted = false;
@@ -72,6 +76,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     super.initState();
     CallNotificationService().cancelCallNotification();
     CallNotificationService().setCallActive(true);
+    if (widget.maxDurationSeconds != null && widget.maxDurationSeconds! > 0) {
+      _maxAllowedSeconds = widget.maxDurationSeconds;
+    }
     _loadCallLimit();
     _initCall();
     _initChatStream();
@@ -264,6 +271,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           _cleanupAndExit();
         }
 
+        if (status.maxDurationSeconds != null && status.maxDurationSeconds! > 0) {
+          _maxAllowedSeconds ??= status.maxDurationSeconds;
+        }
+
         final myId = ApiService().currentUser?.id ?? 0;
         if (status.hasViolation && status.violationOffenderId == myId && !_violationAlertShown) {
           _violationAlertShown = true;
@@ -279,13 +290,30 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       if (!mounted) return;
       setState(() => _secondsElapsed++);
 
-      if (widget.isCaller && _maxAllowedSeconds != null) {
+      if (_maxAllowedSeconds != null) {
         final remaining = _maxAllowedSeconds! - _secondsElapsed;
-        if (remaining == 15 && !_warningShown) {
+        if (remaining > 0) {
+          _remainingNotifier.value = remaining;
+        }
+
+        // Show alert in the middle of talk 30 seconds before ending
+        if (remaining <= 30 && remaining > 0 && !_warningShown) {
           _warningShown = true;
-          _showToast('15 seconds remaining in your consultation.');
+          _showTalktimeEndingAlert(remaining);
+          if (widget.isCaller) {
+            FirebaseSignalingService().sendTalktimeWarning(
+              roomId: widget.roomId,
+              remainingSeconds: remaining,
+            );
+          }
         } else if (remaining <= 0) {
-          _showToast('Consultation time expired.');
+          if (_talktimeDialogContext != null && mounted) {
+            try {
+              Navigator.of(_talktimeDialogContext!).pop();
+            } catch (_) {}
+            _talktimeDialogContext = null;
+          }
+          _showToast('Consultation talktime expired.');
           _hangupCall();
         }
       }
@@ -384,6 +412,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _chatSubscription?.cancel();
     _roomEventsSub?.cancel();
     _webrtcService.dispose();
+    _remainingNotifier.dispose();
+    _talktimeDialogContext = null;
     super.dispose();
   }
 
@@ -508,6 +538,13 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
             _violationAlertShown = true;
             _showViolationWarningAlert();
           }
+        }
+
+        final talktimeAlert = data['talktime_warning'] as Map<String, dynamic>?;
+        if (talktimeAlert != null && !_warningShown) {
+          final rem = (talktimeAlert['remaining_seconds'] as num?)?.toInt() ?? 30;
+          _warningShown = true;
+          _showTalktimeEndingAlert(rem);
         }
       },
     );
@@ -705,6 +742,101 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     );
   }
 
+  void _showTalktimeEndingAlert(int initialRemaining) {
+    if (!mounted) return;
+    _remainingNotifier.value = initialRemaining;
+
+    try {
+      HapticFeedback.heavyImpact();
+      SystemSound.play(SystemSoundType.alert);
+    } catch (_) {}
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        _talktimeDialogContext = ctx;
+        return AlertDialog(
+          backgroundColor: const Color(0xFF0F172A),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFFF59E0B), width: 2),
+          ),
+          title: Row(
+            children: const [
+              Icon(Icons.hourglass_bottom_rounded, color: Color(0xFFF59E0B), size: 28),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Talktime Ending Soon',
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'You have less than 30 seconds remaining in your consultation. The call will automatically disconnect when time runs out.',
+                style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.45),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _remainingNotifier,
+                  builder: (_, rem, _) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFF59E0B)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.timer_outlined, color: Color(0xFFF59E0B), size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            '$rem seconds remaining',
+                            style: const TextStyle(
+                              color: Color(0xFFF59E0B),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                _talktimeDialogContext = null;
+                Navigator.of(ctx).pop();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFF59E0B),
+                foregroundColor: Colors.black87,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('I Understand', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    ).then((_) {
+      _talktimeDialogContext = null;
+    });
+  }
+
   String _formatTimer(int totalSeconds) {
     final mins = (totalSeconds ~/ 60).toString().padLeft(2, '0');
     final secs = (totalSeconds % 60).toString().padLeft(2, '0');
@@ -750,12 +882,19 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                         const SizedBox(height: 8),
                         Text(
                           isAudioCall && _isConnected
-                              ? _formatTimer(_secondsElapsed)
+                              ? (_maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0
+                                  ? '${_formatTimer(_secondsElapsed)} (${_maxAllowedSeconds! - _secondsElapsed}s left)'
+                                  : _formatTimer(_secondsElapsed))
                               : (isAudioCall && !_isConnected ? 'Calling…' : _callStatusText),
-                          style: const TextStyle(
-                            color: Colors.white70,
+                          style: TextStyle(
+                            color: (_maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0)
+                                ? const Color(0xFFF59E0B)
+                                : Colors.white70,
                             fontSize: 15,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontWeight: (_maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0)
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -803,17 +942,26 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
+                    color: (_isConnected && _maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0)
+                        ? const Color(0xFFEF4444).withValues(alpha: 0.85)
+                        : Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white12),
+                    border: Border.all(
+                      color: (_isConnected && _maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0)
+                          ? const Color(0xFFEF4444)
+                          : Colors.white12,
+                    ),
                   ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: _isConnected ? const Color(0xFF10B981) : Colors.amberAccent,
+                          color: (_isConnected && _maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0)
+                              ? Colors.white
+                              : (_isConnected ? const Color(0xFF10B981) : Colors.amberAccent),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -825,8 +973,28 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
+                      if (_isConnected && _maxAllowedSeconds != null && (_maxAllowedSeconds! - _secondsElapsed) <= 30 && (_maxAllowedSeconds! - _secondsElapsed) > 0) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black45,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${_maxAllowedSeconds! - _secondsElapsed}s left',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

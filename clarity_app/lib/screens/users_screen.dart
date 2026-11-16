@@ -61,6 +61,7 @@ class _UsersScreenState extends State<UsersScreen> {
             peerName: user.name,
             peerAvatar: user.avatar,
             callType: 'video',
+            maxDurationSeconds: callSession.maxDurationSeconds,
           ),
         ),
       );

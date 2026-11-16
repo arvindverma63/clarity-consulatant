@@ -106,6 +106,7 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
             peerAvatar: _data!['avatar'],
             isCaller: true,
             callType: callType,
+            maxDurationSeconds: session.maxDurationSeconds,
           ),
         ),
       );

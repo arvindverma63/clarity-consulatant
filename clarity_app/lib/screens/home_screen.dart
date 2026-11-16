@@ -139,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
             peerAvatar: consultant.avatar,
             isCaller: true,
             callType: 'video',
+            maxDurationSeconds: session.maxDurationSeconds,
           ),
         ),
       );

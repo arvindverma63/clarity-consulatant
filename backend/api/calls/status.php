@@ -78,6 +78,19 @@ try {
         $call['receiver_id'] = intval($call['receiver_id']);
         $call['duration_seconds'] = intval($call['duration_seconds']);
 
+        // Fetch caller's available minutes / talktime limit
+        try {
+            $callerUserStmt = $conn->prepare("SELECT available_minutes, wallet_balance FROM users WHERE id = :id LIMIT 1");
+            $callerUserStmt->execute([':id' => $call['caller_id']]);
+            $callerUserData = $callerUserStmt->fetch();
+            $availMins = ($callerUserData && isset($callerUserData['available_minutes'])) ? intval($callerUserData['available_minutes']) : 0;
+            $call['available_minutes'] = $availMins;
+            $call['max_duration_seconds'] = max(60, $availMins > 0 ? ($availMins * 60) : 60);
+        } catch (Exception $e) {
+            $call['available_minutes'] = 0;
+            $call['max_duration_seconds'] = 60;
+        }
+
         // Check if a moderation report / violation was filed for this call
         try {
             $violationStmt = $conn->prepare("SELECT id, reason, offender_id FROM moderation_reports WHERE room_id = :r ORDER BY id DESC LIMIT 1");
