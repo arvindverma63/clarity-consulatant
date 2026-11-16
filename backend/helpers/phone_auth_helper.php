@@ -292,7 +292,8 @@ class PhoneAuthHelper {
         } catch (Exception $e) {}
 
         $isGuest = (strpos($email, '@' . self::GUEST_EMAIL_DOMAIN) !== false);
-        $initialMinutes = $isGuest ? 0 : 1; // Guests get 0 free minutes; first-time real users get 1 free minute
+        $freeBonus = max(0, intval(AppSettings::get('free_minutes_new_user', '1')));
+        $initialMinutes = $isGuest ? 0 : $freeBonus; // Guests get 0 free minutes; first-time real users get bonus minutes
 
         $stmt = $conn->prepare("
             INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online, available_minutes, wallet_balance)
@@ -315,7 +316,7 @@ class PhoneAuthHelper {
                 ")->execute([
                     ':uid'  => $userId,
                     ':mins' => $initialMinutes,
-                    ':desc' => 'Welcome Bonus: 1 free consultation minute',
+                    ':desc' => "Welcome Bonus: {$initialMinutes} free consultation minute" . ($initialMinutes > 1 ? 's' : ''),
                 ]);
             } catch (Exception $e) {}
         }

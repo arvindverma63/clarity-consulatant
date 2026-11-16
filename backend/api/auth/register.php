@@ -67,7 +67,8 @@ try {
         WalletHelper::ensureSchema($conn, $dbInstance->getDriver());
     } catch (Exception $e) {}
 
-    $initialMinutes = ($role === 'client') ? 1 : 0; // First time registered client gets 1 minute
+    $freeBonus = max(0, intval(AppSettings::get('free_minutes_new_user', '1')));
+    $initialMinutes = ($role === 'client') ? $freeBonus : 0;
 
     $stmt = $conn->prepare("
         INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online, available_minutes, wallet_balance)

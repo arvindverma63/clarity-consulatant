@@ -8,13 +8,53 @@ require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/response.php';
 
 class WalletHelper {
-    public static function packages() {
+    public static function defaultPackages() {
         return [
             ['id' => 'pack_15',  'minutes' => 15,  'price_inr' => 199, 'title' => 'Starter Pack',      'discount' => 'Good for a single consultation', 'is_popular' => false],
             ['id' => 'pack_30',  'minutes' => 30,  'price_inr' => 349, 'title' => 'Standard Pack',     'discount' => 'Save 15%',                        'is_popular' => true],
             ['id' => 'pack_60',  'minutes' => 60,  'price_inr' => 599, 'title' => 'Professional Pack', 'discount' => 'Save 25%',                        'is_popular' => false],
             ['id' => 'pack_120', 'minutes' => 120, 'price_inr' => 999, 'title' => 'Executive Pack',    'discount' => 'Save 40%',                        'is_popular' => false],
         ];
+    }
+
+    public static function packages() {
+        $raw = AppSettings::get('wallet_packages_json');
+        if ($raw) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && !empty($decoded)) {
+                $clean = [];
+                foreach ($decoded as $p) {
+                    if (empty($p['id']) || empty($p['minutes']) || empty($p['price_inr'])) continue;
+                    $clean[] = [
+                        'id'         => (string)$p['id'],
+                        'minutes'    => intval($p['minutes']),
+                        'price_inr'  => floatval($p['price_inr']),
+                        'title'      => (string)($p['title'] ?? ($p['minutes'] . ' Minutes')),
+                        'discount'   => !empty($p['discount']) ? (string)$p['discount'] : null,
+                        'is_popular' => !empty($p['is_popular']),
+                    ];
+                }
+                if (!empty($clean)) return $clean;
+            }
+        }
+        return self::defaultPackages();
+    }
+
+    public static function savePackages($conn, array $packages) {
+        $clean = [];
+        foreach ($packages as $p) {
+            if (empty($p['id']) || empty($p['minutes']) || empty($p['price_inr'])) continue;
+            $clean[] = [
+                'id'         => (string)$p['id'],
+                'minutes'    => intval($p['minutes']),
+                'price_inr'  => floatval($p['price_inr']),
+                'title'      => (string)($p['title'] ?? ($p['minutes'] . ' Minutes')),
+                'discount'   => !empty($p['discount']) ? (string)$p['discount'] : null,
+                'is_popular' => !empty($p['is_popular']),
+            ];
+        }
+        AppSettings::set($conn, 'wallet_packages_json', json_encode($clean, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        return $clean;
     }
 
     public static function findPackage($id) {
