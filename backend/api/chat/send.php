@@ -97,25 +97,35 @@ try {
          ]);
     $messageId = intval($conn->lastInsertId());
 
-    $conn->prepare("
-        UPDATE chat_conversations
-        SET last_message = :b,
-            last_sender_id = :s,
-            last_message_at = :t,
-            $peerUnreadCol = $peerUnreadCol + 1,
-            request_status = :rs,
-            requested_by = CASE WHEN :rs = 'pending' THEN :rb ELSE requested_by END,
-            requested_at = CASE WHEN :rs = 'pending' AND (requested_at IS NULL OR requested_at = '') THEN :t ELSE requested_at END,
-            responded_at = CASE WHEN :rs = 'accepted' AND (responded_at IS NULL OR responded_at = '') THEN :t ELSE responded_at END
-        WHERE id = :c
-    ")->execute([
+    $updateFields = [
+        'last_message = :b',
+        'last_sender_id = :s',
+        'last_message_at = :t',
+        "$peerUnreadCol = $peerUnreadCol + 1",
+        'request_status = :rs',
+    ];
+    $updateParams = [
         ':b' => ChatHelper::preview($body, $image !== null),
         ':s' => $userId,
         ':t' => $now,
         ':rs' => $newRequestStatus,
-        ':rb' => $newRequestedBy,
         ':c' => $conversationId,
-    ]);
+    ];
+
+    if ($newRequestStatus === 'pending') {
+        $updateFields[] = 'requested_by = :rb';
+        $updateFields[] = 'requested_at = :ra';
+        $updateParams[':rb'] = $newRequestedBy;
+        $updateParams[':ra'] = (!empty($conv['requested_at']) && $conv['requested_at'] !== '0000-00-00 00:00:00') ? $conv['requested_at'] : $now;
+    } elseif ($newRequestStatus === 'accepted') {
+        if (empty($conv['responded_at']) || $conv['responded_at'] === '0000-00-00 00:00:00') {
+            $updateFields[] = 'responded_at = :resp_t';
+            $updateParams[':resp_t'] = $now;
+        }
+    }
+
+    $setSql = implode(', ', $updateFields);
+    $conn->prepare("UPDATE chat_conversations SET $setSql WHERE id = :c")->execute($updateParams);
     $conn->commit();
 
     $message = ChatHelper::messageToApi([
