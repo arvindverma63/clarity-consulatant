@@ -55,12 +55,19 @@ class ChatHelper {
         // Columns added after the first release.
         self::addColumn($conn, 'chat_conversations', 'client_blocked', $mysql ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0');
         self::addColumn($conn, 'chat_conversations', 'consultant_blocked', $mysql ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0');
+        self::addColumn($conn, 'chat_conversations', 'request_status', $mysql ? "VARCHAR(20) NOT NULL DEFAULT 'accepted'" : "TEXT NOT NULL DEFAULT 'accepted'");
+        self::addColumn($conn, 'chat_conversations', 'requested_by', $mysql ? 'INT NULL' : 'INTEGER');
+        self::addColumn($conn, 'chat_conversations', 'requested_at', $mysql ? 'DATETIME NULL' : 'TEXT');
+        self::addColumn($conn, 'chat_conversations', 'responded_at', $mysql ? 'DATETIME NULL' : 'TEXT');
         self::addColumn($conn, 'chat_messages', 'image_url', $mysql ? 'VARCHAR(500) NULL' : 'TEXT');
         self::addColumn($conn, 'chat_messages', 'image_w', $mysql ? 'INT NULL' : 'INTEGER');
         self::addColumn($conn, 'chat_messages', 'image_h', $mysql ? 'INT NULL' : 'INTEGER');
         self::addColumn($conn, 'chat_messages', 'deleted_at', $mysql ? 'DATETIME NULL' : 'TEXT');
         self::addColumn($conn, 'chat_messages', 'hidden_client', $mysql ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0');
         self::addColumn($conn, 'chat_messages', 'hidden_consultant', $mysql ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0');
+        try {
+            $conn->exec("UPDATE chat_conversations SET request_status = 'none' WHERE last_message IS NULL AND request_status = 'accepted'");
+        } catch (Exception $e) {}
         self::$migrated = true;
     }
 
@@ -129,6 +136,10 @@ class ChatHelper {
     public static function conversationToApi($row, $userId) {
         $isClient = self::isClient($row, $userId);
         $block = self::blockState($row, $userId);
+        $reqStatus = $row['request_status'] ?? 'accepted';
+        $reqBy = $row['requested_by'] !== null ? intval($row['requested_by']) : null;
+        $isRequester = $reqBy !== null && $reqBy === intval($userId);
+
         return [
             'id'              => intval($row['id']),
             'peer' => [
@@ -144,6 +155,9 @@ class ChatHelper {
             'last_message_at' => self::iso($row['last_message_at']),
             'unread'          => intval($isClient ? $row['client_unread'] : $row['consultant_unread']),
             'blocked_by_me'   => $block['blocked_by_me'],
+            'request_status'  => $reqStatus,
+            'requested_by'    => $reqBy,
+            'is_requester'    => $isRequester,
         ];
     }
 

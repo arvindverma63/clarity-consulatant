@@ -51,12 +51,41 @@ try {
         ResponseHelper::error("You can't send messages to this chat.", 403);
     }
 
+    $requestStatus = $conv['request_status'] ?? 'accepted';
+    $requestedBy = $conv['requested_by'] !== null ? intval($conv['requested_by']) : null;
+
+    if ($requestStatus === 'declined') {
+        ResponseHelper::error("This chat request was declined.", 403);
+    }
+
+    if ($requestStatus === 'pending') {
+        if ($userId === $requestedBy) {
+            $cntStmt = $conn->prepare("SELECT COUNT(*) FROM chat_messages WHERE conversation_id = :c AND sender_id = :s");
+            $cntStmt->execute([':c' => $conversationId, ':s' => $userId]);
+            if (intval($cntStmt->fetchColumn()) >= 1) {
+                ResponseHelper::error("Chat request is pending approval. You can send more messages once accepted.", 403);
+            }
+        }
+    }
+
     $image = $imageBase64 !== '' ? ImageHost::uploadBase64($imageBase64) : null;
 
     $isClient = ChatHelper::isClient($conv, $userId);
     $peerId = intval($isClient ? $conv['consultant_id'] : $conv['client_id']);
     $peerUnreadCol = $isClient ? 'consultant_unread' : 'client_unread';
     $now = ChatHelper::nowUtc();
+
+    $newRequestStatus = $requestStatus;
+    $newRequestedBy = $requestedBy;
+    $isNewRequest = false;
+
+    if ($requestStatus === 'none') {
+        $newRequestStatus = 'pending';
+        $newRequestedBy = $userId;
+        $isNewRequest = true;
+    } elseif ($requestStatus === 'pending' && $userId !== $requestedBy) {
+        $newRequestStatus = 'accepted';
+    }
 
     $conn->beginTransaction();
     $conn->prepare("INSERT INTO chat_messages (conversation_id, sender_id, body, image_url, image_w, image_h, created_at)
@@ -67,11 +96,26 @@ try {
              ':t' => $now,
          ]);
     $messageId = intval($conn->lastInsertId());
+
     $conn->prepare("
         UPDATE chat_conversations
-        SET last_message = :b, last_sender_id = :s, last_message_at = :t, $peerUnreadCol = $peerUnreadCol + 1
+        SET last_message = :b,
+            last_sender_id = :s,
+            last_message_at = :t,
+            $peerUnreadCol = $peerUnreadCol + 1,
+            request_status = :rs,
+            requested_by = CASE WHEN :rs = 'pending' THEN :rb ELSE requested_by END,
+            requested_at = CASE WHEN :rs = 'pending' AND (requested_at IS NULL OR requested_at = '') THEN :t ELSE requested_at END,
+            responded_at = CASE WHEN :rs = 'accepted' AND (responded_at IS NULL OR responded_at = '') THEN :t ELSE responded_at END
         WHERE id = :c
-    ")->execute([':b' => ChatHelper::preview($body, $image !== null), ':s' => $userId, ':t' => $now, ':c' => $conversationId]);
+    ")->execute([
+        ':b' => ChatHelper::preview($body, $image !== null),
+        ':s' => $userId,
+        ':t' => $now,
+        ':rs' => $newRequestStatus,
+        ':rb' => $newRequestedBy,
+        ':c' => $conversationId,
+    ]);
     $conn->commit();
 
     $message = ChatHelper::messageToApi([
@@ -92,12 +136,13 @@ try {
     if ($peer && !empty($peer['device_token'])) {
         $text = $image ? ($body !== '' ? '📷 ' . $body : '📷 Photo') : $body;
         $preview = mb_strlen($text) > 120 ? mb_substr($text, 0, 117) . '…' : $text;
+        $pushTitle = $isNewRequest ? (($sender['name'] ?? 'User') . ' sent a chat request') : ($sender['name'] ?? 'New message');
         $push = PushHelper::send(
             $peer['device_token'],
-            $sender['name'] ?? 'New message',
+            $pushTitle,
             $preview,
             [
-                'type'            => 'chat_message',
+                'type'            => $isNewRequest ? 'chat_request' : 'chat_message',
                 'conversation_id' => $conversationId,
                 'message_id'      => $messageId,
                 'sender_id'       => $userId,
@@ -107,7 +152,13 @@ try {
         );
     }
 
-    ResponseHelper::success("Sent", ['message' => $message, 'push' => $push, 'image_host' => $image['host'] ?? null], 201);
+    ResponseHelper::success("Sent", [
+        'message'        => $message,
+        'push'           => $push,
+        'image_host'     => $image['host'] ?? null,
+        'request_status' => $newRequestStatus,
+        'is_requester'   => $newRequestedBy === $userId,
+    ], 201);
 } catch (PDOException $e) {
     if ($conn->inTransaction()) $conn->rollBack();
     ResponseHelper::error("Could not send message: " . $e->getMessage(), 500);

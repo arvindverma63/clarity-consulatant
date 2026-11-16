@@ -68,13 +68,35 @@ try {
     }
 
     $block = ChatHelper::blockState($conv, $userId);
+    $reqStatus = $conv['request_status'] ?? 'accepted';
+    $reqBy = $conv['requested_by'] !== null ? intval($conv['requested_by']) : null;
+    $isRequester = $reqBy !== null && $reqBy === $userId;
+
+    $canSend = !$block['blocked_by_me'] && !$block['blocked_by_peer'];
+    if ($reqStatus === 'declined') {
+        $canSend = false;
+    } elseif ($reqStatus === 'pending') {
+        if ($isRequester) {
+            $cntStmt = $conn->prepare("SELECT COUNT(*) FROM chat_messages WHERE conversation_id = :c AND sender_id = :s");
+            $cntStmt->execute([':c' => $conversationId, ':s' => $userId]);
+            if (intval($cntStmt->fetchColumn()) >= 1) {
+                $canSend = false;
+            }
+        } else {
+            $canSend = false;
+        }
+    }
+
     ResponseHelper::success("Messages", [
         'messages'              => array_map(['ChatHelper', 'messageToApi'], $rows),
         'has_more'              => $afterId === 0 && count($rows) === $limit,
         'deleted_ids'           => $deletedIds,
         'server_time'           => ChatHelper::iso($serverTime),
         'blocked_by_me'         => $block['blocked_by_me'],
-        'can_send'              => !$block['blocked_by_me'] && !$block['blocked_by_peer'],
+        'can_send'              => $canSend,
+        'request_status'        => $reqStatus,
+        'requested_by'          => $reqBy,
+        'is_requester'          => $isRequester,
         'delete_window_seconds' => ChatHelper::DELETE_WINDOW,
     ]);
 } catch (PDOException $e) {

@@ -117,6 +117,46 @@ CREATE TABLE IF NOT EXISTS `status_views` (
   CONSTRAINT `fk_status_views_viewer` FOREIGN KEY (`viewer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 7. Chat Conversations & Messages (with Request & Approval Workflow)
+CREATE TABLE IF NOT EXISTS `chat_conversations` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `client_id` INT NOT NULL,
+  `consultant_id` INT NOT NULL,
+  `last_message` TEXT NULL,
+  `last_sender_id` INT NULL,
+  `last_message_at` DATETIME NULL,
+  `client_unread` INT NOT NULL DEFAULT 0,
+  `consultant_unread` INT NOT NULL DEFAULT 0,
+  `client_blocked` TINYINT(1) NOT NULL DEFAULT 0,
+  `consultant_blocked` TINYINT(1) NOT NULL DEFAULT 0,
+  `request_status` ENUM('none', 'pending', 'accepted', 'declined') NOT NULL DEFAULT 'accepted',
+  `requested_by` INT NULL,
+  `requested_at` DATETIME NULL,
+  `responded_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL,
+  UNIQUE KEY `uq_chat_pair` (`client_id`, `consultant_id`),
+  INDEX `idx_chat_consultant` (`consultant_id`),
+  CONSTRAINT `fk_conv_client` FOREIGN KEY (`client_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_conv_consultant` FOREIGN KEY (`consultant_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `chat_messages` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `conversation_id` INT NOT NULL,
+  `sender_id` INT NOT NULL,
+  `body` TEXT NOT NULL,
+  `image_url` VARCHAR(500) NULL,
+  `image_w` INT NULL,
+  `image_h` INT NULL,
+  `deleted_at` DATETIME NULL,
+  `hidden_client` TINYINT(1) NOT NULL DEFAULT 0,
+  `hidden_consultant` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  INDEX `idx_chat_msg_conv` (`conversation_id`, `id`),
+  CONSTRAINT `fk_msg_conv` FOREIGN KEY (`conversation_id`) REFERENCES `chat_conversations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_msg_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ==============================================================
 -- Seed Sample Data
 -- Password for all seed accounts is: password123 (bcrypt hashed)

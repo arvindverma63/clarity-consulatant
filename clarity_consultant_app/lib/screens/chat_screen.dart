@@ -44,6 +44,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _blockedByMe = false;
   bool _canSend = true;
   Duration _deleteWindow = const Duration(hours: 60);
+  String _requestStatus = 'accepted';
+  bool _isRequester = false;
+  bool _responding = false;
 
   Timer? _timer;
   StreamSubscription<int>? _pushSub;
@@ -98,6 +101,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _serverTime = page.serverTime ?? _serverTime;
     _blockedByMe = page.blockedByMe;
     _canSend = page.canSend;
+    _requestStatus = page.requestStatus;
+    _isRequester = page.isRequester;
     if (page.deleteWindow > Duration.zero) _deleteWindow = page.deleteWindow;
   }
 
@@ -215,9 +220,36 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _messages[i] = saved;
       }
     });
+    if (saved != null) {
+      if (_requestStatus == 'none') {
+        setState(() {
+          _requestStatus = 'pending';
+          _isRequester = true;
+          _canSend = false;
+        });
+      }
+      _poll();
+    }
     if (saved == null && error != null && !error.startsWith('Network')) {
       _toast(error, error: true);
       _poll(); // pick up a block that happened meanwhile
+    }
+  }
+
+  Future<void> _respondRequest(bool accept) async {
+    setState(() => _responding = true);
+    final (ok, err) = await _chat.respondRequest(widget.conversationId, accept: accept);
+    if (!mounted) return;
+    setState(() => _responding = false);
+    if (ok) {
+      _toast(accept ? 'Chat request accepted' : 'Chat request declined');
+      setState(() {
+        _requestStatus = accept ? 'accepted' : 'declined';
+        _canSend = accept;
+      });
+      _poll();
+    } else {
+      _toast(err ?? 'Could not respond to request', error: true);
     }
   }
 
@@ -458,10 +490,30 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               text: 'You blocked ${peer.name}.',
               action: TextButton(onPressed: () => _setBlocked(false), child: const Text('Unblock')),
             )
+          else if (_requestStatus == 'declined')
+            const _InfoBar(text: 'This chat request was declined.')
+          else if (_requestStatus == 'pending')
+            if (_isRequester)
+              _PendingRequesterBar(peerName: peer.name)
+            else
+              _RequestActionBar(
+                peerName: peer.name,
+                loading: _responding,
+                onAccept: () => _respondRequest(true),
+                onDecline: () => _respondRequest(false),
+              )
           else if (!_canSend)
             const _InfoBar(text: 'You can\'t send messages to this chat.')
-          else
-            _Composer(controller: _input, onSend: () => _send(), onAttach: _pickPhoto),
+          else ...[
+            if (_requestStatus == 'none' && _messages.isEmpty)
+              _RequestHintBar(peerName: peer.name),
+            _Composer(
+              controller: _input,
+              onSend: () => _send(),
+              onAttach: _pickPhoto,
+              hintText: _requestStatus == 'none' ? 'Type a request message...' : 'Message',
+            ),
+          ],
         ],
       ),
     );
@@ -484,19 +536,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
     }
     if (_messages.isEmpty) {
+      final isNone = _requestStatus == 'none';
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.chat_bubble_outline_rounded, size: 40, color: AppConstants.textMuted),
+              Icon(isNone ? Icons.send_rounded : Icons.chat_bubble_outline_rounded,
+                  size: 40, color: AppConstants.primary),
               const SizedBox(height: 12),
-              Text('Say hello to ${widget.peer.name}',
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              const Text('Messages are private between the two of you.',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppConstants.textSecondary)),
+              Text(
+                isNone ? 'Start a chat request' : 'Say hello to ${widget.peer.name}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                isNone
+                    ? 'Send 1 message to request a conversation with ${widget.peer.name}. Once accepted, you can chat freely.'
+                    : 'Messages are private between the two of you.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppConstants.textSecondary, height: 1.3),
+              ),
             ],
           ),
         ),
@@ -814,7 +876,14 @@ class _Composer extends StatefulWidget {
   final TextEditingController controller;
   final VoidCallback onSend;
   final VoidCallback onAttach;
-  const _Composer({required this.controller, required this.onSend, required this.onAttach});
+  final String hintText;
+
+  const _Composer({
+    required this.controller,
+    required this.onSend,
+    required this.onAttach,
+    this.hintText = 'Message',
+  });
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -866,7 +935,7 @@ class _ComposerState extends State<_Composer> {
                 maxLength: 2000,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: 'Message',
+                  hintText: widget.hintText,
                   counterText: '',
                   filled: true,
                   fillColor: AppConstants.background,
@@ -890,6 +959,157 @@ class _ComposerState extends State<_Composer> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PendingRequesterBar extends StatelessWidget {
+  final String peerName;
+  const _PendingRequesterBar({required this.peerName});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.amber.shade50,
+        border: Border(top: BorderSide(color: Colors.amber.shade200)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Icon(Icons.hourglass_top_rounded, color: Colors.amber.shade800, size: 22),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Request pending · You can send more messages once $peerName accepts your request.',
+                style: TextStyle(fontSize: 13, color: Colors.amber.shade900, height: 1.3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestActionBar extends StatelessWidget {
+  final String peerName;
+  final bool loading;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  const _RequestActionBar({
+    required this.peerName,
+    required this.loading,
+    required this.onAccept,
+    required this.onDecline,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 8,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.mail_outline_rounded, size: 20, color: AppConstants.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$peerName sent you a chat request',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Accept this request to continue chatting, or decline to dismiss.',
+              style: TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            if (loading)
+              const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2)))
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppConstants.callHangup,
+                        side: const BorderSide(color: AppConstants.callHangup, width: 1.2),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: onDecline,
+                      child: const Text('Decline', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppConstants.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: onAccept,
+                      child: const Text('Accept', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestHintBar extends StatelessWidget {
+  final String peerName;
+  const _RequestHintBar({required this.peerName});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: Colors.blue.shade50,
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 16, color: Colors.blue.shade700),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Send 1 message to start a chat request with $peerName.',
+              style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
+            ),
+          ),
+        ],
       ),
     );
   }

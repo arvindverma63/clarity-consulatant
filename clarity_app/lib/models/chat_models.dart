@@ -34,6 +34,9 @@ class ChatConversation {
   final DateTime? lastMessageAt;
   final int unread;
   final bool blockedByMe;
+  final String requestStatus; // 'none', 'pending', 'accepted', 'declined'
+  final int? requestedBy;
+  final bool isRequester;
 
   const ChatConversation({
     required this.id,
@@ -43,7 +46,15 @@ class ChatConversation {
     this.lastMessageAt,
     this.unread = 0,
     this.blockedByMe = false,
+    this.requestStatus = 'accepted',
+    this.requestedBy,
+    this.isRequester = false,
   });
+
+  bool get isPending => requestStatus == 'pending';
+  bool get isAccepted => requestStatus == 'accepted';
+  bool get isDeclined => requestStatus == 'declined';
+  bool get isNone => requestStatus == 'none';
 
   factory ChatConversation.fromJson(Map<String, dynamic> j) => ChatConversation(
         id: int.tryParse('${j['id']}') ?? 0,
@@ -53,6 +64,9 @@ class ChatConversation {
         lastMessageAt: _parseUtc(j['last_message_at']),
         unread: int.tryParse('${j['unread'] ?? 0}') ?? 0,
         blockedByMe: j['blocked_by_me'] == true,
+        requestStatus: (j['request_status'] as String?)?.isNotEmpty == true ? j['request_status'] : 'accepted',
+        requestedBy: j['requested_by'] == null ? null : int.tryParse('${j['requested_by']}'),
+        isRequester: j['is_requester'] == true,
       );
 }
 
@@ -136,6 +150,9 @@ class ChatPage {
   final bool blockedByMe;
   final bool canSend;
   final Duration deleteWindow;
+  final String requestStatus;
+  final int? requestedBy;
+  final bool isRequester;
 
   const ChatPage({
     required this.messages,
@@ -145,6 +162,9 @@ class ChatPage {
     required this.blockedByMe,
     required this.canSend,
     required this.deleteWindow,
+    this.requestStatus = 'accepted',
+    this.requestedBy,
+    this.isRequester = false,
   });
 }
 

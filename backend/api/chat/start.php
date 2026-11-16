@@ -59,7 +59,7 @@ try {
 
     if (!$id) {
         try {
-            $conn->prepare("INSERT INTO chat_conversations (client_id, consultant_id, created_at) VALUES (:c, :k, :t)")
+            $conn->prepare("INSERT INTO chat_conversations (client_id, consultant_id, created_at, request_status) VALUES (:c, :k, :t, 'none')")
                  ->execute([':c' => $clientId, ':k' => $consultantId, ':t' => ChatHelper::nowUtc()]);
             $id = $conn->lastInsertId();
         } catch (PDOException $e) {

@@ -92,6 +92,9 @@ class ChatService {
         blockedByMe: d['blocked_by_me'] == true,
         canSend: d['can_send'] != false,
         deleteWindow: Duration(seconds: int.tryParse('${d['delete_window_seconds'] ?? 0}') ?? 0),
+        requestStatus: (d['request_status'] as String?)?.isNotEmpty == true ? d['request_status'] : 'accepted',
+        requestedBy: d['requested_by'] == null ? null : int.tryParse('${d['requested_by']}'),
+        isRequester: d['is_requester'] == true,
       );
     } catch (e) {
       debugPrint('chat messages error: $e');
@@ -132,6 +135,27 @@ class ChatService {
       return data['success'] == true ? null : '${data['message'] ?? 'Could not delete'}';
     } catch (e) {
       return 'Network error. Try again.';
+    }
+  }
+
+  /// Respond to a chat request with accept or decline.
+  Future<(bool, String?)> respondRequest(int conversationId, {required bool accept}) async {
+    try {
+      final data = _decode(await http.post(
+        _uri('respond_request.php'),
+        headers: _headers,
+        body: jsonEncode({
+          'conversation_id': conversationId,
+          'action': accept ? 'accept' : 'decline',
+        }),
+      ));
+      if (data['success'] == true) {
+        return (true, null);
+      }
+      return (false, '${data['message'] ?? 'Could not update request'}');
+    } catch (e) {
+      debugPrint('chat respondRequest error: $e');
+      return (false, 'Network error. Try again.');
     }
   }
 

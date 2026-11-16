@@ -126,9 +126,20 @@ class _ChatsScreenState extends State<ChatsScreen> {
       itemBuilder: (context, i) {
         final c = _items![i];
         final unread = c.unread > 0;
-        final preview = c.lastMessage == null
-            ? 'No messages yet'
-            : (c.lastSenderId == myId ? 'You: ${c.lastMessage}' : c.lastMessage!);
+        final isPending = c.isPending;
+        final isRecipientRequest = isPending && !c.isRequester;
+        final String preview;
+        if (c.isDeclined) {
+          preview = 'Chat request declined';
+        } else if (isPending && c.isRequester) {
+          preview = 'Request pending · Waiting for acceptance';
+        } else if (c.lastMessage == null) {
+          preview = 'No messages yet';
+        } else if (c.lastSenderId == myId) {
+          preview = 'You: ${c.lastMessage}';
+        } else {
+          preview = c.lastMessage!;
+        }
         return Material(
           color: Colors.white,
           child: InkWell(
@@ -146,11 +157,36 @@ class _ChatsScreenState extends State<ChatsScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                c.peer.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 16, fontWeight: unread ? FontWeight.w700 : FontWeight.w600),
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      c.peer.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 16, fontWeight: unread ? FontWeight.w700 : FontWeight.w600),
+                                    ),
+                                  ),
+                                  if (isRecipientRequest) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber.shade100,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: Colors.amber.shade400, width: 0.5),
+                                      ),
+                                      child: Text(
+                                        'Request',
+                                        style: TextStyle(
+                                          color: Colors.amber.shade900,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                             Text(
