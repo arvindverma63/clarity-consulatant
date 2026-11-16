@@ -4,10 +4,16 @@ import 'package:google_sign_in/google_sign_in.dart';
 /// Google sign-in on the phone. The ID token is sent to our server, which checks it with Google.
 /// On Android the client ID comes from google-services.json (Google sign-in enabled in Firebase).
 class GoogleAuth {
+  /// Web Client ID from Firebase / Google Cloud credentials (client_type: 3).
+  static const String serverClientId =
+      '423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com';
+
   static Future<void>? _init;
 
   static Future<void> _ensureInitialized() {
-    return _init ??= GoogleSignIn.instance.initialize().catchError((Object e) {
+    return _init ??= GoogleSignIn.instance.initialize(
+      serverClientId: serverClientId,
+    ).catchError((Object e) {
       _init = null; // allow another try, e.g. after a network error
       throw e;
     });
