@@ -45,6 +45,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   StreamSubscription? _firebaseCandidatesSub;
 
   int _secondsElapsed = 0;
+  int? _maxAllowedSeconds;
+  bool _warningShown = false;
   bool _isConnected = false;
   String _callStatusText = 'Establishing connection...';
   bool _isAudioMuted = false;
@@ -60,8 +62,22 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     super.initState();
     CallNotificationService().cancelCallNotification();
     CallNotificationService().setCallActive(true);
+    _loadCallLimit();
     _initCall();
     _initChatStream();
+  }
+
+  Future<void> _loadCallLimit() async {
+    if (!widget.isCaller) return;
+    try {
+      final wallet = await ApiService().getWalletDetails();
+      if (wallet != null && mounted) {
+        final mins = (wallet['available_minutes'] as num?)?.toInt() ?? 0;
+        setState(() {
+          _maxAllowedSeconds = mins > 0 ? (mins * 60) : 60;
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _initCall() async {
@@ -243,8 +259,18 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   void _startDurationTimer() {
     if (_callDurationTimer != null) return;
     _callDurationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() => _secondsElapsed++);
+      if (!mounted) return;
+      setState(() => _secondsElapsed++);
+
+      if (widget.isCaller && _maxAllowedSeconds != null) {
+        final remaining = _maxAllowedSeconds! - _secondsElapsed;
+        if (remaining == 15 && !_warningShown) {
+          _warningShown = true;
+          _showToast('15 seconds remaining in your consultation.');
+        } else if (remaining <= 0) {
+          _showToast('Consultation time expired.');
+          _hangupCall();
+        }
       }
     });
   }

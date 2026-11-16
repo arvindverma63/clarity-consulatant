@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/wallet_helper.php';
 
 ResponseHelper::initCors();
 
@@ -62,9 +63,15 @@ try {
 
     $passwordHash = password_hash($password, PASSWORD_BCRYPT);
 
+    try {
+        WalletHelper::ensureSchema($conn, $dbInstance->getDriver());
+    } catch (Exception $e) {}
+
+    $initialMinutes = ($role === 'client') ? 1 : 0; // First time registered client gets 1 minute
+
     $stmt = $conn->prepare("
-        INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online)
-        VALUES (:name, :email, :password_hash, :role, :title, :category, :hourly_rate, :avatar, 1)
+        INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online, available_minutes, wallet_balance)
+        VALUES (:name, :email, :password_hash, :role, :title, :category, :hourly_rate, :avatar, 1, :mins, 0.00)
     ");
 
     $stmt->execute([
@@ -76,9 +83,23 @@ try {
         ':category'      => $category ?: ($role === 'consultant' ? 'General' : ''),
         ':hourly_rate'   => $hourlyRate,
         ':avatar'        => $avatar,
+        ':mins'          => $initialMinutes,
     ]);
 
     $userId = $conn->lastInsertId();
+
+    if ($initialMinutes > 0) {
+        try {
+            $conn->prepare("
+                INSERT INTO wallet_transactions (user_id, type, amount_inr, minutes_added, description)
+                VALUES (:uid, 'credit', 0.00, :mins, :desc)
+            ")->execute([
+                ':uid'  => $userId,
+                ':mins' => $initialMinutes,
+                ':desc' => 'Welcome Bonus: 1 free consultation minute',
+            ]);
+        } catch (Exception $e) {}
+    }
     $token = AuthHelper::generateToken($userId, $email, $role);
 
     ResponseHelper::success("Registration successful", [

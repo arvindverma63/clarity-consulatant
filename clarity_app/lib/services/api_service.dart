@@ -19,6 +19,7 @@ class ApiService {
 
   String? get token => _authToken;
   UserModel? get currentUser => _currentUser;
+  String? lastCallError;
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -515,6 +516,7 @@ class ApiService {
     required int receiverId,
     String callType = 'video',
   }) async {
+    lastCallError = null;
     final url = Uri.parse('${AppConstants.apiBaseUrl}/api/calls/initiate.php');
     try {
       final response = await http.post(
@@ -529,9 +531,12 @@ class ApiService {
       final data = jsonDecode(response.body);
       if (data['success'] == true && data['data'] != null) {
         return CallSessionModel.fromJson(data['data']);
+      } else {
+        lastCallError = data['message'] as String? ?? 'Could not start call.';
       }
     } catch (e) {
       debugPrint('Error initiating call: $e');
+      lastCallError = 'Network error. Please check your connection.';
     }
     return null;
   }

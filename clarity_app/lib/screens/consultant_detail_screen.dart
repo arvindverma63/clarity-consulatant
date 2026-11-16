@@ -6,6 +6,8 @@ import 'chat_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui.dart';
 import 'video_call_screen.dart';
+import 'wallet_screen.dart';
+import 'login_screen.dart';
 
 class ConsultantDetailScreen extends StatefulWidget {
   final int consultantId;
@@ -40,6 +42,57 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
   Future<void> _startCall(String callType) async {
     if (_data == null) return;
 
+    final currentUser = ApiService().currentUser;
+    if (currentUser?.isGuest == true) {
+      final res = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Guest Account'),
+          content: const Text(
+            'Guest accounts cannot place calls without adding minutes. Please sign in or add minutes to your wallet.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, 'cancel'), child: const Text('Cancel')),
+            OutlinedButton(onPressed: () => Navigator.pop(ctx, 'signin'), child: const Text('Sign in')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'wallet'), child: const Text('Add minutes')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (res == 'signin') {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+      } else if (res == 'wallet') {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalletScreen()));
+      }
+      return;
+    }
+
+    final wallet = await ApiService().getWalletDetails();
+    if (!mounted) return;
+    final mins = (wallet?['available_minutes'] as num?)?.toInt() ?? 0;
+    if (mins <= 0) {
+      final buyMore = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Add minutes to call'),
+          content: const Text(
+            'You have no consultation minutes left. Add minutes to your wallet to start a consultation.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add minutes')),
+          ],
+        ),
+      );
+      if (buyMore == true && mounted) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalletScreen()));
+      }
+      return;
+    }
+
     final session = await ApiService().initiateCall(receiverId: widget.consultantId, callType: callType);
     if (!mounted) return;
 
@@ -57,8 +110,9 @@ class _ConsultantDetailScreenState extends State<ConsultantDetailScreen> {
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Could not start the call. Check your connection and try again.'),
+      final err = ApiService().lastCallError ?? 'Could not start the call. Check your connection and try again.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(err),
         backgroundColor: AppConstants.callHangup,
       ));
     }

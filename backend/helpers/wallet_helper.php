@@ -57,6 +57,11 @@ class WalletHelper {
             `status` ENUM('created','paid','failed') NOT NULL DEFAULT 'created', `razorpay_payment_id` VARCHAR(64) NULL,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP, `paid_at` DATETIME NULL, INDEX `idx_order_user` (`user_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // Ensure guest users have 0 free minutes and 0 balance
+        try {
+            $conn->exec("UPDATE users SET available_minutes = 0, wallet_balance = 0.00 WHERE email LIKE '%@guest.clarity.app'");
+        } catch (Exception $e) {}
     }
 
     public static function razorpayKeys() {

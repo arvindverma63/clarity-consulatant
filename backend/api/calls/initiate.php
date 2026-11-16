@@ -53,6 +53,25 @@ try {
         ResponseHelper::error("This call can't be placed.", 403);
     }
 
+    // Check caller's minutes & guest restrictions if caller is a client
+    $callerStmt = $conn->prepare("SELECT id, name, avatar, title, role, email, available_minutes, wallet_balance FROM users WHERE id = :id LIMIT 1");
+    $callerStmt->execute([':id' => $callerId]);
+    $callerUser = $callerStmt->fetch();
+
+    if ($callerUser && $callerUser['role'] === 'client') {
+        $isGuest = (strpos($callerUser['email'], '@guest.clarity.app') !== false);
+        $availMins = intval($callerUser['available_minutes'] ?? 0);
+        $walletBal = floatval($callerUser['wallet_balance'] ?? 0);
+
+        if ($isGuest && $availMins <= 0 && $walletBal <= 0) {
+            ResponseHelper::error("Guest users cannot place calls without adding minutes. Please sign in or recharge your wallet.", 402);
+        }
+
+        if ($availMins <= 0 && $walletBal <= 0) {
+            ResponseHelper::error("You have no consultation minutes left. Please recharge your wallet to place this call.", 402);
+        }
+    }
+
     // Generate unique Room ID
     $roomId = 'room_' . time() . '_' . substr(bin2hex(random_bytes(6)), 0, 8);
 
@@ -73,9 +92,6 @@ try {
 
     // Trigger FCM background push if receiver has a registered device_token
     if (!empty($receiver['device_token'])) {
-        $callerStmt = $conn->prepare("SELECT name, avatar, title FROM users WHERE id = :id LIMIT 1");
-        $callerStmt->execute([':id' => $callerId]);
-        $callerUser = $callerStmt->fetch();
         $callerName = $callerUser ? $callerUser['name'] : 'Ank Talks User';
         $callerAvatar = $callerUser ? ($callerUser['avatar'] ?? '') : '';
         $callerTitle = $callerUser ? ($callerUser['title'] ?? '') : '';
@@ -114,13 +130,15 @@ try {
     }
 
     ResponseHelper::success("Call initiated successfully", [
-        'session_id'  => intval($sessionId),
-        'room_id'     => $roomId,
-        'caller_id'   => $callerId,
-        'receiver_id' => $receiverId,
-        'call_type'   => $callType,
-        'status'      => 'ringing',
-        'receiver'    => [
+        'session_id'           => intval($sessionId),
+        'room_id'              => $roomId,
+        'caller_id'            => $callerId,
+        'receiver_id'          => $receiverId,
+        'call_type'            => $callType,
+        'status'               => 'ringing',
+        'available_minutes'    => intval($callerUser['available_minutes'] ?? 0),
+        'max_duration_seconds' => max(60, intval($callerUser['available_minutes'] ?? 1) * 60),
+        'receiver'             => [
             'id'     => intval($receiver['id']),
             'name'   => $receiver['name'],
             'avatar' => $receiver['avatar']

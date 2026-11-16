@@ -9,6 +9,7 @@
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/response.php';
 require_once __DIR__ . '/auth_helper.php';
+require_once __DIR__ . '/wallet_helper.php';
 
 class PhoneAuthHelper {
     const PHONE_EMAIL_DOMAIN = 'phone.clarity.app';
@@ -286,16 +287,39 @@ class PhoneAuthHelper {
 
     /** Creates a client user with an unusable random password (login is OTP/guest only). */
     public static function createClient($conn, $name, $email, $title) {
+        try {
+            WalletHelper::ensureSchema($conn, 'mysql');
+        } catch (Exception $e) {}
+
+        $isGuest = (strpos($email, '@' . self::GUEST_EMAIL_DOMAIN) !== false);
+        $initialMinutes = $isGuest ? 0 : 1; // Guests get 0 free minutes; first-time real users get 1 free minute
+
         $stmt = $conn->prepare("
-            INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online)
-            VALUES (:name, :email, :password_hash, 'client', :title, '', 0, NULL, 1)
+            INSERT INTO users (name, email, password_hash, role, title, category, hourly_rate, avatar, is_online, available_minutes, wallet_balance)
+            VALUES (:name, :email, :password_hash, 'client', :title, '', 0, NULL, 1, :mins, 0.00)
         ");
         $stmt->execute([
             ':name'          => $name,
             ':email'         => $email,
             ':password_hash' => password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT),
             ':title'         => $title,
+            ':mins'          => $initialMinutes,
         ]);
-        return intval($conn->lastInsertId());
+        $userId = intval($conn->lastInsertId());
+
+        if ($initialMinutes > 0) {
+            try {
+                $conn->prepare("
+                    INSERT INTO wallet_transactions (user_id, type, amount_inr, minutes_added, description)
+                    VALUES (:uid, 'credit', 0.00, :mins, :desc)
+                ")->execute([
+                    ':uid'  => $userId,
+                    ':mins' => $initialMinutes,
+                    ':desc' => 'Welcome Bonus: 1 free consultation minute',
+                ]);
+            } catch (Exception $e) {}
+        }
+
+        return $userId;
     }
 }

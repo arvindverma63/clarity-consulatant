@@ -35,6 +35,8 @@ try {
     $existing = $stmt->fetch();
 
     if ($existing) {
+        $conn->prepare("UPDATE users SET available_minutes = 0, wallet_balance = 0.00 WHERE id = :id AND email LIKE '%@guest.clarity.app'")
+             ->execute([':id' => $existing['id']]);
         PhoneAuthHelper::respondWithUser($conn, intval($existing['id']), "Welcome back, guest");
     }
 
