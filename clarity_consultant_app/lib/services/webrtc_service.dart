@@ -19,6 +19,9 @@ class WebRtcService {
   OnIceCandidateCallback? onIceCandidate;
   Function()? onRemoteStreamAdded;
 
+  final List<Map<String, dynamic>> _pendingCandidates = [];
+  bool _remoteDescSet = false;
+
   Future<void> initRenderers() async {
     await localRenderer.initialize();
     await remoteRenderer.initialize();
@@ -106,9 +109,24 @@ class WebRtcService {
   Future<void> setRemoteDescription(String sdp, String type) async {
     final description = RTCSessionDescription(sdp, type);
     await _peerConnection?.setRemoteDescription(description);
+    _remoteDescSet = true;
+    for (final c in List<Map<String, dynamic>>.from(_pendingCandidates)) {
+      try {
+        await _peerConnection?.addCandidate(
+          RTCIceCandidate(c['candidate'], c['sdpMid'], c['sdpMLineIndex']),
+        );
+      } catch (e) {
+        debugPrint('Queued ICE candidate error: $e');
+      }
+    }
+    _pendingCandidates.clear();
   }
 
   Future<void> addIceCandidate(Map<String, dynamic> candidateData) async {
+    if (!_remoteDescSet) {
+      _pendingCandidates.add(Map<String, dynamic>.from(candidateData));
+      return;
+    }
     final candidate = RTCIceCandidate(
       candidateData['candidate'],
       candidateData['sdpMid'],
@@ -168,6 +186,8 @@ class WebRtcService {
   }
 
   Future<void> dispose() async {
+    _pendingCandidates.clear();
+    _remoteDescSet = false;
     try {
       _localStream?.getTracks().forEach((track) => track.stop());
       await _localStream?.dispose();

@@ -137,6 +137,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
     _webrtcService.onRemoteStreamAdded = () {
       CallSoundService().stopAllSounds();
+      // Force UI refresh when first remote video frame renders
+      _webrtcService.remoteRenderer.onFirstFrameRendered = () {
+        if (mounted) setState(() {});
+      };
       if (mounted) {
         setState(() {
           _isConnected = true;
