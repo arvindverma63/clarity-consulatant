@@ -9,23 +9,31 @@ class AppConstants {
   static const bool phoneLoginEnabled = false;
 
   // WebRTC STUN / TURN Ice Servers
-  // TURN servers are required for symmetric-NAT networks (mobile data, most ISPs in India)
+  // Separate entries per URL — more compatible with Android libwebrtc than array syntax.
+  // Port 80 is blocked on many WiFi networks; use 443 (UDP) and 443 TCP/TLS only.
   static final Map<String, dynamic> rtcConfiguration = {
     'iceServers': [
       {'urls': 'stun:stun.l.google.com:19302'},
       {'urls': 'stun:stun1.l.google.com:19302'},
-      // Free TURN relay — required when STUN fails (symmetric NAT / mobile data)
+      // TURN UDP on 443 — works when port 80 is blocked
       {
-        'urls': [
-          'turn:openrelay.metered.ca:80',
-          'turn:openrelay.metered.ca:443',
-          'turn:openrelay.metered.ca:443?transport=tcp',
-        ],
+        'urls': 'turn:openrelay.metered.ca:443',
+        'username': 'openrelayproject',
+        'credential': 'openrelayproject',
+      },
+      // TURN over TCP 443 — works on most corporate/school WiFi
+      {
+        'urls': 'turn:openrelay.metered.ca:443?transport=tcp',
+        'username': 'openrelayproject',
+        'credential': 'openrelayproject',
+      },
+      // TURN over TLS (DTLS/TCP on 443) — passes through nearly every firewall
+      {
+        'urls': 'turns:openrelay.metered.ca:443',
         'username': 'openrelayproject',
         'credential': 'openrelayproject',
       },
     ],
-    'iceTransportPolicy': 'all',
   };
 
   // Currency
