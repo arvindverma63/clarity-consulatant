@@ -897,7 +897,13 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
               else
                 // Audio Call & Waiting View
                 Container(
-                  color: AppConstants.callBackground,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF0D1B2A), Color(0xFF0A0E17)],
+                    ),
+                  ),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -927,6 +933,28 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
+                        // Show "Waiting for video…" when connected but stream not yet received
+                        if (_isConnected && !isAudioCall) ...[
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF14B8A6),
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Waiting for video…',
+                                style: TextStyle(color: Color(0xFF14B8A6), fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -9,12 +9,23 @@ class AppConstants {
   static const bool phoneLoginEnabled = false;
 
   // WebRTC STUN / TURN Ice Servers
+  // TURN servers are required for symmetric-NAT networks (mobile data, most ISPs in India)
   static final Map<String, dynamic> rtcConfiguration = {
     'iceServers': [
       {'urls': 'stun:stun.l.google.com:19302'},
       {'urls': 'stun:stun1.l.google.com:19302'},
-      {'urls': 'stun:stun2.l.google.com:19302'},
-    ]
+      // Free TURN relay — required when STUN fails (symmetric NAT / mobile data)
+      {
+        'urls': [
+          'turn:openrelay.metered.ca:80',
+          'turn:openrelay.metered.ca:443',
+          'turn:openrelay.metered.ca:443?transport=tcp',
+        ],
+        'username': 'openrelayproject',
+        'credential': 'openrelayproject',
+      },
+    ],
+    'iceTransportPolicy': 'all',
   };
 
   // Currency
