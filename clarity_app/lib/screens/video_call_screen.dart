@@ -70,6 +70,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   bool _isChatOpen = false;
   bool _hasExited = false;
   bool _canPopNow = false;
+  bool _answerApplied = false;
+  bool _deductionDone = false;
 
   @override
   void initState() {
@@ -182,8 +184,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         _firebaseAnswerSub = FirebaseSignalingService().listenForAnswer(
           roomId: widget.roomId,
           onAnswer: (answer) async {
+            if (_answerApplied) return;
+            _answerApplied = true;
             await CallSoundService().stopAllSounds();
-            await _webrtcService.setRemoteDescription(answer.sdp!, answer.type!);
+            try {
+              await _webrtcService.setRemoteDescription(answer.sdp!, answer.type!);
+            } catch (e) {
+              debugPrint('setRemoteDescription (firebase answer) error: $e');
+            }
             if (mounted) {
               setState(() {
                 _isConnected = true;
@@ -240,9 +248,18 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
             payload: {'sdp': answer.sdp, 'type': answer.type},
           );
         } else if (type == 'answer' && widget.isCaller) {
-          final sdp = payload['sdp'];
-          final answerType = payload['type'];
-          await _webrtcService.setRemoteDescription(sdp, answerType);
+          if (!_answerApplied) {
+            _answerApplied = true;
+            final sdp = payload['sdp']?.toString();
+            final answerType = payload['type']?.toString();
+            if (sdp != null && answerType != null) {
+              try {
+                await _webrtcService.setRemoteDescription(sdp, answerType);
+              } catch (e) {
+                debugPrint('setRemoteDescription (poll answer) error: $e');
+              }
+            }
+          }
           if (mounted) {
             setState(() {
               _isConnected = true;
@@ -339,14 +356,6 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   Future<void> _hangupCall() async {
     if (_hasExited) return;
 
-    if (widget.isCaller && _secondsElapsed > 0) {
-      ApiService().deductCallMinutes(
-        roomId: widget.roomId,
-        durationSeconds: _secondsElapsed,
-        consultantId: widget.receiverId,
-      ).catchError((_) => false);
-    }
-
     ApiService().sendSignal(
       roomId: widget.roomId,
       receiverId: widget.receiverId,
@@ -362,6 +371,15 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   void _cleanupAndExit() {
     if (_hasExited) return;
     _hasExited = true;
+
+    if (widget.isCaller && _isConnected && _secondsElapsed > 0 && !_deductionDone) {
+      _deductionDone = true;
+      ApiService().deductCallMinutes(
+        roomId: widget.roomId,
+        durationSeconds: _secondsElapsed,
+        consultantId: widget.receiverId,
+      ).catchError((_) => false);
+    }
 
     CallSoundService().stopAllSounds();
     CallNotificationService().setCallActive(false);
@@ -530,6 +548,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       roomId: widget.roomId,
       onEvent: (data) {
         if (!mounted) return;
+        // Caller: treat accepted status as connected (covers Firebase path failures)
+        if (widget.isCaller && data['status'] == 'accepted' && !_isConnected) {
+          setState(() {
+            _isConnected = true;
+            _callStatusText = 'Connected';
+          });
+          _startDurationTimer();
+        }
         final alert = data['violation_alert'] as Map<String, dynamic>?;
         if (alert != null) {
           final myId = ApiService().currentUser?.id ?? 0;
