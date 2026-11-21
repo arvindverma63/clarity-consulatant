@@ -5,664 +5,1099 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ank Talks — Talk to an Expert, Instantly</title>
 <meta name="description" content="Connect with verified Indian experts in Law, Finance, Health, Tech and more via live video or voice call. First minute free.">
+
+<!-- Plus Jakarta Sans -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+
+<!-- Material Symbols Outlined -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+
 <style>
-/* ── Reset & tokens ───────────────────────────────────── */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --teal:#14B8A6;--teal-dark:#0F766E;--teal-light:#CCFBF1;
-  --amber:#F59E0B;--red:#EF4444;--green:#10B981;
-  --bg:#F8FAFC;--surface:#FFFFFF;--surface2:#F1F5F9;
-  --border:#E2E8F0;--border2:#CBD5E1;
-  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
-  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
-  --shadow-lg:0 8px 40px rgba(0,0,0,.12);
-  --radius:14px;--radius-sm:8px;--radius-lg:20px;
-  --max:1180px;
+/* ── Design tokens (Material Design 3 — light scheme) ───────────── */
+:root {
+  /* Brand */
+  --md-primary:        #14B8A6;
+  --md-on-primary:     #FFFFFF;
+  --md-primary-cont:   #CCFBF1;
+  --md-on-primary-cont:#005048;
+
+  /* Surfaces */
+  --md-bg:             #F8FAFC;
+  --md-surface:        #FFFFFF;
+  --md-surface-var:    #F1F5F9;
+  --md-surf-2:         #EDF8F7;
+
+  /* Outline */
+  --md-outline:        #E2E8F0;
+  --md-outline-var:    #CBD5E1;
+
+  /* Text */
+  --md-on-bg:          #0F172A;
+  --md-on-surf:        #1E293B;
+  --md-on-surf-var:    #475569;
+  --md-on-surf-low:    #94A3B8;
+
+  /* Status */
+  --md-error:          #EF4444;
+  --md-success:        #10B981;
+  --md-warning:        #F59E0B;
+
+  /* Shape — M3 scale */
+  --shape-xs:    4px;
+  --shape-sm:    8px;
+  --shape-md:    12px;
+  --shape-lg:    16px;
+  --shape-xl:    24px;
+  --shape-2xl:   28px;
+  --shape-full:  9999px;
+
+  /* Elevation */
+  --elev-1: 0 1px 2px rgba(0,0,0,.08), 0 1px 4px rgba(0,0,0,.06);
+  --elev-2: 0 2px 6px rgba(0,0,0,.09), 0 4px 16px rgba(0,0,0,.07);
+  --elev-3: 0 4px 16px rgba(0,0,0,.10), 0 8px 32px rgba(0,0,0,.08);
+
+  /* Typography */
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  --max-w: 1180px;
 }
-html{scroll-behavior:smooth}
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
-a{text-decoration:none;color:inherit}
-img{max-width:100%;display:block}
 
-/* ── Utilities ─────────────────────────────────────────── */
-.container{max-width:var(--max);margin:0 auto;padding:0 24px}
-.tag{display:inline-flex;align-items:center;gap:6px;background:var(--teal-light);color:var(--teal-dark);font-size:12px;font-weight:700;padding:4px 12px;border-radius:30px;letter-spacing:.4px;text-transform:uppercase}
-.tag svg{width:13px;height:13px}
-.btn{display:inline-flex;align-items:center;gap:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:15px;border:none;border-radius:var(--radius);cursor:pointer;transition:all .18s;white-space:nowrap}
-.btn-primary{background:var(--teal);color:#fff;padding:14px 28px}
-.btn-primary:hover{background:var(--teal-dark);transform:translateY(-1px)}
-.btn-outline{background:transparent;color:var(--teal);border:2px solid var(--teal);padding:12px 26px}
-.btn-outline:hover{background:var(--teal);color:#fff}
-.btn-lg{font-size:16px;padding:17px 36px}
-.section-title{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.2;letter-spacing:-.5px}
-.section-sub{font-size:16px;color:var(--text2);margin-top:12px;max-width:560px}
-
-/* ── Nav ───────────────────────────────────────────────── */
-nav{position:sticky;top:0;z-index:100;background:rgba(248,250,252,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
-.nav-inner{display:flex;align-items:center;justify-content:space-between;height:68px}
-.logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;color:var(--text)}
-.logo-icon{width:38px;height:38px;background:var(--teal);border-radius:10px;display:grid;place-items:center}
-.logo-icon svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
-.nav-links{display:flex;align-items:center;gap:32px}
-.nav-links a{font-size:14px;font-weight:600;color:var(--text2);transition:color .15s}
-.nav-links a:hover{color:var(--teal)}
-.nav-cta{display:flex;align-items:center;gap:12px}
-.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
-.hamburger span{width:22px;height:2px;background:var(--text);border-radius:2px;transition:all .2s}
-
-/* ── Hero ──────────────────────────────────────────────── */
-.hero{padding:80px 0 64px;overflow:hidden;position:relative}
-.hero::before{content:'';position:absolute;top:-120px;right:-80px;width:600px;height:600px;background:radial-gradient(circle,rgba(20,184,166,.12) 0%,transparent 70%);pointer-events:none}
-.hero-inner{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
-.hero-eyebrow{margin-bottom:20px}
-.hero h1{font-size:clamp(34px,5vw,56px);font-weight:900;line-height:1.1;letter-spacing:-.8px;margin-bottom:20px}
-.hero h1 em{font-style:normal;color:var(--teal)}
-.hero-desc{font-size:17px;color:var(--text2);line-height:1.7;margin-bottom:36px;max-width:460px}
-.hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.hero-trust{display:flex;align-items:center;gap:10px;margin-top:24px;font-size:13px;color:var(--text3)}
-.hero-trust-avatars{display:flex}
-.avatar-stack{width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:var(--surface2);margin-left:-8px;overflow:hidden;font-size:11px;font-weight:700;display:grid;place-items:center;color:var(--teal-dark)}
-.avatar-stack:first-child{margin-left:0}
-.hero-visual{position:relative}
-.hero-card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);overflow:hidden}
-.call-preview{background:linear-gradient(135deg,#0B0F19 0%,#161F30 100%);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:28px;aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:space-between;position:relative}
-.call-preview-label{position:absolute;top:16px;left:16px;background:rgba(239,68,68,.9);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:30px;letter-spacing:.4px;display:flex;align-items:center;gap:5px}
-.call-preview-label::before{content:'';width:7px;height:7px;background:#fff;border-radius:50%;animation:pulse 1.4s infinite}
-.call-preview-timer{position:absolute;top:16px;right:16px;color:rgba(255,255,255,.7);font-size:12px;font-variant-numeric:tabular-nums;font-weight:600}
-.participant-row{display:flex;justify-content:center;gap:16px}
-.participant{text-align:center}
-.participant-avatar{width:72px;height:72px;border-radius:50%;border:3px solid rgba(20,184,166,.5);background:linear-gradient(135deg,#1a2744,#283548);display:grid;place-items:center;margin:0 auto 8px;font-size:22px}
-.participant-name{color:rgba(255,255,255,.85);font-size:12px;font-weight:600}
-.participant-role{color:var(--teal);font-size:10px;font-weight:600}
-.call-controls-preview{display:flex;justify-content:center;gap:14px;padding:0 20px 10px}
-.ctrl-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:17px}
-.ctrl-muted{background:rgba(255,255,255,.1)}
-.ctrl-end{background:var(--red)}
-.call-card-footer{padding:18px 20px}
-.expert-info{display:flex;align-items:center;gap:14px}
-.expert-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:grid;place-items:center;font-size:20px;flex-shrink:0}
-.expert-name{font-weight:700;font-size:14px;margin-bottom:2px}
-.expert-title{font-size:12px;color:var(--text2);margin-bottom:4px}
-.stars{display:flex;gap:2px}
-.star{color:var(--amber);font-size:12px}
-.badge-row{display:flex;gap:6px;flex-wrap:wrap}
-.badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--surface2);color:var(--text2)}
-.badge-teal{background:var(--teal-light);color:var(--teal-dark)}
-/* Floating cards */
-.float-card{position:absolute;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:14px 18px;animation:floatY 4s ease-in-out infinite}
-.float-card-1{top:-16px;right:-20px;animation-delay:0s}
-.float-card-2{bottom:60px;left:-28px;animation-delay:1.6s}
-.float-card-label{font-size:11px;color:var(--text3);font-weight:600;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
-.float-card-value{font-size:16px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px}
-.float-dot{width:8px;height:8px;background:var(--green);border-radius:50%}
-@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-
-/* ── Stats bar ─────────────────────────────────────────── */
-.stats-bar{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:36px 0}
-.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
-.stat-item{text-align:center;padding:0 20px;border-right:1px solid var(--border)}
-.stat-item:last-child{border-right:none}
-.stat-num{font-size:32px;font-weight:900;color:var(--text);letter-spacing:-1px}
-.stat-label{font-size:13px;color:var(--text2);margin-top:3px;font-weight:500}
-
-/* ── How it works ──────────────────────────────────────── */
-.how{padding:96px 0}
-.how-header{text-align:center;margin-bottom:64px}
-.how-header .section-sub{margin:12px auto 0}
-.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;position:relative}
-.steps-grid::before{content:'';position:absolute;top:40px;left:calc(16.6% + 24px);right:calc(16.6% + 24px);height:2px;background:repeating-linear-gradient(90deg,var(--teal) 0,var(--teal) 8px,transparent 8px,transparent 16px)}
-.step-card{background:#fff;border-radius:var(--radius-lg);padding:32px 28px;box-shadow:var(--shadow);border:1px solid var(--border);text-align:center;position:relative}
-.step-num{width:48px;height:48px;border-radius:50%;background:var(--teal);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;margin:0 auto 20px;position:relative;z-index:1}
-.step-icon{font-size:28px;margin-bottom:16px}
-.step-title{font-size:17px;font-weight:700;margin-bottom:8px}
-.step-desc{font-size:14px;color:var(--text2);line-height:1.6}
-
-/* ── Features ──────────────────────────────────────────── */
-.features{padding:96px 0;background:var(--surface2)}
-.features-header{margin-bottom:56px}
-.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.feat-card{background:#fff;border-radius:var(--radius-lg);padding:30px 26px;border:1px solid var(--border);transition:box-shadow .2s,transform .2s}
-.feat-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px)}
-.feat-icon-wrap{width:52px;height:52px;border-radius:var(--radius);background:var(--teal-light);display:grid;place-items:center;margin-bottom:18px}
-.feat-icon-wrap svg{width:24px;height:24px;stroke:var(--teal-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.feat-title{font-size:16px;font-weight:700;margin-bottom:8px}
-.feat-desc{font-size:14px;color:var(--text2);line-height:1.6}
-
-/* ── Categories ────────────────────────────────────────── */
-.categories{padding:96px 0}
-.categories-header{text-align:center;margin-bottom:56px}
-.cat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
-.cat-card{background:#fff;border-radius:var(--radius-lg);padding:28px 20px;text-align:center;border:1px solid var(--border);cursor:pointer;transition:all .2s}
-.cat-card:hover{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-light)}
-.cat-emoji{font-size:30px;margin-bottom:12px}
-.cat-name{font-size:14px;font-weight:700;margin-bottom:4px}
-.cat-count{font-size:12px;color:var(--text3)}
-
-/* ── Expert request ────────────────────────────────────── */
-.request-section{padding:96px 0;background:linear-gradient(135deg,#F0FDFA 0%,#F8FAFC 100%)}
-.request-inner{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
-.request-left h2{font-size:clamp(26px,3.5vw,38px);font-weight:800;letter-spacing:-.5px;margin:16px 0 14px}
-.request-left p{font-size:15px;color:var(--text2);line-height:1.7;margin-bottom:32px}
-.request-features{display:flex;flex-direction:column;gap:14px}
-.req-feat{display:flex;align-items:flex-start;gap:14px}
-.req-feat-icon{width:36px;height:36px;border-radius:var(--radius-sm);background:var(--teal-light);display:grid;place-items:center;flex-shrink:0;margin-top:2px}
-.req-feat-icon svg{width:16px;height:16px;stroke:var(--teal-dark);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.req-feat-title{font-size:14px;font-weight:700;margin-bottom:2px}
-.req-feat-desc{font-size:13px;color:var(--text2)}
-/* Form */
-.request-form{background:#fff;border-radius:var(--radius-lg);padding:36px;box-shadow:var(--shadow-lg);border:1px solid var(--border)}
-.form-title{font-size:20px;font-weight:800;margin-bottom:4px}
-.form-subtitle{font-size:13px;color:var(--text2);margin-bottom:28px}
-.form-group{margin-bottom:18px}
-.form-group label{display:block;font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:7px}
-.form-group input,.form-group select,.form-group textarea{width:100%;padding:13px 16px;border:1.5px solid var(--border);border-radius:var(--radius);font-family:'Inter',sans-serif;font-size:14px;color:var(--text);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
-.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(20,184,166,.12)}
-.form-group textarea{resize:vertical;min-height:90px;line-height:1.5}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.form-submit{width:100%;padding:16px;background:var(--teal);color:#fff;border:none;border-radius:var(--radius);font-family:'Inter',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:background .18s;display:flex;align-items:center;justify-content:center;gap:8px}
-.form-submit:hover{background:var(--teal-dark)}
-.form-submit:disabled{opacity:.6;cursor:not-allowed}
-.form-note{text-align:center;font-size:12px;color:var(--text3);margin-top:12px}
-.form-success{display:none;text-align:center;padding:28px 0}
-.form-success-icon{width:64px;height:64px;border-radius:50%;background:var(--teal-light);display:grid;place-items:center;margin:0 auto 16px;font-size:28px}
-.form-success h3{font-size:18px;font-weight:800;margin-bottom:8px}
-.form-success p{font-size:14px;color:var(--text2);line-height:1.6}
-
-/* ── Testimonials ──────────────────────────────────────── */
-.testimonials{padding:96px 0;background:#fff}
-.testimonials-header{text-align:center;margin-bottom:56px}
-.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.testi-card{background:var(--surface2);border-radius:var(--radius-lg);padding:28px;border:1px solid var(--border)}
-.testi-stars{display:flex;gap:3px;margin-bottom:14px}
-.testi-text{font-size:14px;color:var(--text);line-height:1.7;margin-bottom:20px;font-style:italic}
-.testi-author{display:flex;align-items:center;gap:12px}
-.testi-avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:grid;place-items:center;color:#fff;font-size:14px;font-weight:700;flex-shrink:0}
-.testi-name{font-size:14px;font-weight:700}
-.testi-loc{font-size:12px;color:var(--text3)}
-
-/* ── CTA Banner ────────────────────────────────────────── */
-.cta-banner{padding:80px 0;background:linear-gradient(135deg,#0F766E 0%,#14B8A6 100%)}
-.cta-inner{text-align:center;color:#fff}
-.cta-inner h2{font-size:clamp(28px,4vw,44px);font-weight:900;letter-spacing:-.5px;margin-bottom:14px}
-.cta-inner p{font-size:16px;opacity:.85;margin-bottom:36px}
-.cta-actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
-.btn-white{background:#fff;color:var(--teal-dark);padding:16px 36px;font-size:16px;font-weight:800;border-radius:var(--radius)}
-.btn-white:hover{background:#F0FDFA}
-.btn-ghost-white{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);padding:14px 34px;font-size:15px;font-weight:700;border-radius:var(--radius)}
-.btn-ghost-white:hover{background:rgba(255,255,255,.1)}
-
-/* ── Footer ────────────────────────────────────────────── */
-footer{background:#0F172A;color:#94A3B8;padding:56px 0 32px}
-.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:48px}
-.footer-brand .logo{color:#fff;margin-bottom:14px}
-.footer-brand p{font-size:14px;line-height:1.7;max-width:280px}
-.footer-col h4{color:#fff;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px}
-.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:9px}
-.footer-col ul li a{font-size:14px;color:#94A3B8;transition:color .15s}
-.footer-col ul li a:hover{color:var(--teal)}
-.footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:24px;border-top:1px solid #1E293B;font-size:13px}
-.footer-links{display:flex;gap:20px}
-.footer-links a{color:#64748B;transition:color .15s}
-.footer-links a:hover{color:var(--teal)}
-
-/* ── Toast ─────────────────────────────────────────────── */
-#toast{position:fixed;bottom:28px;right:28px;background:#0F172A;color:#fff;padding:14px 22px;border-radius:var(--radius);font-size:14px;font-weight:600;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;z-index:999;display:flex;align-items:center;gap:10px}
-#toast.show{opacity:1;transform:translateY(0)}
-#toast.error{background:var(--red)}
-#toast.success{background:var(--green)}
-
-/* ── Responsive ────────────────────────────────────────── */
-@media(max-width:1024px){
-  .hero-inner{grid-template-columns:1fr;gap:48px}
-  .hero-visual{max-width:480px;margin:0 auto}
-  .steps-grid::before{display:none}
-  .cat-grid{grid-template-columns:repeat(3,1fr)}
-  .footer-grid{grid-template-columns:1fr 1fr}
+/* ── Reset ──────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+html { scroll-behavior: smooth }
+body {
+  font-family: var(--font);
+  background: var(--md-bg);
+  color: var(--md-on-bg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
-@media(max-width:768px){
-  .nav-links,.nav-cta{display:none}
-  .hamburger{display:flex}
-  .stats-grid{grid-template-columns:repeat(2,1fr);gap:24px}
-  .stat-item{border-right:none;border-bottom:1px solid var(--border);padding-bottom:24px}
-  .stat-item:nth-child(odd){border-right:1px solid var(--border)}
-  .stat-item:last-child,.stat-item:nth-last-child(2){border-bottom:none}
-  .steps-grid{grid-template-columns:1fr;gap:20px}
-  .features-grid{grid-template-columns:1fr}
-  .cat-grid{grid-template-columns:repeat(2,1fr)}
-  .request-inner{grid-template-columns:1fr;gap:40px}
-  .testi-grid{grid-template-columns:1fr}
-  .footer-grid{grid-template-columns:1fr}
-  .footer-bottom{flex-direction:column;gap:16px;text-align:center}
-  .form-row{grid-template-columns:1fr}
-  .float-card{display:none}
+a { text-decoration: none; color: inherit }
+img { max-width: 100%; display: block }
+
+/* ── Material Symbols helper ────────────────────────────────────── */
+.icon {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  vertical-align: middle;
+  user-select: none;
+}
+.icon-fill {
+  font-family: 'Material Symbols Rounded';
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+.icon-sm  { font-size: 16px }
+.icon-md  { font-size: 20px }
+.icon-lg  { font-size: 24px }
+.icon-xl  { font-size: 32px }
+.icon-2xl { font-size: 40px }
+
+/* ── Layout ─────────────────────────────────────────────────────── */
+.container { max-width: var(--max-w); margin: 0 auto; padding: 0 24px }
+
+/* ── Chip / Label ───────────────────────────────────────────────── */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--md-primary-cont);
+  color: var(--md-on-primary-cont);
+  font-size: 11px; font-weight: 700; letter-spacing: .6px;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: var(--shape-full);
+}
+.chip .icon { font-size: 14px; color: var(--md-primary) }
+
+/* ── Buttons (M3) ───────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font); font-weight: 700; font-size: 14px;
+  border: none; border-radius: var(--shape-full);
+  cursor: pointer; transition: all .2s;
+  letter-spacing: .15px; white-space: nowrap;
+}
+.btn-filled {
+  background: var(--md-primary); color: var(--md-on-primary);
+  padding: 13px 28px;
+  box-shadow: var(--elev-1);
+}
+.btn-filled:hover { background: var(--md-on-primary-cont); box-shadow: var(--elev-2); transform: translateY(-1px) }
+.btn-tonal {
+  background: var(--md-primary-cont); color: var(--md-on-primary-cont);
+  padding: 13px 28px;
+}
+.btn-tonal:hover { background: #B2F5EA; box-shadow: var(--elev-1) }
+.btn-outlined {
+  background: transparent; color: var(--md-primary);
+  border: 1.5px solid var(--md-primary);
+  padding: 11px 26px;
+}
+.btn-outlined:hover { background: var(--md-primary-cont) }
+.btn-lg { font-size: 15px; padding: 16px 32px }
+.btn .icon { font-size: 18px }
+
+/* ── Typography ─────────────────────────────────────────────────── */
+.display-lg  { font-size: clamp(38px, 5.5vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -1.5px }
+.display-md  { font-size: clamp(30px, 4vw, 48px);   font-weight: 800; line-height: 1.12; letter-spacing: -1px }
+.headline-lg { font-size: clamp(22px, 3vw, 32px);   font-weight: 800; line-height: 1.25; letter-spacing: -.5px }
+.title-lg    { font-size: 18px; font-weight: 700; line-height: 1.4 }
+.title-md    { font-size: 16px; font-weight: 700 }
+.body-lg     { font-size: 16px; line-height: 1.75; color: var(--md-on-surf-var) }
+.body-md     { font-size: 14px; line-height: 1.65; color: var(--md-on-surf-var) }
+.label-lg    { font-size: 14px; font-weight: 600; letter-spacing: .1px }
+.label-sm    { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase }
+
+/* ── Nav ─────────────────────────────────────────────────────────── */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(16px) saturate(180%);
+  border-bottom: 1px solid var(--md-outline);
+}
+.nav-inner {
+  display: flex; align-items: center;
+  justify-content: space-between; height: 68px;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 19px; font-weight: 800; letter-spacing: -.3px;
+  color: var(--md-on-bg);
+}
+.logo-mark {
+  width: 38px; height: 38px; border-radius: var(--shape-md);
+  background: var(--md-primary);
+  display: grid; place-items: center;
+  box-shadow: 0 2px 8px rgba(20,184,166,.35);
+}
+.logo-mark .icon { font-size: 20px; color: #fff }
+.nav-links { display: flex; align-items: center; gap: 2px }
+.nav-links a {
+  font-size: 14px; font-weight: 600; color: var(--md-on-surf-var);
+  padding: 8px 14px; border-radius: var(--shape-full);
+  transition: all .15s;
+}
+.nav-links a:hover { background: var(--md-primary-cont); color: var(--md-on-primary-cont) }
+.nav-cta { display: flex; align-items: center; gap: 10px }
+.hamburger { display: none; cursor: pointer; padding: 8px; border-radius: var(--shape-sm) }
+.hamburger .icon { font-size: 24px }
+
+/* ── Hero ────────────────────────────────────────────────────────── */
+.hero {
+  padding: 88px 0 72px;
+  background: linear-gradient(160deg, #F0FDFA 0%, var(--md-bg) 60%);
+  overflow: hidden; position: relative;
+}
+.hero::after {
+  content: '';
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: 50%; pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 80% 30%, rgba(20,184,166,.08) 0%, transparent 100%);
+}
+.hero-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 64px; align-items: center;
+}
+.hero-eyebrow { margin-bottom: 20px }
+.hero h1 { margin-bottom: 20px }
+.hero h1 em { font-style: normal; color: var(--md-primary) }
+.hero-sub { max-width: 480px; margin-bottom: 36px }
+.hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.hero-trust {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 28px; font-size: 13px; color: var(--md-on-surf-low);
+}
+.trust-avatars { display: flex }
+.trust-av {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--md-primary-cont);
+  display: grid; place-items: center;
+  font-size: 11px; font-weight: 700;
+  color: var(--md-on-primary-cont);
+  margin-left: -7px;
+}
+.trust-av:first-child { margin-left: 0 }
+
+/* Hero Visual */
+.hero-visual { position: relative; z-index: 1 }
+.call-card {
+  background: var(--md-surface);
+  border-radius: var(--shape-xl);
+  box-shadow: var(--elev-3);
+  overflow: hidden;
+  border: 1px solid var(--md-outline);
+}
+.call-screen {
+  background: linear-gradient(145deg, #0D1B2A 0%, #1a2744 100%);
+  padding: 24px 20px 20px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.call-screen-top {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(239,68,68,.85);
+  color: #fff; font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: var(--shape-full);
+  letter-spacing: .5px;
+}
+.live-dot { width: 6px; height: 6px; background: #fff; border-radius: 50%; animation: blink 1.4s infinite }
+@keyframes blink { 0%,100% { opacity:1 } 50% { opacity:.3 } }
+.call-timer { font-size: 13px; color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; font-weight: 600 }
+.call-participants { display: flex; justify-content: center; gap: 32px }
+.participant-box { text-align: center }
+.p-avatar {
+  width: 68px; height: 68px; border-radius: 50%;
+  background: rgba(255,255,255,.08);
+  border: 2.5px solid rgba(20,184,166,.5);
+  display: grid; place-items: center; margin: 0 auto 10px;
+}
+.p-avatar .icon { font-size: 32px; color: rgba(255,255,255,.8) }
+.p-name  { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.85) }
+.p-role  { font-size: 10px; color: var(--md-primary); font-weight: 600; margin-top: 2px }
+.call-controls {
+  display: flex; justify-content: center; gap: 14px;
+}
+.ctrl {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.ctrl-mute  { background: rgba(255,255,255,.12) }
+.ctrl-mute .icon { color: rgba(255,255,255,.8); font-size: 20px }
+.ctrl-end   { background: #EF4444 }
+.ctrl-end .icon { color: #fff; font-size: 20px }
+
+.call-footer { padding: 18px 20px }
+.expert-row { display: flex; align-items: center; gap: 14px }
+.expert-av {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--md-primary), var(--md-on-primary-cont));
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.expert-av .icon { font-size: 24px; color: #fff }
+.expert-name { font-size: 14px; font-weight: 700; color: var(--md-on-surf) }
+.expert-title { font-size: 12px; color: var(--md-on-surf-var); margin-top: 1px }
+.expert-stars { display: flex; gap: 2px; margin-top: 4px; align-items: center }
+.star { font-size: 13px; color: var(--md-warning) }
+.star-count { font-size: 11px; color: var(--md-on-surf-low); margin-left: 4px }
+
+/* Floating info cards */
+.float-pill {
+  position: absolute;
+  background: var(--md-surface);
+  border-radius: var(--shape-full);
+  box-shadow: var(--elev-3);
+  padding: 10px 18px;
+  display: flex; align-items: center; gap: 10px;
+  animation: floatY 4s ease-in-out infinite;
+  border: 1px solid var(--md-outline);
+}
+.float-pill-1 { top: -14px; right: -16px; animation-delay: 0s }
+.float-pill-2 { bottom: 56px; left: -24px; animation-delay: 2s }
+.pill-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.pill-icon-green { background: #DCFCE7 }
+.pill-icon-green .icon { color: var(--md-success); font-size: 16px }
+.pill-icon-teal { background: var(--md-primary-cont) }
+.pill-icon-teal .icon { color: var(--md-primary); font-size: 16px }
+.pill-label { font-size: 11px; color: var(--md-on-surf-low); font-weight: 600 }
+.pill-value { font-size: 14px; font-weight: 800; color: var(--md-on-surf); line-height: 1.2 }
+@keyframes floatY { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+
+/* ── Stats ───────────────────────────────────────────────────────── */
+.stats {
+  background: var(--md-surface);
+  border-top: 1px solid var(--md-outline);
+  border-bottom: 1px solid var(--md-outline);
+  padding: 44px 0;
+}
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr) }
+.stat-item { text-align: center; padding: 0 16px; border-right: 1px solid var(--md-outline) }
+.stat-item:last-child { border-right: none }
+.stat-num {
+  font-size: 36px; font-weight: 900; letter-spacing: -1px;
+  color: var(--md-primary);
+  display: flex; align-items: baseline; justify-content: center; gap: 2px;
+}
+.stat-unit { font-size: 22px }
+.stat-label { font-size: 13px; color: var(--md-on-surf-var); font-weight: 500; margin-top: 4px }
+
+/* ── Section scaffold ────────────────────────────────────────────── */
+.section { padding: 96px 0 }
+.section-alt { background: var(--md-surface-var) }
+.section-teal { background: linear-gradient(145deg, #F0FDFA 0%, #ECFDF5 100%) }
+.sec-header { margin-bottom: 56px }
+.sec-header-center { text-align: center }
+.sec-header-center .body-lg { margin: 12px auto 0; max-width: 540px }
+.sec-header .body-lg { margin-top: 12px; max-width: 520px }
+
+/* ── How it works ────────────────────────────────────────────────── */
+.steps-track {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 2px;
+  position: relative;
+}
+.steps-track::before {
+  content: '';
+  position: absolute; top: 44px;
+  left: calc(16.6% + 20px); right: calc(16.6% + 20px);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--md-primary) 0, var(--md-primary) 6px, transparent 6px, transparent 14px);
+}
+.step-card {
+  background: var(--md-surface); border-radius: var(--shape-xl);
+  padding: 36px 28px; text-align: center;
+  border: 1px solid var(--md-outline);
+  box-shadow: var(--elev-1);
+  transition: box-shadow .2s, transform .2s;
+}
+.step-card:hover { box-shadow: var(--elev-3); transform: translateY(-4px) }
+.step-num-wrap { position: relative; display: inline-flex; justify-content: center; margin-bottom: 24px; z-index: 1 }
+.step-num {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--md-primary-cont);
+  display: grid; place-items: center;
+  position: relative; z-index: 1;
+}
+.step-num .icon { font-size: 26px; color: var(--md-primary) }
+.step-badge {
+  position: absolute; top: -6px; right: -6px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--md-primary); color: #fff;
+  font-size: 11px; font-weight: 800;
+  display: grid; place-items: center;
+  border: 2px solid var(--md-bg);
+}
+.step-title { font-size: 17px; font-weight: 700; margin-bottom: 10px }
+.step-desc { font-size: 14px; color: var(--md-on-surf-var); line-height: 1.65 }
+
+/* ── Feature cards ───────────────────────────────────────────────── */
+.feat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
+.feat-card {
+  background: var(--md-surface); border-radius: var(--shape-xl);
+  padding: 28px 24px; border: 1px solid var(--md-outline);
+  transition: box-shadow .2s, transform .2s;
+}
+.feat-card:hover { box-shadow: var(--elev-2); transform: translateY(-3px) }
+.feat-icon {
+  width: 48px; height: 48px; border-radius: var(--shape-md);
+  background: var(--md-primary-cont); display: grid; place-items: center;
+  margin-bottom: 20px;
+}
+.feat-icon .icon { font-size: 22px; color: var(--md-primary) }
+.feat-title { font-size: 15px; font-weight: 700; margin-bottom: 8px }
+.feat-desc { font-size: 13px; color: var(--md-on-surf-var); line-height: 1.65 }
+
+/* ── Categories ──────────────────────────────────────────────────── */
+.cat-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px }
+.cat-card {
+  background: var(--md-surface); border-radius: var(--shape-xl);
+  padding: 24px 16px; text-align: center;
+  border: 1.5px solid var(--md-outline);
+  cursor: pointer; transition: all .2s;
+}
+.cat-card:hover {
+  border-color: var(--md-primary);
+  background: var(--md-primary-cont);
+  box-shadow: 0 0 0 3px rgba(20,184,166,.12);
+  transform: translateY(-2px);
+}
+.cat-card:hover .cat-name { color: var(--md-on-primary-cont) }
+.cat-icon {
+  width: 52px; height: 52px; border-radius: var(--shape-lg);
+  background: var(--md-primary-cont); display: grid; place-items: center;
+  margin: 0 auto 14px;
+}
+.cat-icon .icon { font-size: 24px; color: var(--md-primary) }
+.cat-name { font-size: 13px; font-weight: 700; margin-bottom: 4px }
+.cat-count { font-size: 11px; color: var(--md-on-surf-low) }
+
+/* ── Expert request ──────────────────────────────────────────────── */
+.request-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: start }
+.req-left h2 { margin: 16px 0 14px }
+.req-left .body-lg { max-width: 440px; margin-bottom: 36px }
+.req-features { display: flex; flex-direction: column; gap: 20px }
+.req-feat { display: flex; align-items: flex-start; gap: 16px }
+.req-feat-icon {
+  width: 44px; height: 44px; border-radius: var(--shape-md);
+  background: var(--md-primary-cont); display: grid; place-items: center; flex-shrink: 0;
+}
+.req-feat-icon .icon { font-size: 20px; color: var(--md-primary) }
+.req-feat-title { font-size: 14px; font-weight: 700; margin-bottom: 3px }
+.req-feat-desc { font-size: 13px; color: var(--md-on-surf-var); line-height: 1.55 }
+
+/* M3 Card form */
+.form-card {
+  background: var(--md-surface);
+  border-radius: var(--shape-xl);
+  box-shadow: var(--elev-2);
+  padding: 36px 32px;
+  border: 1px solid var(--md-outline);
+}
+.form-card-title { font-size: 20px; font-weight: 800; margin-bottom: 4px }
+.form-card-sub { font-size: 13px; color: var(--md-on-surf-var); margin-bottom: 28px }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+
+/* M3 Outlined text field */
+.m3-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px }
+.m3-label {
+  font-size: 11px; font-weight: 700;
+  color: var(--md-on-surf-var);
+  letter-spacing: .6px; text-transform: uppercase;
+}
+.m3-input, .m3-select, .m3-textarea {
+  width: 100%;
+  font-family: var(--font); font-size: 14px; font-weight: 500;
+  color: var(--md-on-surf);
+  background: var(--md-surface-var);
+  border: 1.5px solid var(--md-outline-var);
+  border-radius: var(--shape-md);
+  padding: 13px 16px;
+  outline: none; transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none; appearance: none;
+}
+.m3-input:focus, .m3-select:focus, .m3-textarea:focus {
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 3px rgba(20,184,166,.14);
+  background: #fff;
+}
+.m3-input::placeholder, .m3-textarea::placeholder { color: var(--md-on-surf-low) }
+.m3-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 44px; cursor: pointer }
+.m3-textarea { resize: vertical; min-height: 90px; line-height: 1.55 }
+.m3-submit {
+  width: 100%; padding: 16px; margin-top: 6px;
+  background: var(--md-primary); color: #fff;
+  border: none; border-radius: var(--shape-full);
+  font-family: var(--font); font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: background .18s, box-shadow .18s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: var(--elev-1);
+}
+.m3-submit:hover { background: var(--md-on-primary-cont); box-shadow: var(--elev-2) }
+.m3-submit:disabled { opacity: .6; cursor: not-allowed }
+.m3-submit .icon { font-size: 20px }
+.form-note {
+  text-align: center; font-size: 12px; color: var(--md-on-surf-low);
+  margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.form-note .icon { font-size: 14px; color: var(--md-success) }
+.form-success {
+  display: none; text-align: center; padding: 24px 0;
+}
+.form-success-icon {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: #DCFCE7; display: grid; place-items: center; margin: 0 auto 20px;
+}
+.form-success-icon .icon { font-size: 36px; color: var(--md-success) }
+.form-success h3 { font-size: 20px; font-weight: 800; margin-bottom: 10px }
+.form-success p { font-size: 14px; color: var(--md-on-surf-var); line-height: 1.65 }
+
+/* ── Testimonials ────────────────────────────────────────────────── */
+.testi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
+.testi-card {
+  background: var(--md-surface); border-radius: var(--shape-xl);
+  padding: 28px; border: 1px solid var(--md-outline);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.testi-stars .icon { font-size: 16px; color: var(--md-warning) }
+.testi-quote { font-size: 14px; color: var(--md-on-surf); line-height: 1.75; flex: 1 }
+.testi-author { display: flex; align-items: center; gap: 12px }
+.testi-av {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--md-primary), var(--md-on-primary-cont));
+  display: grid; place-items: center; flex-shrink: 0;
+  font-size: 15px; font-weight: 800; color: #fff;
+}
+.testi-name { font-size: 14px; font-weight: 700 }
+.testi-loc { font-size: 12px; color: var(--md-on-surf-low) }
+
+/* ── CTA Banner ──────────────────────────────────────────────────── */
+.cta-band {
+  padding: 80px 0;
+  background: linear-gradient(135deg, #0D6660 0%, #14B8A6 55%, #34D399 100%);
+  position: relative; overflow: hidden;
+}
+.cta-band::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1.5' fill='rgba(255,255,255,.08)'/%3E%3C/svg%3E");
+}
+.cta-inner { text-align: center; color: #fff; position: relative }
+.cta-inner h2 { font-size: clamp(28px,4vw,46px); font-weight: 900; letter-spacing: -1px; margin-bottom: 14px }
+.cta-inner p { font-size: 16px; opacity: .88; margin-bottom: 36px }
+.cta-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap }
+.btn-white {
+  background: #fff; color: var(--md-on-primary-cont);
+  padding: 16px 36px; font-size: 15px; font-weight: 800;
+  border-radius: var(--shape-full); border: none; cursor: pointer;
+  transition: all .18s; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-white:hover { background: #F0FDFA; box-shadow: 0 6px 24px rgba(0,0,0,.24); transform: translateY(-1px) }
+.btn-white .icon { font-size: 20px; color: var(--md-primary) }
+.btn-ghost {
+  background: rgba(255,255,255,.12); color: #fff;
+  border: 1.5px solid rgba(255,255,255,.4);
+  padding: 14px 32px; font-size: 15px; font-weight: 700;
+  border-radius: var(--shape-full); cursor: pointer; transition: all .18s;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font);
+}
+.btn-ghost:hover { background: rgba(255,255,255,.22) }
+
+/* ── Footer ──────────────────────────────────────────────────────── */
+footer {
+  background: #0F172A; color: #94A3B8;
+  padding: 64px 0 32px;
+}
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 48px }
+.footer-brand .logo { color: #F8FAFC; margin-bottom: 14px }
+.footer-brand .logo-mark { background: rgba(20,184,166,.2) }
+.footer-brand .logo-mark .icon { color: var(--md-primary) }
+.footer-desc { font-size: 14px; line-height: 1.7; max-width: 280px; color: #64748B }
+.footer-col h4 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: #64748B; margin-bottom: 18px }
+.footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px }
+.footer-col ul a { font-size: 14px; color: #94A3B8; transition: color .15s; display: flex; align-items: center; gap: 6px }
+.footer-col ul a:hover { color: var(--md-primary) }
+.footer-col ul a .icon { font-size: 14px; opacity: .6 }
+.footer-bottom {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 28px; border-top: 1px solid #1E293B; font-size: 13px;
+}
+.footer-links { display: flex; gap: 24px }
+.footer-links a { color: #64748B; transition: color .15s }
+.footer-links a:hover { color: var(--md-primary) }
+
+/* ── Toast ────────────────────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  background: #0F172A; color: #fff;
+  padding: 14px 20px; border-radius: var(--shape-xl);
+  font-size: 14px; font-weight: 600;
+  box-shadow: var(--elev-3);
+  display: flex; align-items: center; gap: 10px;
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: all .28s cubic-bezier(.34,1.56,.64,1);
+}
+#toast.show { opacity: 1; transform: translateY(0) }
+#toast .icon { font-size: 18px }
+#toast.success { background: #065F46 }
+#toast.error   { background: #991B1B }
+
+/* ── Scroll reveal ────────────────────────────────────────────────── */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .45s, transform .45s }
+.reveal.in { opacity: 1; transform: translateY(0) }
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 48px }
+  .hero-visual { max-width: 440px; margin: 0 auto }
+  .feat-grid { grid-template-columns: repeat(2,1fr) }
+  .cat-grid { grid-template-columns: repeat(3,1fr) }
+  .steps-track::before { display: none }
+  .footer-grid { grid-template-columns: 1fr 1fr }
+  .request-grid { grid-template-columns: 1fr }
+  .testi-grid { grid-template-columns: repeat(2,1fr) }
+}
+@media (max-width: 768px) {
+  .nav-links, .nav-cta { display: none }
+  .hamburger { display: flex }
+  .stats-grid { grid-template-columns: repeat(2,1fr) }
+  .stat-item { border-right: none; border-bottom: 1px solid var(--md-outline); padding-bottom: 28px }
+  .stat-item:nth-child(odd) { border-right: 1px solid var(--md-outline) }
+  .stat-item:nth-last-child(-n+2) { border-bottom: none }
+  .steps-track { grid-template-columns: 1fr }
+  .feat-grid { grid-template-columns: 1fr }
+  .cat-grid { grid-template-columns: repeat(2,1fr) }
+  .form-row { grid-template-columns: 1fr }
+  .footer-grid { grid-template-columns: 1fr }
+  .footer-bottom { flex-direction: column; gap: 16px; text-align: center }
+  .float-pill { display: none }
+  .testi-grid { grid-template-columns: 1fr }
 }
 </style>
 </head>
 <body>
 
-<!-- ── Nav ────────────────────────────────────────────── -->
-<nav>
+<!-- ══ NAV ═══════════════════════════════════════════════════════════ -->
+<header class="nav">
   <div class="container">
     <div class="nav-inner">
       <a href="#" class="logo">
-        <div class="logo-icon">
-          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
-        </div>
+        <div class="logo-mark"><span class="icon">support_agent</span></div>
         Ank Talks
       </a>
-      <div class="nav-links">
-        <a href="#how-it-works">How It Works</a>
+      <nav class="nav-links">
+        <a href="#how">How It Works</a>
         <a href="#features">Features</a>
-        <a href="#categories">Experts</a>
-        <a href="#request">Book an Expert</a>
-      </div>
+        <a href="#experts">Experts</a>
+        <a href="#request">Book a Call</a>
+      </nav>
       <div class="nav-cta">
-        <a href="#request" class="btn btn-primary" style="font-size:14px;padding:11px 22px">Talk to an Expert</a>
+        <a href="#request" class="btn btn-filled" style="font-size:13px;padding:11px 22px">
+          <span class="icon icon-sm">phone_in_talk</span>
+          Talk to an Expert
+        </a>
       </div>
-      <div class="hamburger" onclick="toggleMenu()">
-        <span></span><span></span><span></span>
+      <div class="hamburger" onclick="toggleMenu(this)">
+        <span class="icon">menu</span>
       </div>
     </div>
   </div>
-</nav>
+</header>
 
-<!-- ── Hero ───────────────────────────────────────────── -->
+<!-- ══ HERO ══════════════════════════════════════════════════════════ -->
 <section class="hero">
   <div class="container">
-    <div class="hero-inner">
-      <div class="hero-content">
+    <div class="hero-grid">
+      <div>
         <div class="hero-eyebrow">
-          <span class="tag">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-            Live Expert Calls
+          <span class="chip">
+            <span class="icon">verified</span>
+            Live Expert Consultations
           </span>
         </div>
-        <h1>Talk to a Verified Expert,<br><em>Right Now</em></h1>
-        <p class="hero-desc">Get real answers from certified doctors, lawyers, CAs, tech pros and more — via HD video or voice call. No waiting rooms. No appointments.</p>
+        <h1 class="display-lg">Talk to a Verified<br>Expert, <em>Right Now</em></h1>
+        <p class="body-lg hero-sub">
+          Get real answers from certified doctors, lawyers, CAs, and tech pros — via HD video or voice call. No waiting rooms. No appointments.
+        </p>
         <div class="hero-actions">
-          <a href="#request" class="btn btn-primary btn-lg">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          <a href="#request" class="btn btn-filled btn-lg">
+            <span class="icon">phone_in_talk</span>
             Request an Expert
           </a>
-          <a href="#how-it-works" class="btn btn-outline btn-lg">See How It Works</a>
+          <a href="#how" class="btn btn-tonal btn-lg">
+            <span class="icon">play_circle</span>
+            See How It Works
+          </a>
         </div>
         <div class="hero-trust">
-          <div class="hero-trust-avatars">
-            <div class="avatar-stack">P</div>
-            <div class="avatar-stack">R</div>
-            <div class="avatar-stack">S</div>
-            <div class="avatar-stack">+</div>
+          <div class="trust-avatars">
+            <div class="trust-av">P</div>
+            <div class="trust-av">R</div>
+            <div class="trust-av">S</div>
+            <div class="trust-av">+</div>
           </div>
-          <span>Trusted by <strong>12,000+</strong> users across India</span>
+          <span>Trusted by <strong style="color:var(--md-on-surf)">12,000+</strong> users across India</span>
         </div>
       </div>
+
       <div class="hero-visual">
-        <div class="hero-card">
-          <div class="call-preview">
-            <div class="call-preview-label">● LIVE</div>
-            <div class="call-preview-timer">12:47</div>
-            <div class="participant-row">
-              <div class="participant">
-                <div class="participant-avatar">👤</div>
-                <div class="participant-name">You</div>
-                <div class="participant-role">Client</div>
+        <div class="call-card">
+          <div class="call-screen">
+            <div class="call-screen-top">
+              <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+              <div class="call-timer">12 : 47</div>
+            </div>
+            <div class="call-participants">
+              <div class="participant-box">
+                <div class="p-avatar"><span class="icon icon-xl">person</span></div>
+                <div class="p-name">You</div>
+                <div class="p-role">Client</div>
               </div>
-              <div class="participant">
-                <div class="participant-avatar">⚖️</div>
-                <div class="participant-name">Adv. Sharma</div>
-                <div class="participant-role" style="color:#F59E0B">Legal Expert</div>
+              <div class="participant-box">
+                <div class="p-avatar" style="border-color:rgba(245,158,11,.5)"><span class="icon icon-xl">gavel</span></div>
+                <div class="p-name">Adv. Sharma</div>
+                <div class="p-role" style="color:#F59E0B">Legal Expert</div>
               </div>
             </div>
-            <div class="call-controls-preview">
-              <div class="ctrl-btn ctrl-muted">🎤</div>
-              <div class="ctrl-btn ctrl-muted">📹</div>
-              <div class="ctrl-btn ctrl-end">📵</div>
-              <div class="ctrl-btn ctrl-muted">💬</div>
+            <div class="call-controls">
+              <div class="ctrl ctrl-mute"><span class="icon">mic_off</span></div>
+              <div class="ctrl ctrl-mute"><span class="icon">videocam</span></div>
+              <div class="ctrl ctrl-end"><span class="icon">call_end</span></div>
+              <div class="ctrl ctrl-mute"><span class="icon">chat_bubble</span></div>
             </div>
           </div>
-          <div class="call-card-footer">
-            <div class="expert-info">
-              <div class="expert-avatar">⚖️</div>
+          <div class="call-footer">
+            <div class="expert-row">
+              <div class="expert-av"><span class="icon">gavel</span></div>
               <div>
                 <div class="expert-name">Adv. Meera Sharma</div>
                 <div class="expert-title">Senior Legal Advisor · Delhi HC</div>
-                <div class="stars">
-                  <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
-                  <span style="font-size:12px;color:#94A3B8;margin-left:5px">4.9 (312 calls)</span>
+                <div class="expert-stars">
+                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
+                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
+                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
+                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
+                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
+                  <span class="star-count">4.9 · 312 calls</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <div class="float-card float-card-1">
-          <div class="float-card-label">Experts Online</div>
-          <div class="float-card-value"><span class="float-dot"></span>248 Available</div>
+
+        <div class="float-pill float-pill-1">
+          <div class="pill-icon pill-icon-green"><span class="icon">sensors</span></div>
+          <div>
+            <div class="pill-label">Experts Online</div>
+            <div class="pill-value">248 Available</div>
+          </div>
         </div>
-        <div class="float-card float-card-2">
-          <div class="float-card-label">Avg. Wait Time</div>
-          <div class="float-card-value">⚡ &lt; 90 sec</div>
+        <div class="float-pill float-pill-2">
+          <div class="pill-icon pill-icon-teal"><span class="icon">speed</span></div>
+          <div>
+            <div class="pill-label">Avg. Wait Time</div>
+            <div class="pill-value">&lt; 90 seconds</div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Stats ───────────────────────────────────────────── -->
-<div class="stats-bar">
+<!-- ══ STATS ══════════════════════════════════════════════════════════ -->
+<div class="stats">
   <div class="container">
     <div class="stats-grid">
-      <div class="stat-item"><div class="stat-num">12K+</div><div class="stat-label">Happy Users</div></div>
-      <div class="stat-item"><div class="stat-num">500+</div><div class="stat-label">Verified Experts</div></div>
-      <div class="stat-item"><div class="stat-num">4.8★</div><div class="stat-label">Average Rating</div></div>
-      <div class="stat-item"><div class="stat-num">95%</div><div class="stat-label">Issues Resolved</div></div>
+      <div class="stat-item">
+        <div class="stat-num">12<span class="stat-unit">K+</span></div>
+        <div class="stat-label">Happy Users</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">500<span class="stat-unit">+</span></div>
+        <div class="stat-label">Verified Experts</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">4.8<span class="stat-unit">★</span></div>
+        <div class="stat-label">Average Rating</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">95<span class="stat-unit">%</span></div>
+        <div class="stat-label">Issues Resolved</div>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- ── How It Works ────────────────────────────────────── -->
-<section class="how" id="how-it-works">
+<!-- ══ HOW IT WORKS ═══════════════════════════════════════════════════ -->
+<section class="section" id="how">
   <div class="container">
-    <div class="how-header">
-      <div class="tag" style="margin:0 auto 16px">Simple Process</div>
-      <h2 class="section-title">Get Help in 3 Steps</h2>
-      <p class="section-sub" style="margin:12px auto 0">From question to call in under 2 minutes — no sign-up required to browse.</p>
+    <div class="sec-header sec-header-center">
+      <span class="chip">Simple Process</span>
+      <h2 class="display-md" style="margin-top:16px">Get Help in 3 Steps</h2>
+      <p class="body-lg">From question to call in under 2 minutes — no sign-up required to browse.</p>
     </div>
-    <div class="steps-grid">
-      <div class="step-card">
-        <div class="step-num">1</div>
-        <div class="step-icon">🔍</div>
+    <div class="steps-track">
+      <div class="step-card reveal">
+        <div class="step-num-wrap">
+          <div class="step-num"><span class="icon icon-xl">manage_search</span></div>
+          <div class="step-badge">1</div>
+        </div>
         <div class="step-title">Pick Your Expert</div>
-        <p class="step-desc">Browse verified experts by category, rating and language. See real reviews from actual clients.</p>
+        <p class="step-desc">Browse verified experts by category, rating and language. See real reviews from actual clients before connecting.</p>
       </div>
-      <div class="step-card">
-        <div class="step-num">2</div>
-        <div class="step-icon">📲</div>
+      <div class="step-card reveal">
+        <div class="step-num-wrap">
+          <div class="step-num"><span class="icon icon-xl">phone_in_talk</span></div>
+          <div class="step-badge">2</div>
+        </div>
         <div class="step-title">Connect Instantly</div>
-        <p class="step-desc">Tap to call — the expert joins in seconds. HD video or voice, fully encrypted end-to-end.</p>
+        <p class="step-desc">Tap to call — the expert joins in seconds. Crystal-clear HD video or audio-only, fully encrypted end-to-end.</p>
       </div>
-      <div class="step-card">
-        <div class="step-num">3</div>
-        <div class="step-icon">✅</div>
+      <div class="step-card reveal">
+        <div class="step-num-wrap">
+          <div class="step-num"><span class="icon icon-xl">task_alt</span></div>
+          <div class="step-badge">3</div>
+        </div>
         <div class="step-title">Get Your Answer</div>
-        <p class="step-desc">Get clear, actionable advice. Pay only for time used. First minute is always free.</p>
+        <p class="step-desc">Receive clear, actionable advice. Pay only for the time you use. Your first minute is always free.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Features ───────────────────────────────────────── -->
-<section class="features" id="features">
+<!-- ══ FEATURES ═══════════════════════════════════════════════════════ -->
+<section class="section section-alt" id="features">
   <div class="container">
-    <div class="features-header">
-      <div class="tag" style="margin-bottom:16px">Platform Features</div>
-      <h2 class="section-title">Built for Real Conversations</h2>
-      <p class="section-sub">Every feature designed to make your expert call smooth, safe and productive.</p>
+    <div class="sec-header">
+      <span class="chip">Platform Features</span>
+      <h2 class="display-md" style="margin-top:16px">Built for Real Conversations</h2>
+      <p class="body-lg">Every feature designed to make your expert call smooth, secure and productive.</p>
     </div>
-    <div class="features-grid">
-      <div class="feat-card">
-        <div class="feat-icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-        </div>
+    <div class="feat-grid">
+      <div class="feat-card reveal">
+        <div class="feat-icon"><span class="icon">videocam</span></div>
         <div class="feat-title">HD Video &amp; Voice Calls</div>
-        <p class="feat-desc">Crystal-clear WebRTC video with adaptive bitrate. Switch to audio-only on slow connections seamlessly.</p>
+        <p class="feat-desc">WebRTC-powered video with adaptive bitrate. Switch seamlessly to audio-only on slower connections without dropping the call.</p>
       </div>
-      <div class="feat-card">
-        <div class="feat-icon-wrap">
-          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-        </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon"><span class="icon">lock</span></div>
         <div class="feat-title">End-to-End Encrypted</div>
-        <p class="feat-desc">Your conversations are private. All calls use DTLS-SRTP encryption — no recordings without consent.</p>
+        <p class="feat-desc">Every call is secured with DTLS-SRTP encryption. Your conversations are private — no recordings without explicit consent.</p>
       </div>
-      <div class="feat-card">
-        <div class="feat-icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
-        </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon"><span class="icon">verified_user</span></div>
         <div class="feat-title">KYC-Verified Experts</div>
-        <p class="feat-desc">Every expert is ID-verified with Aadhar and credentials checked before they can take calls.</p>
+        <p class="feat-desc">Every expert is Aadhar-verified and credentials checked before they can go live. Fake profiles are automatically rejected.</p>
       </div>
-      <div class="feat-card">
-        <div class="feat-icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        </div>
-        <div class="feat-title">Ratings &amp; Reviews</div>
-        <p class="feat-desc">Every call ends with a rating. Transparent reviews help you choose the right expert every time.</p>
+      <div class="feat-card reveal">
+        <div class="feat-icon"><span class="icon">star_rate</span></div>
+        <div class="feat-title">Verified Ratings</div>
+        <p class="feat-desc">Only users who completed a call can leave a rating. Transparent, tamper-proof reviews help you choose the right expert.</p>
       </div>
-      <div class="feat-card">
-        <div class="feat-icon-wrap">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-        </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon"><span class="icon">timer</span></div>
         <div class="feat-title">Pay Per Minute</div>
-        <p class="feat-desc">No subscriptions. Pay only for the time you actually use. Wallet-based with instant top-up via UPI.</p>
+        <p class="feat-desc">No subscription, no commitment. Pay only for time actually used. Instant wallet top-up via UPI, Cards or Net Banking.</p>
       </div>
-      <div class="feat-card">
-        <div class="feat-icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon"><span class="icon">translate</span></div>
         <div class="feat-title">Multi-Language Support</div>
-        <p class="feat-desc">Consult in Hindi, English, Tamil, Telugu, Bengali and more. Filter experts by language spoken.</p>
+        <p class="feat-desc">Consult in Hindi, English, Tamil, Telugu, Bengali and 10+ regional languages. Filter experts by language spoken.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Expert Categories ───────────────────────────────── -->
-<section class="categories" id="categories">
+<!-- ══ CATEGORIES ═════════════════════════════════════════════════════ -->
+<section class="section section-teal" id="experts">
   <div class="container">
-    <div class="categories-header">
-      <div class="tag" style="margin:0 auto 16px">Expert Categories</div>
-      <h2 class="section-title">Find the Right Expert</h2>
-      <p class="section-sub" style="margin:12px auto 0">From everyday questions to complex professional advice — we have verified experts across every domain.</p>
+    <div class="sec-header sec-header-center">
+      <span class="chip">Expert Categories</span>
+      <h2 class="display-md" style="margin-top:16px">Find the Right Expert</h2>
+      <p class="body-lg">From everyday questions to complex professional advice — 500+ verified experts across every domain.</p>
     </div>
     <div class="cat-grid">
-      <div class="cat-card" onclick="selectCategory('Legal')">
-        <div class="cat-emoji">⚖️</div>
+      <div class="cat-card reveal" onclick="selectCategory('Legal')">
+        <div class="cat-icon"><span class="icon">gavel</span></div>
         <div class="cat-name">Legal</div>
-        <div class="cat-count">60+ Experts</div>
+        <div class="cat-count">60+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Healthcare')">
-        <div class="cat-emoji">🩺</div>
+      <div class="cat-card reveal" onclick="selectCategory('Healthcare')">
+        <div class="cat-icon"><span class="icon">medical_services</span></div>
         <div class="cat-name">Healthcare</div>
-        <div class="cat-count">80+ Experts</div>
+        <div class="cat-count">80+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Finance')">
-        <div class="cat-emoji">📊</div>
+      <div class="cat-card reveal" onclick="selectCategory('Finance')">
+        <div class="cat-icon"><span class="icon">account_balance</span></div>
         <div class="cat-name">Finance &amp; CA</div>
-        <div class="cat-count">55+ Experts</div>
+        <div class="cat-count">55+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Technology')">
-        <div class="cat-emoji">💻</div>
+      <div class="cat-card reveal" onclick="selectCategory('Technology')">
+        <div class="cat-icon"><span class="icon">computer</span></div>
         <div class="cat-name">Technology</div>
-        <div class="cat-count">70+ Experts</div>
+        <div class="cat-count">70+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Career')">
-        <div class="cat-emoji">🎯</div>
+      <div class="cat-card reveal" onclick="selectCategory('Career')">
+        <div class="cat-icon"><span class="icon">trending_up</span></div>
         <div class="cat-name">Career</div>
-        <div class="cat-count">45+ Experts</div>
+        <div class="cat-count">45+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Business')">
-        <div class="cat-emoji">🏢</div>
+      <div class="cat-card reveal" onclick="selectCategory('Business')">
+        <div class="cat-icon"><span class="icon">business_center</span></div>
         <div class="cat-name">Business</div>
-        <div class="cat-count">40+ Experts</div>
+        <div class="cat-count">40+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Education')">
-        <div class="cat-emoji">📚</div>
+      <div class="cat-card reveal" onclick="selectCategory('Education')">
+        <div class="cat-icon"><span class="icon">school</span></div>
         <div class="cat-name">Education</div>
-        <div class="cat-count">35+ Experts</div>
+        <div class="cat-count">35+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Fitness')">
-        <div class="cat-emoji">💪</div>
+      <div class="cat-card reveal" onclick="selectCategory('Fitness')">
+        <div class="cat-icon"><span class="icon">fitness_center</span></div>
         <div class="cat-name">Fitness</div>
-        <div class="cat-count">30+ Experts</div>
+        <div class="cat-count">30+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Astrology')">
-        <div class="cat-emoji">🔭</div>
+      <div class="cat-card reveal" onclick="selectCategory('Astrology')">
+        <div class="cat-icon"><span class="icon">auto_awesome</span></div>
         <div class="cat-name">Astrology</div>
-        <div class="cat-count">25+ Experts</div>
+        <div class="cat-count">25+ experts</div>
       </div>
-      <div class="cat-card" onclick="selectCategory('Other')">
-        <div class="cat-emoji">✨</div>
+      <div class="cat-card reveal" onclick="selectCategory('Other')">
+        <div class="cat-icon"><span class="icon">more_horiz</span></div>
         <div class="cat-name">Other</div>
-        <div class="cat-count">50+ Experts</div>
+        <div class="cat-count">50+ experts</div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Request Expert Form ─────────────────────────────── -->
-<section class="request-section" id="request">
+<!-- ══ REQUEST EXPERT ═════════════════════════════════════════════════ -->
+<section class="section" id="request">
   <div class="container">
-    <div class="request-inner">
-      <div class="request-left">
-        <div class="tag" style="margin-bottom:16px">Request an Expert</div>
-        <h2>Describe Your Problem.<br>We'll Find Your Expert.</h2>
-        <p>Not sure which expert to call? Tell us your issue and preferred time — we'll match you with the best available expert and schedule your call within hours.</p>
-        <div class="request-features">
-          <div class="req-feat">
-            <div class="req-feat-icon">
-              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </div>
+    <div class="request-grid">
+      <div class="req-left">
+        <span class="chip">Request an Expert</span>
+        <h2 class="display-md">Describe Your Problem. We'll Find Your Expert.</h2>
+        <p class="body-lg">Not sure who to call? Tell us your issue and preferred time — we'll match you with the best available expert and confirm your slot within 2 hours.</p>
+        <div class="req-features">
+          <div class="req-feat reveal">
+            <div class="req-feat-icon"><span class="icon">shield_lock</span></div>
             <div>
-              <div class="req-feat-title">Verified &amp; Safe</div>
-              <div class="req-feat-desc">Your details are private. Experts never see your contact info until you approve.</div>
+              <div class="req-feat-title">Verified &amp; Confidential</div>
+              <div class="req-feat-desc">Your details stay private. Experts never see your contact info until you approve the match.</div>
             </div>
           </div>
-          <div class="req-feat">
-            <div class="req-feat-icon">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            </div>
+          <div class="req-feat reveal">
+            <div class="req-feat-icon"><span class="icon">schedule_send</span></div>
             <div>
               <div class="req-feat-title">Response Within 2 Hours</div>
-              <div class="req-feat-desc">Our team reviews every request and confirms a matched expert before your slot.</div>
+              <div class="req-feat-desc">Our team reviews every request and confirms a matched expert before your time slot.</div>
             </div>
           </div>
-          <div class="req-feat">
-            <div class="req-feat-icon">
-              <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
-            </div>
+          <div class="req-feat reveal">
+            <div class="req-feat-icon"><span class="icon">smartphone</span></div>
             <div>
               <div class="req-feat-title">No App Required</div>
-              <div class="req-feat-desc">We send a call link over WhatsApp or SMS — no download needed for your first session.</div>
+              <div class="req-feat-desc">We send a secure call link over WhatsApp or SMS — no download needed for your first session.</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="request-form" id="request-form-wrap">
-        <h3 class="form-title">Book a Consultation</h3>
-        <p class="form-subtitle">Fill in your details and we'll get back to you within 2 hours.</p>
-        <form id="expert-request-form" onsubmit="submitRequest(event)">
+      <div class="form-card">
+        <div class="form-card-title">Book a Consultation</div>
+        <div class="form-card-sub">Fill in your details — we'll confirm your expert within 2 hours.</div>
+
+        <form id="req-form" onsubmit="submitRequest(event)" novalidate>
           <div class="form-row">
-            <div class="form-group">
-              <label>Your Name *</label>
-              <input type="text" id="req-name" placeholder="Rahul Verma" required>
+            <div class="m3-field">
+              <label class="m3-label">Your Name *</label>
+              <input class="m3-input" id="req-name" type="text" placeholder="Rahul Verma" required>
             </div>
-            <div class="form-group">
-              <label>Mobile Number *</label>
-              <input type="tel" id="req-phone" placeholder="9876543210" maxlength="10" pattern="[6-9][0-9]{9}" required>
+            <div class="m3-field">
+              <label class="m3-label">Mobile Number *</label>
+              <input class="m3-input" id="req-phone" type="tel" placeholder="9876543210" maxlength="10" required>
             </div>
           </div>
-          <div class="form-group">
-            <label>Email Address</label>
-            <input type="email" id="req-email" placeholder="rahul@example.com">
+          <div class="m3-field">
+            <label class="m3-label">Email Address</label>
+            <input class="m3-input" id="req-email" type="email" placeholder="rahul@example.com">
           </div>
           <div class="form-row">
-            <div class="form-group">
-              <label>Expert Category *</label>
-              <select id="req-category" required>
-                <option value="">Select category</option>
-                <option value="Legal">Legal</option>
-                <option value="Healthcare">Healthcare</option>
+            <div class="m3-field">
+              <label class="m3-label">Expert Category *</label>
+              <select class="m3-select" id="req-category" required>
+                <option value="">Select a category</option>
+                <option>Legal</option>
+                <option>Healthcare</option>
                 <option value="Finance">Finance &amp; CA</option>
-                <option value="Technology">Technology</option>
-                <option value="Career">Career</option>
-                <option value="Business">Business</option>
-                <option value="Education">Education</option>
-                <option value="Fitness">Fitness</option>
-                <option value="Astrology">Astrology</option>
-                <option value="Other">Other</option>
+                <option>Technology</option>
+                <option>Career</option>
+                <option>Business</option>
+                <option>Education</option>
+                <option>Fitness</option>
+                <option>Astrology</option>
+                <option>Other</option>
               </select>
             </div>
-            <div class="form-group">
-              <label>Preferred Language</label>
-              <select id="req-language">
+            <div class="m3-field">
+              <label class="m3-label">Preferred Language</label>
+              <select class="m3-select" id="req-language">
                 <option value="">Any language</option>
-                <option value="Hindi">Hindi</option>
-                <option value="English">English</option>
-                <option value="Tamil">Tamil</option>
-                <option value="Telugu">Telugu</option>
-                <option value="Bengali">Bengali</option>
-                <option value="Marathi">Marathi</option>
-                <option value="Gujarati">Gujarati</option>
+                <option>Hindi</option>
+                <option>English</option>
+                <option>Tamil</option>
+                <option>Telugu</option>
+                <option>Bengali</option>
+                <option>Marathi</option>
+                <option>Gujarati</option>
               </select>
             </div>
           </div>
-          <div class="form-group">
-            <label>Describe Your Issue *</label>
-            <textarea id="req-message" placeholder="Briefly describe what you need help with…" required></textarea>
+          <div class="m3-field">
+            <label class="m3-label">Describe Your Issue *</label>
+            <textarea class="m3-textarea" id="req-message" placeholder="Briefly describe what you need help with…" required></textarea>
           </div>
-          <div class="form-group">
-            <label>Preferred Time Slot</label>
-            <select id="req-slot">
-              <option value="">Anytime (ASAP)</option>
-              <option value="Morning (9am–12pm)">Morning (9am–12pm)</option>
-              <option value="Afternoon (12pm–5pm)">Afternoon (12pm–5pm)</option>
-              <option value="Evening (5pm–9pm)">Evening (5pm–9pm)</option>
+          <div class="m3-field">
+            <label class="m3-label">Preferred Time Slot</label>
+            <select class="m3-select" id="req-slot">
+              <option value="">Anytime — ASAP</option>
+              <option>Morning (9am – 12pm)</option>
+              <option>Afternoon (12pm – 5pm)</option>
+              <option>Evening (5pm – 9pm)</option>
             </select>
           </div>
-          <button type="submit" class="form-submit" id="req-btn">
-            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <button type="submit" class="m3-submit" id="req-btn">
+            <span class="icon">send</span>
             Send Request
           </button>
-          <p class="form-note">🔒 Your details are never shared without your permission.</p>
+          <div class="form-note">
+            <span class="icon">lock</span>
+            Your details are never shared without your permission.
+          </div>
         </form>
+
         <div class="form-success" id="form-success">
-          <div class="form-success-icon">✅</div>
-          <h3>Request Received!</h3>
-          <p>We'll match you with an expert and reach out via WhatsApp or call within 2 hours. Keep your phone handy.</p>
+          <div class="form-success-icon"><span class="icon" style="font-size:36px;color:var(--md-success)">check_circle</span></div>
+          <h3>Request Submitted!</h3>
+          <p>We'll match you with an expert and reach out via WhatsApp or call within 2 hours. Keep your phone nearby.</p>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Testimonials ────────────────────────────────────── -->
-<section class="testimonials">
+<!-- ══ TESTIMONIALS ═══════════════════════════════════════════════════ -->
+<section class="section section-alt">
   <div class="container">
-    <div class="testimonials-header">
-      <div class="tag" style="margin:0 auto 16px">What Users Say</div>
-      <h2 class="section-title">Real People. Real Results.</h2>
+    <div class="sec-header sec-header-center">
+      <span class="chip">User Reviews</span>
+      <h2 class="display-md" style="margin-top:16px">Real People. Real Results.</h2>
     </div>
     <div class="testi-grid">
-      <div class="testi-card">
-        <div class="testi-stars">★★★★★</div>
-        <p class="testi-text">"Got connected to a tax consultant in under a minute. Saved me ₹40,000 in wrong filing. Absolutely worth every rupee."</p>
+      <div class="testi-card reveal">
+        <div class="testi-stars">
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+        </div>
+        <p class="testi-quote">"Got connected to a CA in under a minute. He spotted a filing error that would have cost me ₹40,000 in penalties. Absolutely worth every rupee."</p>
         <div class="testi-author">
-          <div class="testi-avatar">P</div>
+          <div class="testi-av">P</div>
           <div>
             <div class="testi-name">Priya Nair</div>
-            <div class="testi-loc">Kochi, Kerala · Finance</div>
+            <div class="testi-loc">Kochi · Finance &amp; CA</div>
           </div>
         </div>
       </div>
-      <div class="testi-card">
-        <div class="testi-stars">★★★★★</div>
-        <p class="testi-text">"The doctor explained my child's symptoms clearly and told me exactly when to rush to hospital. App works perfectly, even on 4G."</p>
+      <div class="testi-card reveal">
+        <div class="testi-stars">
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+        </div>
+        <p class="testi-quote">"The doctor explained my child's symptoms clearly and told me exactly when to rush to the hospital. App worked perfectly on 4G. Very impressive."</p>
         <div class="testi-author">
-          <div class="testi-avatar">R</div>
+          <div class="testi-av">R</div>
           <div>
             <div class="testi-name">Rohit Mehta</div>
-            <div class="testi-loc">Lucknow, UP · Healthcare</div>
+            <div class="testi-loc">Lucknow · Healthcare</div>
           </div>
         </div>
       </div>
-      <div class="testi-card">
-        <div class="testi-stars">★★★★★</div>
-        <p class="testi-text">"I had a legal notice situation at 11pm. Called a lawyer through Ank Talks and had a plan by midnight. This app is a lifesaver."</p>
+      <div class="testi-card reveal">
+        <div class="testi-stars">
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
+        </div>
+        <p class="testi-quote">"Got a legal notice at 11pm and panicked. Called a lawyer on Ank Talks and had a full action plan by midnight. This app is a genuine lifesaver."</p>
         <div class="testi-author">
-          <div class="testi-avatar">S</div>
+          <div class="testi-av">S</div>
           <div>
             <div class="testi-name">Sneha Sharma</div>
             <div class="testi-loc">Delhi · Legal</div>
@@ -673,56 +1108,62 @@ footer{background:#0F172A;color:#94A3B8;padding:56px 0 32px}
   </div>
 </section>
 
-<!-- ── CTA Banner ──────────────────────────────────────── -->
-<section class="cta-banner">
+<!-- ══ CTA BAND ═══════════════════════════════════════════════════════ -->
+<section class="cta-band">
   <div class="container">
     <div class="cta-inner">
       <h2>Your First Minute is Free</h2>
-      <p>500+ verified experts available right now. No commitment, no subscription.</p>
+      <p>500+ verified experts available right now. No subscription. No commitment.</p>
       <div class="cta-actions">
-        <a href="#request" class="btn btn-white">Book a Consultation</a>
-        <a href="#how-it-works" class="btn btn-ghost-white">Learn More</a>
+        <button class="btn-white" onclick="document.getElementById('request').scrollIntoView({behavior:'smooth'})">
+          <span class="icon">phone_in_talk</span>
+          Book a Consultation
+        </button>
+        <button class="btn-ghost" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
+          <span class="icon">info</span>
+          Learn More
+        </button>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Footer ──────────────────────────────────────────── -->
+<!-- ══ FOOTER ═════════════════════════════════════════════════════════ -->
 <footer>
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a href="#" class="logo">
-          <div class="logo-icon"><svg viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg></div>
+        <div class="logo">
+          <div class="logo-mark"><span class="icon">support_agent</span></div>
           Ank Talks
-        </a>
-        <p>India's most trusted expert calling platform. Connect with verified professionals instantly — from anywhere.</p>
+        </div>
+        <p class="footer-desc">India's most trusted expert calling platform. Connect with verified professionals instantly — from anywhere, in your language.</p>
       </div>
       <div class="footer-col">
         <h4>Platform</h4>
         <ul>
-          <li><a href="#how-it-works">How It Works</a></li>
-          <li><a href="#features">Features</a></li>
-          <li><a href="#categories">Expert Categories</a></li>
-          <li><a href="#request">Book Consultation</a></li>
+          <li><a href="#how"><span class="icon">info</span>How It Works</a></li>
+          <li><a href="#features"><span class="icon">star</span>Features</a></li>
+          <li><a href="#experts"><span class="icon">groups</span>Expert Categories</a></li>
+          <li><a href="#request"><span class="icon">phone</span>Book Consultation</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Experts</h4>
         <ul>
-          <li><a href="#request">Join as an Expert</a></li>
-          <li><a href="#categories">Legal</a></li>
-          <li><a href="#categories">Healthcare</a></li>
-          <li><a href="#categories">Finance</a></li>
+          <li><a href="#request"><span class="icon">add_circle</span>Join as Expert</a></li>
+          <li><a href="#experts"><span class="icon">gavel</span>Legal</a></li>
+          <li><a href="#experts"><span class="icon">medical_services</span>Healthcare</a></li>
+          <li><a href="#experts"><span class="icon">account_balance</span>Finance</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Company</h4>
         <ul>
-          <li><a href="#">About Us</a></li>
-          <li><a href="#">Privacy Policy</a></li>
-          <li><a href="#">Terms of Service</a></li>
-          <li><a href="#">Contact</a></li>
+          <li><a href="#"><span class="icon">corporate_fare</span>About Us</a></li>
+          <li><a href="#"><span class="icon">privacy_tip</span>Privacy Policy</a></li>
+          <li><a href="#"><span class="icon">description</span>Terms of Service</a></li>
+          <li><a href="#"><span class="icon">support</span>Help Center</a></li>
         </ul>
       </div>
     </div>
@@ -737,30 +1178,37 @@ footer{background:#0F172A;color:#94A3B8;padding:56px 0 32px}
   </div>
 </footer>
 
-<div id="toast"></div>
+<div id="toast">
+  <span class="icon" id="toast-icon">info</span>
+  <span id="toast-msg"></span>
+</div>
 
 <script>
 const API_BASE = 'https://darkorange-mink-211762.hostingersite.com/backend';
 
-// ── Toast ──────────────────────────────────────────────
+/* ── Toast ──────────────────────────────────────────────── */
 function showToast(msg, type = '') {
   const t = document.getElementById('toast');
-  t.textContent = msg;
+  const icons = { error: 'error', success: 'check_circle', '': 'info' };
+  document.getElementById('toast-icon').textContent = icons[type] || 'info';
+  document.getElementById('toast-msg').textContent = msg;
   t.className = 'show ' + type;
   clearTimeout(t._t);
-  t._t = setTimeout(() => t.className = '', 3200);
+  t._t = setTimeout(() => t.className = '', 3400);
 }
 
-// ── Category click → prefill form ──────────────────────
+/* ── Category shortcut ──────────────────────────────────── */
 function selectCategory(cat) {
-  document.getElementById('req-category').value = cat;
-  document.getElementById('request').scrollIntoView({behavior:'smooth'});
+  const sel = document.getElementById('req-category');
+  for (const opt of sel.options) {
+    if (opt.value === cat || opt.text === cat) { sel.value = opt.value || opt.text; break; }
+  }
+  document.getElementById('request').scrollIntoView({ behavior: 'smooth' });
 }
 
-// ── Form submit ─────────────────────────────────────────
+/* ── Form submit ────────────────────────────────────────── */
 async function submitRequest(e) {
   e.preventDefault();
-  const btn = document.getElementById('req-btn');
   const name     = document.getElementById('req-name').value.trim();
   const phone    = document.getElementById('req-phone').value.trim();
   const email    = document.getElementById('req-email').value.trim();
@@ -768,71 +1216,62 @@ async function submitRequest(e) {
   const language = document.getElementById('req-language').value;
   const message  = document.getElementById('req-message').value.trim();
   const slot     = document.getElementById('req-slot').value;
+  const btn      = document.getElementById('req-btn');
 
-  if (!name || !phone || !category || !message) {
-    showToast('Please fill all required fields.', 'error');
-    return;
-  }
-  if (!/^[6-9]\d{9}$/.test(phone)) {
-    showToast('Enter a valid 10-digit mobile number.', 'error');
-    return;
-  }
+  if (!name)                               { showToast('Please enter your name.', 'error'); return; }
+  if (!/^[6-9]\d{9}$/.test(phone))        { showToast('Enter a valid 10-digit mobile number.', 'error'); return; }
+  if (!category)                           { showToast('Please select an expert category.', 'error'); return; }
+  if (message.length < 10)                 { showToast('Please describe your issue (min 10 characters).', 'error'); return; }
 
   btn.disabled = true;
-  btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Sending…';
+  btn.innerHTML = '<span class="icon" style="animation:spin .7s linear infinite">progress_activity</span> Sending…';
 
   try {
-    const res = await fetch(`${API_BASE}/api/website/request_expert.php`, {
+    const res  = await fetch(`${API_BASE}/api/website/request_expert.php`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name, phone, email, category, language, message, preferred_slot: slot})
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, email, category, language, message, preferred_slot: slot }),
     });
     const data = await res.json();
     if (data.success) {
-      document.getElementById('expert-request-form').style.display = 'none';
+      document.getElementById('req-form').style.display = 'none';
       document.getElementById('form-success').style.display = 'block';
     } else {
       showToast(data.message || 'Something went wrong. Please try again.', 'error');
       btn.disabled = false;
-      btn.innerHTML = '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send Request';
+      btn.innerHTML = '<span class="icon">send</span> Send Request';
     }
   } catch {
-    showToast('Network error. Please check your connection.', 'error');
+    showToast('Network error. Check your connection and try again.', 'error');
     btn.disabled = false;
-    btn.innerHTML = '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send Request';
+    btn.innerHTML = '<span class="icon">send</span> Send Request';
   }
 }
 
-// ── Mobile menu (stub) ──────────────────────────────────
-function toggleMenu() {
-  // minimal mobile nav — could expand to a drawer
+/* ── Mobile nav ─────────────────────────────────────────── */
+let _mobileOpen = false;
+function toggleMenu(el) {
+  _mobileOpen = !_mobileOpen;
+  el.querySelector('.icon').textContent = _mobileOpen ? 'close' : 'menu';
   const links = document.querySelector('.nav-links');
-  if (!links._open) {
-    links.style.cssText = 'display:flex;flex-direction:column;position:fixed;top:68px;left:0;right:0;background:#fff;padding:24px;gap:16px;border-bottom:1px solid #E2E8F0;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.08)';
-    links._open = true;
-  } else {
-    links.style.cssText = 'display:none';
-    links._open = false;
-  }
+  links.style.cssText = _mobileOpen
+    ? 'display:flex;flex-direction:column;position:fixed;top:68px;left:0;right:0;background:#fff;padding:20px 24px;gap:4px;border-bottom:1px solid #E2E8F0;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.1)'
+    : 'display:none';
 }
-
-// Close mobile menu on link click
 document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => {
-  const links = document.querySelector('.nav-links');
-  if (links._open) { links.style.cssText = 'display:none'; links._open = false; }
+  if (_mobileOpen) { _mobileOpen = false; document.querySelector('.hamburger .icon').textContent = 'menu'; document.querySelector('.nav-links').style.cssText = 'display:none'; }
 }));
 
-// ── Animate on scroll ───────────────────────────────────
-const obs = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) { e.target.style.opacity='1'; e.target.style.transform='translateY(0)'; }
-  });
-}, {threshold:.12});
+/* ── Scroll reveal ──────────────────────────────────────── */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
 
-document.querySelectorAll('.step-card,.feat-card,.cat-card,.testi-card').forEach(el => {
-  el.style.cssText += ';opacity:0;transform:translateY(20px);transition:opacity .4s,transform .4s';
-  obs.observe(el);
-});
+/* ── Spinner keyframe ───────────────────────────────────── */
+const style = document.createElement('style');
+style.textContent = '@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(style);
 </script>
 </body>
 </html>
