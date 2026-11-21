@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../constants.dart';
 
@@ -32,6 +33,73 @@ class _ConsultantRegistrationScreenState extends State<ConsultantRegistrationScr
   bool _loading = false;
   bool _submitted = false;
   String? _errorMsg;
+
+  // Saved application state
+  String? _savedPhone;
+  String? _appStatus; // 'pending' | 'approved' | 'rejected' | null
+  bool _checkingStatus = false;
+
+  static const _prefPhone  = 'reg_phone';
+  static const _prefStatus = 'reg_status';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedApplication();
+  }
+
+  Future<void> _loadSavedApplication() async {
+    final prefs = await SharedPreferences.getInstance();
+    final phone  = prefs.getString(_prefPhone);
+    final status = prefs.getString(_prefStatus);
+    if (phone != null && status != null && status != 'rejected') {
+      setState(() { _savedPhone = phone; _appStatus = status; });
+    }
+  }
+
+  Future<void> _saveApplication(String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefPhone, phone);
+    await prefs.setString(_prefStatus, 'pending');
+    setState(() { _savedPhone = phone; _appStatus = 'pending'; });
+  }
+
+  Future<void> _clearApplication() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_prefPhone);
+    await prefs.remove(_prefStatus);
+    setState(() { _savedPhone = null; _appStatus = null; _submitted = false; _step = 0; _errorMsg = null; });
+  }
+
+  Future<void> _refreshStatus() async {
+    if (_savedPhone == null) return;
+    setState(() => _checkingStatus = true);
+    try {
+      final uri = Uri.parse('${AppConstants.apiBaseUrl}/api/consultants/application_status.php?phone=${Uri.encodeComponent(_savedPhone!)}');
+      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      final body = jsonDecode(res.body);
+      if (body['success'] == true) {
+        final status = body['data']['status'] as String? ?? 'not_found';
+        if (status == 'not_found' || status == 'rejected') {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_prefStatus, status);
+          if (status == 'rejected') {
+            setState(() => _appStatus = 'rejected');
+          } else {
+            await _clearApplication();
+          }
+        } else {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_prefStatus, status);
+          setState(() => _appStatus = status);
+        }
+      }
+    } catch (_) {
+      // Network error — keep showing waiting screen
+    } finally {
+      if (mounted) setState(() => _checkingStatus = false);
+    }
+  }
 
   static const _categories = [
     'Technology', 'Healthcare', 'Legal', 'Finance', 'Career',
@@ -105,6 +173,7 @@ class _ConsultantRegistrationScreenState extends State<ConsultantRegistrationScr
       final res  = await req.send();
       final body = jsonDecode(await res.stream.bytesToString());
       if (res.statusCode == 200 || body['success'] == true) {
+        await _saveApplication(_phoneCtrl.text.trim());
         setState(() => _submitted = true);
       } else {
         _showError(body['message'] ?? 'Submission failed. Please try again.');
@@ -120,7 +189,9 @@ class _ConsultantRegistrationScreenState extends State<ConsultantRegistrationScr
 
   @override
   Widget build(BuildContext context) {
-    if (_submitted) return _buildSuccessScreen();
+    if (_submitted || (_appStatus != null && _appStatus != 'rejected')) {
+      return _buildWaitingScreen();
+    }
     return Scaffold(
       backgroundColor: const Color(0xFF0B0F19),
       body: SafeArea(
@@ -466,40 +537,114 @@ class _ConsultantRegistrationScreenState extends State<ConsultantRegistrationScr
     );
   }
 
-  Widget _buildSuccessScreen() {
+  Widget _buildWaitingScreen() {
+    final status = _appStatus ?? 'pending';
+    final isApproved = status == 'approved';
+
+    final iconData   = isApproved ? Icons.check_circle_rounded : Icons.hourglass_top_rounded;
+    final iconColor  = isApproved ? AppConstants.primary : const Color(0xFFF59E0B);
+    final title      = isApproved ? 'Application Approved!' : 'Application Under Review';
+    final subtitle   = isApproved
+        ? 'Your account is ready. Go back to the sign-in screen and log in with your registered mobile number.'
+        : 'Our team is reviewing your details. This usually takes 24–48 hours. We\'ll notify you by SMS once approved.';
+
     return Scaffold(
       backgroundColor: const Color(0xFF0B0F19),
       body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            children: [
+              // Top back button
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+              const Spacer(),
+              // Icon pulse container
+              Container(
+                width: 100, height: 100,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: iconColor.withValues(alpha: 0.3), width: 2),
+                ),
+                child: Icon(iconData, color: iconColor, size: 54),
+              ),
+              const SizedBox(height: 28),
+              Text(title, textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 14),
+              Text(subtitle, textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14, height: 1.7)),
+              const SizedBox(height: 32),
+              // Phone chip
+              if (_savedPhone != null)
                 Container(
-                  width: 88, height: 88,
-                  decoration: BoxDecoration(color: AppConstants.primary.withValues(alpha: 0.15), shape: BoxShape.circle),
-                  child: const Icon(Icons.check_circle_rounded, color: AppConstants.primary, size: 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(color: const Color(0xFF161F30), borderRadius: BorderRadius.circular(30)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.phone_outlined, size: 15, color: Color(0xFF64748B)),
+                    const SizedBox(width: 8),
+                    Text('+91 ${_savedPhone!}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                  ]),
                 ),
-                const SizedBox(height: 28),
-                const Text('Application Submitted!', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 14),
-                const Text(
-                  'Our team will review your application within 24–48 hours. You\'ll receive an SMS once your account is approved and you can start taking calls.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14, height: 1.7),
-                ),
-                const SizedBox(height: 36),
-                SizedBox(
-                  width: double.infinity, height: 52,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppConstants.primary, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
-                    child: const Text('Back to Sign In', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              const SizedBox(height: 40),
+              // Check status button
+              SizedBox(
+                width: double.infinity, height: 52,
+                child: ElevatedButton(
+                  onPressed: _checkingStatus ? null : _refreshStatus,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: iconColor.withValues(alpha: 0.15),
+                    foregroundColor: iconColor,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: iconColor.withValues(alpha: 0.4))),
                   ),
+                  child: _checkingStatus
+                      ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: iconColor))
+                      : const Text('Check Status', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity, height: 52,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppConstants.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: const Text('Back to Sign In', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Withdraw link
+              GestureDetector(
+                onTap: () async {
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: const Color(0xFF161F30),
+                      title: const Text('Withdraw Application?', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                      content: const Text('This will remove your saved application. You can re-apply anytime.', style: TextStyle(color: Color(0xFF94A3B8))),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Withdraw', style: TextStyle(color: Color(0xFFEF4444)))),
+                      ],
+                    ),
+                  );
+                  if (confirm == true) await _clearApplication();
+                },
+                child: const Text('Withdraw & apply again', style: TextStyle(color: Color(0xFF64748B), fontSize: 13, decoration: TextDecoration.underline)),
+              ),
+              const Spacer(),
+            ],
           ),
         ),
       ),
