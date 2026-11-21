@@ -1,1106 +1,548 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ank Talks — Talk to an Expert, Instantly</title>
-<meta name="description" content="Connect with verified Indian experts in Law, Finance, Health, Tech and more via live video or voice call. First minute free.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ank Talks — Expert Consultation at Your Fingertips</title>
+  <meta name="description" content="Connect with verified doctors, lawyers, CAs, and 10+ expert categories via live video calls on the Ank Talks app. Download free for Android and iOS.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── Hero ── */
+    .hero {
+      min-height: calc(100vh - var(--nav-h));
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 48px;
+      max-width: 1200px; margin: 0 auto; padding: 60px 24px;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--primary-cont); color: var(--on-primary-cont);
+      padding: 6px 16px; border-radius: var(--shape-full);
+      font-size: 13px; font-weight: 700; margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(32px,4vw,58px); font-weight: 800;
+      color: var(--on-surface); line-height: 1.12; margin-bottom: 20px;
+    }
+    .hero h1 em { color: var(--primary); font-style: normal; }
+    .hero-desc { font-size: clamp(15px,1.5vw,18px); color: var(--on-surface-low); line-height: 1.7; margin-bottom: 36px; max-width: 500px; }
+    .hero-actions { display: flex; flex-direction: column; gap: 20px; }
+    .hero-note { font-size: 13px; color: var(--on-surface-hint); display: flex; align-items: center; gap: 6px; }
+    .hero-note .ms { font-size: 16px; color: var(--primary); }
 
-<!-- Plus Jakarta Sans -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+    /* ── SVG wrapper ── */
+    .hero-visual { display: flex; align-items: center; justify-content: center; }
+    .hero-visual svg { width: 100%; max-width: 540px; }
 
-<!-- Material Symbols Outlined -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+    /* ── How it works ── */
+    .hiw-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; margin-top: 48px; }
+    .hiw-card {
+      text-align: center; padding: 36px 28px;
+      background: var(--surface); border: 1px solid var(--outline);
+      border-radius: var(--shape-xl); box-shadow: var(--elev-1);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .hiw-card:hover { transform: translateY(-3px); box-shadow: var(--elev-2); }
+    .hiw-num {
+      width: 48px; height: 48px; border-radius: var(--shape-full);
+      background: var(--primary); color: white;
+      font-size: 18px; font-weight: 800;
+      display: grid; place-items: center; margin: 0 auto 20px;
+    }
+    .hiw-icon { font-size: 36px; color: var(--primary); margin-bottom: 16px; display: block; text-align: center; }
+    .hiw-card h3 { font-size: 17px; font-weight: 700; color: var(--on-surface); margin-bottom: 10px; }
+    .hiw-card p  { font-size: 14px; color: var(--on-surface-low); line-height: 1.65; }
 
-<style>
-/* ── Design tokens (Material Design 3 — light scheme) ───────────── */
-:root {
-  /* Brand */
-  --md-primary:        #14B8A6;
-  --md-on-primary:     #FFFFFF;
-  --md-primary-cont:   #CCFBF1;
-  --md-on-primary-cont:#005048;
+    /* ── Features teaser ── */
+    .features-bg { background: var(--surface-var); }
 
-  /* Surfaces */
-  --md-bg:             #F8FAFC;
-  --md-surface:        #FFFFFF;
-  --md-surface-var:    #F1F5F9;
-  --md-surf-2:         #EDF8F7;
+    /* ── App screenshots band ── */
+    .app-band { background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); padding: 80px 24px; }
+    .app-band-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .app-band h2 { font-size: clamp(24px,3vw,40px); font-weight: 800; color: white; line-height: 1.2; margin-bottom: 16px; }
+    .app-band p  { font-size: 15px; color: rgba(255,255,255,.65); line-height: 1.75; margin-bottom: 32px; }
+    .app-band-features { display: flex; flex-direction: column; gap: 16px; margin-bottom: 36px; }
+    .app-band-feat { display: flex; align-items: flex-start; gap: 12px; }
+    .app-band-feat .ms { font-size: 20px; color: var(--primary); flex-shrink: 0; margin-top: 2px; }
+    .app-band-feat span { font-size: 14px; color: rgba(255,255,255,.8); line-height: 1.6; }
+    .app-band-visual { display: grid; place-items: center; }
+    .app-phone-preview {
+      width: 240px; background: var(--surface); border-radius: 32px;
+      padding: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.5);
+      border: 2px solid rgba(255,255,255,.08);
+    }
+    .app-screen { background: #0B0F19; border-radius: 20px; overflow: hidden; }
+    .app-screen-header { background: var(--primary); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+    .app-screen-header .ms { font-size: 18px; color: white; }
+    .app-screen-header span { font-size: 13px; font-weight: 700; color: white; }
+    .app-screen-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .mini-expert {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px;
+    }
+    .mini-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 14px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .mini-info .n { font-size: 12px; font-weight: 700; color: white; }
+    .mini-info .r { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 1px; }
+    .mini-call {
+      margin-left: auto; width: 28px; height: 28px; border-radius: 50%;
+      background: var(--primary); display: grid; place-items: center;
+    }
+    .mini-call .ms { font-size: 14px; color: white; }
 
-  /* Outline */
-  --md-outline:        #E2E8F0;
-  --md-outline-var:    #CBD5E1;
-
-  /* Text */
-  --md-on-bg:          #0F172A;
-  --md-on-surf:        #1E293B;
-  --md-on-surf-var:    #475569;
-  --md-on-surf-low:    #94A3B8;
-
-  /* Status */
-  --md-error:          #EF4444;
-  --md-success:        #10B981;
-  --md-warning:        #F59E0B;
-
-  /* Shape — M3 scale */
-  --shape-xs:    4px;
-  --shape-sm:    8px;
-  --shape-md:    12px;
-  --shape-lg:    16px;
-  --shape-xl:    24px;
-  --shape-2xl:   28px;
-  --shape-full:  9999px;
-
-  /* Elevation */
-  --elev-1: 0 1px 2px rgba(0,0,0,.08), 0 1px 4px rgba(0,0,0,.06);
-  --elev-2: 0 2px 6px rgba(0,0,0,.09), 0 4px 16px rgba(0,0,0,.07);
-  --elev-3: 0 4px 16px rgba(0,0,0,.10), 0 8px 32px rgba(0,0,0,.08);
-
-  /* Typography */
-  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
-
-  --max-w: 1180px;
-}
-
-/* ── Reset ──────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
-html { scroll-behavior: smooth }
-body {
-  font-family: var(--font);
-  background: var(--md-bg);
-  color: var(--md-on-bg);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-a { text-decoration: none; color: inherit }
-img { max-width: 100%; display: block }
-
-/* ── Material Symbols helper ────────────────────────────────────── */
-.icon {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 20px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-feature-settings: 'liga';
-  font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
-  vertical-align: middle;
-  user-select: none;
-}
-.icon-fill {
-  font-family: 'Material Symbols Rounded';
-  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
-}
-.icon-sm  { font-size: 16px }
-.icon-md  { font-size: 20px }
-.icon-lg  { font-size: 24px }
-.icon-xl  { font-size: 32px }
-.icon-2xl { font-size: 40px }
-
-/* ── Layout ─────────────────────────────────────────────────────── */
-.container { max-width: var(--max-w); margin: 0 auto; padding: 0 24px }
-
-/* ── Chip / Label ───────────────────────────────────────────────── */
-.chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--md-primary-cont);
-  color: var(--md-on-primary-cont);
-  font-size: 11px; font-weight: 700; letter-spacing: .6px;
-  text-transform: uppercase;
-  padding: 5px 14px;
-  border-radius: var(--shape-full);
-}
-.chip .icon { font-size: 14px; color: var(--md-primary) }
-
-/* ── Buttons (M3) ───────────────────────────────────────────────── */
-.btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--font); font-weight: 700; font-size: 14px;
-  border: none; border-radius: var(--shape-full);
-  cursor: pointer; transition: all .2s;
-  letter-spacing: .15px; white-space: nowrap;
-}
-.btn-filled {
-  background: var(--md-primary); color: var(--md-on-primary);
-  padding: 13px 28px;
-  box-shadow: var(--elev-1);
-}
-.btn-filled:hover { background: var(--md-on-primary-cont); box-shadow: var(--elev-2); transform: translateY(-1px) }
-.btn-tonal {
-  background: var(--md-primary-cont); color: var(--md-on-primary-cont);
-  padding: 13px 28px;
-}
-.btn-tonal:hover { background: #B2F5EA; box-shadow: var(--elev-1) }
-.btn-outlined {
-  background: transparent; color: var(--md-primary);
-  border: 1.5px solid var(--md-primary);
-  padding: 11px 26px;
-}
-.btn-outlined:hover { background: var(--md-primary-cont) }
-.btn-lg { font-size: 15px; padding: 16px 32px }
-.btn .icon { font-size: 18px }
-
-/* ── Typography ─────────────────────────────────────────────────── */
-.display-lg  { font-size: clamp(38px, 5.5vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -1.5px }
-.display-md  { font-size: clamp(30px, 4vw, 48px);   font-weight: 800; line-height: 1.12; letter-spacing: -1px }
-.headline-lg { font-size: clamp(22px, 3vw, 32px);   font-weight: 800; line-height: 1.25; letter-spacing: -.5px }
-.title-lg    { font-size: 18px; font-weight: 700; line-height: 1.4 }
-.title-md    { font-size: 16px; font-weight: 700 }
-.body-lg     { font-size: 16px; line-height: 1.75; color: var(--md-on-surf-var) }
-.body-md     { font-size: 14px; line-height: 1.65; color: var(--md-on-surf-var) }
-.label-lg    { font-size: 14px; font-weight: 600; letter-spacing: .1px }
-.label-sm    { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase }
-
-/* ── Nav ─────────────────────────────────────────────────────────── */
-.nav {
-  position: sticky; top: 0; z-index: 100;
-  background: rgba(255,255,255,.92);
-  backdrop-filter: blur(16px) saturate(180%);
-  border-bottom: 1px solid var(--md-outline);
-}
-.nav-inner {
-  display: flex; align-items: center;
-  justify-content: space-between; height: 68px;
-}
-.logo {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 19px; font-weight: 800; letter-spacing: -.3px;
-  color: var(--md-on-bg);
-}
-.logo-mark {
-  width: 38px; height: 38px; border-radius: var(--shape-md);
-  background: var(--md-primary);
-  display: grid; place-items: center;
-  box-shadow: 0 2px 8px rgba(20,184,166,.35);
-}
-.logo-mark .icon { font-size: 20px; color: #fff }
-.nav-links { display: flex; align-items: center; gap: 2px }
-.nav-links a {
-  font-size: 14px; font-weight: 600; color: var(--md-on-surf-var);
-  padding: 8px 14px; border-radius: var(--shape-full);
-  transition: all .15s;
-}
-.nav-links a:hover { background: var(--md-primary-cont); color: var(--md-on-primary-cont) }
-.nav-cta { display: flex; align-items: center; gap: 10px }
-.hamburger { display: none; cursor: pointer; padding: 8px; border-radius: var(--shape-sm) }
-.hamburger .icon { font-size: 24px }
-
-/* ── Hero ────────────────────────────────────────────────────────── */
-.hero {
-  padding: 88px 0 72px;
-  background: linear-gradient(160deg, #F0FDFA 0%, var(--md-bg) 60%);
-  overflow: hidden; position: relative;
-}
-.hero::after {
-  content: '';
-  position: absolute; top: 0; right: 0; bottom: 0;
-  width: 50%; pointer-events: none;
-  background: radial-gradient(ellipse 60% 70% at 80% 30%, rgba(20,184,166,.08) 0%, transparent 100%);
-}
-.hero-grid {
-  display: grid; grid-template-columns: 1fr 1fr;
-  gap: 64px; align-items: center;
-}
-.hero-eyebrow { margin-bottom: 20px }
-.hero h1 { margin-bottom: 20px }
-.hero h1 em { font-style: normal; color: var(--md-primary) }
-.hero-sub { max-width: 480px; margin-bottom: 36px }
-.hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
-.hero-trust {
-  display: flex; align-items: center; gap: 10px;
-  margin-top: 28px; font-size: 13px; color: var(--md-on-surf-low);
-}
-.trust-avatars { display: flex }
-.trust-av {
-  width: 28px; height: 28px; border-radius: 50%;
-  border: 2px solid #fff;
-  background: var(--md-primary-cont);
-  display: grid; place-items: center;
-  font-size: 11px; font-weight: 700;
-  color: var(--md-on-primary-cont);
-  margin-left: -7px;
-}
-.trust-av:first-child { margin-left: 0 }
-
-/* Hero Visual */
-.hero-visual { position: relative; z-index: 1 }
-.call-card {
-  background: var(--md-surface);
-  border-radius: var(--shape-xl);
-  box-shadow: var(--elev-3);
-  overflow: hidden;
-  border: 1px solid var(--md-outline);
-}
-.call-screen {
-  background: linear-gradient(145deg, #0D1B2A 0%, #1a2744 100%);
-  padding: 24px 20px 20px;
-  display: flex; flex-direction: column; gap: 20px;
-}
-.call-screen-top {
-  display: flex; justify-content: space-between; align-items: center;
-}
-.live-badge {
-  display: flex; align-items: center; gap: 6px;
-  background: rgba(239,68,68,.85);
-  color: #fff; font-size: 11px; font-weight: 700;
-  padding: 4px 10px; border-radius: var(--shape-full);
-  letter-spacing: .5px;
-}
-.live-dot { width: 6px; height: 6px; background: #fff; border-radius: 50%; animation: blink 1.4s infinite }
-@keyframes blink { 0%,100% { opacity:1 } 50% { opacity:.3 } }
-.call-timer { font-size: 13px; color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; font-weight: 600 }
-.call-participants { display: flex; justify-content: center; gap: 32px }
-.participant-box { text-align: center }
-.p-avatar {
-  width: 68px; height: 68px; border-radius: 50%;
-  background: rgba(255,255,255,.08);
-  border: 2.5px solid rgba(20,184,166,.5);
-  display: grid; place-items: center; margin: 0 auto 10px;
-}
-.p-avatar .icon { font-size: 32px; color: rgba(255,255,255,.8) }
-.p-name  { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.85) }
-.p-role  { font-size: 10px; color: var(--md-primary); font-weight: 600; margin-top: 2px }
-.call-controls {
-  display: flex; justify-content: center; gap: 14px;
-}
-.ctrl {
-  width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center;
-}
-.ctrl-mute  { background: rgba(255,255,255,.12) }
-.ctrl-mute .icon { color: rgba(255,255,255,.8); font-size: 20px }
-.ctrl-end   { background: #EF4444 }
-.ctrl-end .icon { color: #fff; font-size: 20px }
-
-.call-footer { padding: 18px 20px }
-.expert-row { display: flex; align-items: center; gap: 14px }
-.expert-av {
-  width: 48px; height: 48px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--md-primary), var(--md-on-primary-cont));
-  display: grid; place-items: center; flex-shrink: 0;
-}
-.expert-av .icon { font-size: 24px; color: #fff }
-.expert-name { font-size: 14px; font-weight: 700; color: var(--md-on-surf) }
-.expert-title { font-size: 12px; color: var(--md-on-surf-var); margin-top: 1px }
-.expert-stars { display: flex; gap: 2px; margin-top: 4px; align-items: center }
-.star { font-size: 13px; color: var(--md-warning) }
-.star-count { font-size: 11px; color: var(--md-on-surf-low); margin-left: 4px }
-
-/* Floating info cards */
-.float-pill {
-  position: absolute;
-  background: var(--md-surface);
-  border-radius: var(--shape-full);
-  box-shadow: var(--elev-3);
-  padding: 10px 18px;
-  display: flex; align-items: center; gap: 10px;
-  animation: floatY 4s ease-in-out infinite;
-  border: 1px solid var(--md-outline);
-}
-.float-pill-1 { top: -14px; right: -16px; animation-delay: 0s }
-.float-pill-2 { bottom: 56px; left: -24px; animation-delay: 2s }
-.pill-icon {
-  width: 32px; height: 32px; border-radius: 50%;
-  display: grid; place-items: center;
-}
-.pill-icon-green { background: #DCFCE7 }
-.pill-icon-green .icon { color: var(--md-success); font-size: 16px }
-.pill-icon-teal { background: var(--md-primary-cont) }
-.pill-icon-teal .icon { color: var(--md-primary); font-size: 16px }
-.pill-label { font-size: 11px; color: var(--md-on-surf-low); font-weight: 600 }
-.pill-value { font-size: 14px; font-weight: 800; color: var(--md-on-surf); line-height: 1.2 }
-@keyframes floatY { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
-
-/* ── Stats ───────────────────────────────────────────────────────── */
-.stats {
-  background: var(--md-surface);
-  border-top: 1px solid var(--md-outline);
-  border-bottom: 1px solid var(--md-outline);
-  padding: 44px 0;
-}
-.stats-grid { display: grid; grid-template-columns: repeat(4,1fr) }
-.stat-item { text-align: center; padding: 0 16px; border-right: 1px solid var(--md-outline) }
-.stat-item:last-child { border-right: none }
-.stat-num {
-  font-size: 36px; font-weight: 900; letter-spacing: -1px;
-  color: var(--md-primary);
-  display: flex; align-items: baseline; justify-content: center; gap: 2px;
-}
-.stat-unit { font-size: 22px }
-.stat-label { font-size: 13px; color: var(--md-on-surf-var); font-weight: 500; margin-top: 4px }
-
-/* ── Section scaffold ────────────────────────────────────────────── */
-.section { padding: 96px 0 }
-.section-alt { background: var(--md-surface-var) }
-.section-teal { background: linear-gradient(145deg, #F0FDFA 0%, #ECFDF5 100%) }
-.sec-header { margin-bottom: 56px }
-.sec-header-center { text-align: center }
-.sec-header-center .body-lg { margin: 12px auto 0; max-width: 540px }
-.sec-header .body-lg { margin-top: 12px; max-width: 520px }
-
-/* ── How it works ────────────────────────────────────────────────── */
-.steps-track {
-  display: grid; grid-template-columns: repeat(3,1fr); gap: 2px;
-  position: relative;
-}
-.steps-track::before {
-  content: '';
-  position: absolute; top: 44px;
-  left: calc(16.6% + 20px); right: calc(16.6% + 20px);
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--md-primary) 0, var(--md-primary) 6px, transparent 6px, transparent 14px);
-}
-.step-card {
-  background: var(--md-surface); border-radius: var(--shape-xl);
-  padding: 36px 28px; text-align: center;
-  border: 1px solid var(--md-outline);
-  box-shadow: var(--elev-1);
-  transition: box-shadow .2s, transform .2s;
-}
-.step-card:hover { box-shadow: var(--elev-3); transform: translateY(-4px) }
-.step-num-wrap { position: relative; display: inline-flex; justify-content: center; margin-bottom: 24px; z-index: 1 }
-.step-num {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: var(--md-primary-cont);
-  display: grid; place-items: center;
-  position: relative; z-index: 1;
-}
-.step-num .icon { font-size: 26px; color: var(--md-primary) }
-.step-badge {
-  position: absolute; top: -6px; right: -6px;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: var(--md-primary); color: #fff;
-  font-size: 11px; font-weight: 800;
-  display: grid; place-items: center;
-  border: 2px solid var(--md-bg);
-}
-.step-title { font-size: 17px; font-weight: 700; margin-bottom: 10px }
-.step-desc { font-size: 14px; color: var(--md-on-surf-var); line-height: 1.65 }
-
-/* ── Feature cards ───────────────────────────────────────────────── */
-.feat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
-.feat-card {
-  background: var(--md-surface); border-radius: var(--shape-xl);
-  padding: 28px 24px; border: 1px solid var(--md-outline);
-  transition: box-shadow .2s, transform .2s;
-}
-.feat-card:hover { box-shadow: var(--elev-2); transform: translateY(-3px) }
-.feat-icon {
-  width: 48px; height: 48px; border-radius: var(--shape-md);
-  background: var(--md-primary-cont); display: grid; place-items: center;
-  margin-bottom: 20px;
-}
-.feat-icon .icon { font-size: 22px; color: var(--md-primary) }
-.feat-title { font-size: 15px; font-weight: 700; margin-bottom: 8px }
-.feat-desc { font-size: 13px; color: var(--md-on-surf-var); line-height: 1.65 }
-
-/* ── Categories ──────────────────────────────────────────────────── */
-.cat-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px }
-.cat-card {
-  background: var(--md-surface); border-radius: var(--shape-xl);
-  padding: 24px 16px; text-align: center;
-  border: 1.5px solid var(--md-outline);
-  cursor: pointer; transition: all .2s;
-}
-.cat-card:hover {
-  border-color: var(--md-primary);
-  background: var(--md-primary-cont);
-  box-shadow: 0 0 0 3px rgba(20,184,166,.12);
-  transform: translateY(-2px);
-}
-.cat-card:hover .cat-name { color: var(--md-on-primary-cont) }
-.cat-icon {
-  width: 52px; height: 52px; border-radius: var(--shape-lg);
-  background: var(--md-primary-cont); display: grid; place-items: center;
-  margin: 0 auto 14px;
-}
-.cat-icon .icon { font-size: 24px; color: var(--md-primary) }
-.cat-name { font-size: 13px; font-weight: 700; margin-bottom: 4px }
-.cat-count { font-size: 11px; color: var(--md-on-surf-low) }
-
-/* ── Expert request ──────────────────────────────────────────────── */
-.request-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: start }
-.req-left h2 { margin: 16px 0 14px }
-.req-left .body-lg { max-width: 440px; margin-bottom: 36px }
-.req-features { display: flex; flex-direction: column; gap: 20px }
-.req-feat { display: flex; align-items: flex-start; gap: 16px }
-.req-feat-icon {
-  width: 44px; height: 44px; border-radius: var(--shape-md);
-  background: var(--md-primary-cont); display: grid; place-items: center; flex-shrink: 0;
-}
-.req-feat-icon .icon { font-size: 20px; color: var(--md-primary) }
-.req-feat-title { font-size: 14px; font-weight: 700; margin-bottom: 3px }
-.req-feat-desc { font-size: 13px; color: var(--md-on-surf-var); line-height: 1.55 }
-
-/* M3 Card form */
-.form-card {
-  background: var(--md-surface);
-  border-radius: var(--shape-xl);
-  box-shadow: var(--elev-2);
-  padding: 36px 32px;
-  border: 1px solid var(--md-outline);
-}
-.form-card-title { font-size: 20px; font-weight: 800; margin-bottom: 4px }
-.form-card-sub { font-size: 13px; color: var(--md-on-surf-var); margin-bottom: 28px }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
-
-/* M3 Outlined text field */
-.m3-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px }
-.m3-label {
-  font-size: 11px; font-weight: 700;
-  color: var(--md-on-surf-var);
-  letter-spacing: .6px; text-transform: uppercase;
-}
-.m3-input, .m3-select, .m3-textarea {
-  width: 100%;
-  font-family: var(--font); font-size: 14px; font-weight: 500;
-  color: var(--md-on-surf);
-  background: var(--md-surface-var);
-  border: 1.5px solid var(--md-outline-var);
-  border-radius: var(--shape-md);
-  padding: 13px 16px;
-  outline: none; transition: border-color .15s, box-shadow .15s;
-  -webkit-appearance: none; appearance: none;
-}
-.m3-input:focus, .m3-select:focus, .m3-textarea:focus {
-  border-color: var(--md-primary);
-  box-shadow: 0 0 0 3px rgba(20,184,166,.14);
-  background: #fff;
-}
-.m3-input::placeholder, .m3-textarea::placeholder { color: var(--md-on-surf-low) }
-.m3-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 44px; cursor: pointer }
-.m3-textarea { resize: vertical; min-height: 90px; line-height: 1.55 }
-.m3-submit {
-  width: 100%; padding: 16px; margin-top: 6px;
-  background: var(--md-primary); color: #fff;
-  border: none; border-radius: var(--shape-full);
-  font-family: var(--font); font-size: 15px; font-weight: 700;
-  cursor: pointer; transition: background .18s, box-shadow .18s;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  box-shadow: var(--elev-1);
-}
-.m3-submit:hover { background: var(--md-on-primary-cont); box-shadow: var(--elev-2) }
-.m3-submit:disabled { opacity: .6; cursor: not-allowed }
-.m3-submit .icon { font-size: 20px }
-.form-note {
-  text-align: center; font-size: 12px; color: var(--md-on-surf-low);
-  margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 5px;
-}
-.form-note .icon { font-size: 14px; color: var(--md-success) }
-.form-success {
-  display: none; text-align: center; padding: 24px 0;
-}
-.form-success-icon {
-  width: 72px; height: 72px; border-radius: 50%;
-  background: #DCFCE7; display: grid; place-items: center; margin: 0 auto 20px;
-}
-.form-success-icon .icon { font-size: 36px; color: var(--md-success) }
-.form-success h3 { font-size: 20px; font-weight: 800; margin-bottom: 10px }
-.form-success p { font-size: 14px; color: var(--md-on-surf-var); line-height: 1.65 }
-
-/* ── Testimonials ────────────────────────────────────────────────── */
-.testi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
-.testi-card {
-  background: var(--md-surface); border-radius: var(--shape-xl);
-  padding: 28px; border: 1px solid var(--md-outline);
-  display: flex; flex-direction: column; gap: 16px;
-}
-.testi-stars .icon { font-size: 16px; color: var(--md-warning) }
-.testi-quote { font-size: 14px; color: var(--md-on-surf); line-height: 1.75; flex: 1 }
-.testi-author { display: flex; align-items: center; gap: 12px }
-.testi-av {
-  width: 44px; height: 44px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--md-primary), var(--md-on-primary-cont));
-  display: grid; place-items: center; flex-shrink: 0;
-  font-size: 15px; font-weight: 800; color: #fff;
-}
-.testi-name { font-size: 14px; font-weight: 700 }
-.testi-loc { font-size: 12px; color: var(--md-on-surf-low) }
-
-/* ── CTA Banner ──────────────────────────────────────────────────── */
-.cta-band {
-  padding: 80px 0;
-  background: linear-gradient(135deg, #0D6660 0%, #14B8A6 55%, #34D399 100%);
-  position: relative; overflow: hidden;
-}
-.cta-band::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1.5' fill='rgba(255,255,255,.08)'/%3E%3C/svg%3E");
-}
-.cta-inner { text-align: center; color: #fff; position: relative }
-.cta-inner h2 { font-size: clamp(28px,4vw,46px); font-weight: 900; letter-spacing: -1px; margin-bottom: 14px }
-.cta-inner p { font-size: 16px; opacity: .88; margin-bottom: 36px }
-.cta-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap }
-.btn-white {
-  background: #fff; color: var(--md-on-primary-cont);
-  padding: 16px 36px; font-size: 15px; font-weight: 800;
-  border-radius: var(--shape-full); border: none; cursor: pointer;
-  transition: all .18s; box-shadow: 0 4px 16px rgba(0,0,0,.2);
-  display: inline-flex; align-items: center; gap: 8px;
-}
-.btn-white:hover { background: #F0FDFA; box-shadow: 0 6px 24px rgba(0,0,0,.24); transform: translateY(-1px) }
-.btn-white .icon { font-size: 20px; color: var(--md-primary) }
-.btn-ghost {
-  background: rgba(255,255,255,.12); color: #fff;
-  border: 1.5px solid rgba(255,255,255,.4);
-  padding: 14px 32px; font-size: 15px; font-weight: 700;
-  border-radius: var(--shape-full); cursor: pointer; transition: all .18s;
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--font);
-}
-.btn-ghost:hover { background: rgba(255,255,255,.22) }
-
-/* ── Footer ──────────────────────────────────────────────────────── */
-footer {
-  background: #0F172A; color: #94A3B8;
-  padding: 64px 0 32px;
-}
-.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 48px }
-.footer-brand .logo { color: #F8FAFC; margin-bottom: 14px }
-.footer-brand .logo-mark { background: rgba(20,184,166,.2) }
-.footer-brand .logo-mark .icon { color: var(--md-primary) }
-.footer-desc { font-size: 14px; line-height: 1.7; max-width: 280px; color: #64748B }
-.footer-col h4 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: #64748B; margin-bottom: 18px }
-.footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px }
-.footer-col ul a { font-size: 14px; color: #94A3B8; transition: color .15s; display: flex; align-items: center; gap: 6px }
-.footer-col ul a:hover { color: var(--md-primary) }
-.footer-col ul a .icon { font-size: 14px; opacity: .6 }
-.footer-bottom {
-  display: flex; justify-content: space-between; align-items: center;
-  padding-top: 28px; border-top: 1px solid #1E293B; font-size: 13px;
-}
-.footer-links { display: flex; gap: 24px }
-.footer-links a { color: #64748B; transition: color .15s }
-.footer-links a:hover { color: var(--md-primary) }
-
-/* ── Toast ────────────────────────────────────────────────────────── */
-#toast {
-  position: fixed; bottom: 24px; right: 24px; z-index: 999;
-  background: #0F172A; color: #fff;
-  padding: 14px 20px; border-radius: var(--shape-xl);
-  font-size: 14px; font-weight: 600;
-  box-shadow: var(--elev-3);
-  display: flex; align-items: center; gap: 10px;
-  opacity: 0; transform: translateY(8px); pointer-events: none;
-  transition: all .28s cubic-bezier(.34,1.56,.64,1);
-}
-#toast.show { opacity: 1; transform: translateY(0) }
-#toast .icon { font-size: 18px }
-#toast.success { background: #065F46 }
-#toast.error   { background: #991B1B }
-
-/* ── Scroll reveal ────────────────────────────────────────────────── */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .45s, transform .45s }
-.reveal.in { opacity: 1; transform: translateY(0) }
-
-/* ── Responsive ───────────────────────────────────────────────────── */
-@media (max-width: 1024px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 48px }
-  .hero-visual { max-width: 440px; margin: 0 auto }
-  .feat-grid { grid-template-columns: repeat(2,1fr) }
-  .cat-grid { grid-template-columns: repeat(3,1fr) }
-  .steps-track::before { display: none }
-  .footer-grid { grid-template-columns: 1fr 1fr }
-  .request-grid { grid-template-columns: 1fr }
-  .testi-grid { grid-template-columns: repeat(2,1fr) }
-}
-@media (max-width: 768px) {
-  .nav-links, .nav-cta { display: none }
-  .hamburger { display: flex }
-  .stats-grid { grid-template-columns: repeat(2,1fr) }
-  .stat-item { border-right: none; border-bottom: 1px solid var(--md-outline); padding-bottom: 28px }
-  .stat-item:nth-child(odd) { border-right: 1px solid var(--md-outline) }
-  .stat-item:nth-last-child(-n+2) { border-bottom: none }
-  .steps-track { grid-template-columns: 1fr }
-  .feat-grid { grid-template-columns: 1fr }
-  .cat-grid { grid-template-columns: repeat(2,1fr) }
-  .form-row { grid-template-columns: 1fr }
-  .footer-grid { grid-template-columns: 1fr }
-  .footer-bottom { flex-direction: column; gap: 16px; text-align: center }
-  .float-pill { display: none }
-  .testi-grid { grid-template-columns: 1fr }
-}
-</style>
+    /* ── Responsive hero ── */
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 40px 20px; min-height: unset; }
+      .hero-visual { order: -1; }
+      .hiw-grid { grid-template-columns: 1fr; }
+      .app-band-inner { grid-template-columns: 1fr; }
+      .app-band-visual { display: none; }
+    }
+  </style>
 </head>
 <body>
 
-<!-- ══ NAV ═══════════════════════════════════════════════════════════ -->
-<header class="nav">
-  <div class="container">
-    <div class="nav-inner">
-      <a href="#" class="logo">
-        <div class="logo-mark"><span class="icon">support_agent</span></div>
-        Ank Talks
-      </a>
-      <nav class="nav-links">
-        <a href="#how">How It Works</a>
-        <a href="#features">Features</a>
-        <a href="#experts">Experts</a>
-        <a href="#request">Book a Call</a>
-      </nav>
-      <div class="nav-cta">
-        <a href="#request" class="btn btn-filled" style="font-size:13px;padding:11px 22px">
-          <span class="icon icon-sm">phone_in_talk</span>
-          Talk to an Expert
-        </a>
+<!-- ── Navigation ── -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-mark">A</div>
+      Ank Talks
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html"    class="nav-link active">Home</a>
+      <a href="features.html" class="nav-link">Features</a>
+      <a href="experts.html"  class="nav-link">Experts</a>
+      <a href="about.html"    class="nav-link">About</a>
+      <a href="#download" class="nav-cta">Download App</a>
+    </div>
+    <button class="nav-hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Toggle menu">
+      <span class="ms">menu</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ── Hero Section ── -->
+<section style="overflow:hidden; background: linear-gradient(160deg, var(--surface-tint) 0%, var(--surface) 65%);">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-eyebrow">
+        <span class="ms" style="font-size:16px">verified</span>
+        India's Expert Consultation App
       </div>
-      <div class="hamburger" onclick="toggleMenu(this)">
-        <span class="icon">menu</span>
+      <h1>Talk to <em>Real Experts</em>,<br>Anytime, Anywhere</h1>
+      <p class="hero-desc">
+        Ank Talks connects you with verified doctors, lawyers, chartered accountants, and 10+ expert categories — via secure live video calls, in your language, in under 2 minutes.
+      </p>
+      <div class="hero-actions">
+        <div class="store-badges" id="download">
+          <a href="#" class="store-btn">
+            <svg width="22" height="24" viewBox="0 0 22 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
+              <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
+              <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
+              <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
+            </svg>
+            <div class="store-btn-text">
+              <span class="store-btn-sub">GET IT ON</span>
+              <span class="store-btn-name">Google Play</span>
+            </div>
+          </a>
+          <a href="#" class="store-btn">
+            <svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
+              <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
+            </svg>
+            <div class="store-btn-text">
+              <span class="store-btn-sub">DOWNLOAD ON THE</span>
+              <span class="store-btn-name">App Store</span>
+            </div>
+          </a>
+        </div>
+        <div class="hero-note">
+          <span class="ms">lock</span>
+          Free to download · Secure &amp; encrypted · No subscription
+        </div>
       </div>
     </div>
+
+    <!-- ── Custom Vector SVG Illustration ── -->
+    <div class="hero-visual">
+      <svg viewBox="0 0 540 500" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="bg_grd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="#14B8A6" stop-opacity=".12"/>
+            <stop offset="100%" stop-color="#14B8A6" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="card_sh">
+            <feDropShadow dx="0" dy="6" stdDeviation="16" flood-color="rgba(0,0,0,0.10)"/>
+          </filter>
+          <filter id="pill_sh">
+            <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="rgba(0,0,0,0.08)"/>
+          </filter>
+        </defs>
+
+        <!-- Background gradient blob -->
+        <ellipse cx="271" cy="248" rx="230" ry="218" fill="url(#bg_grd)"/>
+        <!-- Dashed ring -->
+        <circle cx="271" cy="248" r="196" stroke="#14B8A6" stroke-width="1.5" stroke-dasharray="7 13" opacity=".2"/>
+
+        <!-- ── Phone body ── -->
+        <rect x="175" y="58" width="192" height="384" rx="32"
+              fill="white" stroke="#E2E8F0" stroke-width="2" filter="url(#card_sh)"/>
+
+        <!-- Teal top bar -->
+        <rect x="175" y="58" width="192" height="62" rx="32" fill="#14B8A6"/>
+        <rect x="175" y="88"  width="192" height="32" fill="#14B8A6"/>
+
+        <!-- Camera pill -->
+        <rect x="234" y="69" width="74" height="16" rx="8" fill="rgba(0,70,65,0.35)"/>
+        <circle cx="265" cy="77" r="5" fill="rgba(0,70,65,0.5)"/>
+
+        <!-- App name in top bar -->
+        <rect x="192" y="97" width="60" height="10" rx="5" fill="rgba(255,255,255,0.9)"/>
+        <rect x="192" y="110" width="40" height="8"  rx="4" fill="rgba(255,255,255,0.5)"/>
+
+        <!-- Screen background -->
+        <rect x="175" y="120" width="192" height="260" fill="#F8FAFC"/>
+
+        <!-- Expert card 1 — Legal (purple) -->
+        <rect x="187" y="132" width="168" height="62" rx="12" fill="white" stroke="#E8EEFB" stroke-width="1" filter="url(#pill_sh)"/>
+        <rect x="197" y="142" width="40" height="40" rx="10" fill="#EEF2FF"/>
+        <!-- Gavel shape -->
+        <rect x="210" y="154" width="4" height="16" rx="2" fill="#6366F1" transform="rotate(-40 212 162)"/>
+        <rect x="207" y="158" width="12" height="5"  rx="2" fill="#6366F1"/>
+        <circle cx="225" cy="174" r="3" fill="#6366F1" opacity=".4"/>
+        <rect x="247" y="145" width="68" height="9"  rx="4.5" fill="#0F172A" opacity=".8"/>
+        <rect x="247" y="158" width="52" height="7"  rx="3.5" fill="#94A3B8" opacity=".6"/>
+        <rect x="247" y="168" width="38" height="20" rx="10"  fill="#EEF2FF"/>
+        <rect x="253" y="174" width="26" height="8"  rx="4"   fill="#6366F1" opacity=".7"/>
+
+        <!-- Expert card 2 — Healthcare (green) -->
+        <rect x="187" y="204" width="168" height="62" rx="12" fill="white" stroke="#E8EEFB" stroke-width="1" filter="url(#pill_sh)"/>
+        <rect x="197" y="214" width="40" height="40" rx="10" fill="#DCFCE7"/>
+        <!-- Medical cross -->
+        <rect x="215" y="226" width="4" height="16" rx="2" fill="#16A34A"/>
+        <rect x="209" y="232" width="16" height="4"  rx="2" fill="#16A34A"/>
+        <rect x="247" y="217" width="68" height="9"  rx="4.5" fill="#0F172A" opacity=".8"/>
+        <rect x="247" y="230" width="52" height="7"  rx="3.5" fill="#94A3B8" opacity=".6"/>
+        <rect x="247" y="240" width="38" height="20" rx="10"  fill="#DCFCE7"/>
+        <rect x="253" y="246" width="26" height="8"  rx="4"   fill="#16A34A" opacity=".7"/>
+
+        <!-- Expert card 3 — Finance (amber) -->
+        <rect x="187" y="276" width="168" height="62" rx="12" fill="white" stroke="#E8EEFB" stroke-width="1" filter="url(#pill_sh)"/>
+        <rect x="197" y="286" width="40" height="40" rx="10" fill="#FEF9C3"/>
+        <!-- Bar chart -->
+        <rect x="207" y="316" width="6" height="8"  rx="1.5" fill="#CA8A04"/>
+        <rect x="215" y="310" width="6" height="14" rx="1.5" fill="#CA8A04"/>
+        <rect x="223" y="304" width="6" height="20" rx="1.5" fill="#CA8A04"/>
+        <rect x="247" y="289" width="68" height="9"  rx="4.5" fill="#0F172A" opacity=".8"/>
+        <rect x="247" y="302" width="52" height="7"  rx="3.5" fill="#94A3B8" opacity=".6"/>
+        <rect x="247" y="312" width="38" height="20" rx="10"  fill="#FEF9C3"/>
+        <rect x="253" y="318" width="26" height="8"  rx="4"   fill="#CA8A04" opacity=".7"/>
+
+        <!-- Bottom nav bar -->
+        <rect x="175" y="380" width="192" height="62" rx="32" fill="white" stroke="#E2E8F0" stroke-width="2"/>
+        <rect x="175" y="380" width="192" height="38" fill="white"/>
+        <circle cx="225" cy="398" r="5" fill="#14B8A6"/>
+        <circle cx="255" cy="398" r="5" fill="#E2E8F0"/>
+        <circle cx="285" cy="398" r="5" fill="#E2E8F0"/>
+        <circle cx="315" cy="398" r="5" fill="#E2E8F0"/>
+
+        <!-- ── Floating stat pills ── -->
+
+        <!-- Rating — top right -->
+        <g filter="url(#pill_sh)">
+          <rect x="380" y="96"  width="140" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
+          <rect x="391" y="107" width="34"  height="34" rx="10" fill="#CCFBF1"/>
+          <!-- Star (polygon approximation) -->
+          <polygon points="408,112 410,119 417,119 412,124 414,131 408,127 402,131 404,124 399,119 406,119"
+                   fill="#14B8A6" opacity=".85"/>
+          <text x="432" y="122" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">4.8 / 5.0</text>
+          <text x="432" y="137" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Avg Rating</text>
+        </g>
+
+        <!-- Users — top left -->
+        <g filter="url(#pill_sh)">
+          <rect x="20"  y="130" width="140" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
+          <rect x="31"  y="141" width="34"  height="34" rx="10" fill="#EEF2FF"/>
+          <circle cx="48" cy="155" r="6" fill="#6366F1"/>
+          <path d="M36 168 C36 162 41 158 48 158 C55 158 60 162 60 168" fill="#6366F1"/>
+          <text x="73" y="156" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">12,000+</text>
+          <text x="73" y="171" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Users Helped</text>
+        </g>
+
+        <!-- Online now — bottom right -->
+        <g filter="url(#pill_sh)">
+          <rect x="378" y="348" width="142" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
+          <rect x="389" y="359" width="34"  height="34" rx="10" fill="#DCFCE7"/>
+          <circle cx="406" cy="376" r="8" fill="#16A34A" opacity=".2"/>
+          <circle cx="406" cy="376" r="5" fill="#16A34A"/>
+          <text x="431" y="371" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">248 Online</text>
+          <text x="431" y="386" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Experts Now</text>
+        </g>
+
+        <!-- Speed — bottom left -->
+        <g filter="url(#pill_sh)">
+          <rect x="20"  y="340" width="140" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
+          <rect x="31"  y="351" width="34"  height="34" rx="10" fill="#FEF9C3"/>
+          <!-- Lightning bolt -->
+          <path d="M51 352 L45 365 L52 365 L47 383 L57 367 L50 367 Z" fill="#CA8A04"/>
+          <text x="73" y="366" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">&lt; 2 min</text>
+          <text x="73" y="381" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Wait Time</text>
+        </g>
+
+        <!-- Accent dots -->
+        <circle cx="168" cy="258" r="5" fill="#14B8A6" opacity=".25"/>
+        <circle cx="380" cy="258" r="5" fill="#14B8A6" opacity=".25"/>
+        <circle cx="90"  cy="430" r="8" fill="#14B8A6" opacity=".1"/>
+        <circle cx="455" cy="130" r="8" fill="#6366F1" opacity=".1"/>
+        <circle cx="466" cy="420" r="6" fill="#F59E0B" opacity=".15"/>
+        <circle cx="80"  cy="130" r="6" fill="#F59E0B" opacity=".12"/>
+      </svg>
+    </div>
   </div>
-</header>
+</section>
 
-<!-- ══ HERO ══════════════════════════════════════════════════════════ -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-grid">
-      <div>
-        <div class="hero-eyebrow">
-          <span class="chip">
-            <span class="icon">verified</span>
-            Live Expert Consultations
-          </span>
-        </div>
-        <h1 class="display-lg">Talk to a Verified<br>Expert, <em>Right Now</em></h1>
-        <p class="body-lg hero-sub">
-          Get real answers from certified doctors, lawyers, CAs, and tech pros — via HD video or voice call. No waiting rooms. No appointments.
-        </p>
-        <div class="hero-actions">
-          <a href="#request" class="btn btn-filled btn-lg">
-            <span class="icon">phone_in_talk</span>
-            Request an Expert
-          </a>
-          <a href="#how" class="btn btn-tonal btn-lg">
-            <span class="icon">play_circle</span>
-            See How It Works
-          </a>
-        </div>
-        <div class="hero-trust">
-          <div class="trust-avatars">
-            <div class="trust-av">P</div>
-            <div class="trust-av">R</div>
-            <div class="trust-av">S</div>
-            <div class="trust-av">+</div>
-          </div>
-          <span>Trusted by <strong style="color:var(--md-on-surf)">12,000+</strong> users across India</span>
-        </div>
+<!-- ── Stats Strip ── -->
+<div class="stats-strip reveal">
+  <div class="stat-item">
+    <div class="stat-num">12K+</div>
+    <div class="stat-lbl">Consultations Completed</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">500+</div>
+    <div class="stat-lbl">Verified Experts</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">10+</div>
+    <div class="stat-lbl">Expert Categories</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">4.8★</div>
+    <div class="stat-lbl">Average Expert Rating</div>
+  </div>
+</div>
+
+<!-- ── How It Works ── -->
+<section class="section">
+  <div class="section-wide">
+    <div style="text-align:center; margin-bottom:8px;">
+      <div class="section-label"><span class="ms" style="font-size:16px">play_circle</span> How It Works</div>
+    </div>
+    <h2 class="section-title reveal" style="text-align:center;">Get Expert Advice in 3 Simple Steps</h2>
+    <p class="section-sub reveal" style="text-align:center; max-width:520px; margin:10px auto 0;">
+      No appointment. No waiting room. Just open the app and connect.
+    </p>
+    <div class="hiw-grid reveal">
+      <div class="hiw-card">
+        <div class="hiw-num">1</div>
+        <span class="ms hiw-icon">manage_search</span>
+        <h3>Browse &amp; Choose</h3>
+        <p>Open Ank Talks, pick a category — Legal, Healthcare, Finance, and more — then browse verified expert profiles with ratings and experience.</p>
       </div>
-
-      <div class="hero-visual">
-        <div class="call-card">
-          <div class="call-screen">
-            <div class="call-screen-top">
-              <div class="live-badge"><div class="live-dot"></div>LIVE</div>
-              <div class="call-timer">12 : 47</div>
-            </div>
-            <div class="call-participants">
-              <div class="participant-box">
-                <div class="p-avatar"><span class="icon icon-xl">person</span></div>
-                <div class="p-name">You</div>
-                <div class="p-role">Client</div>
-              </div>
-              <div class="participant-box">
-                <div class="p-avatar" style="border-color:rgba(245,158,11,.5)"><span class="icon icon-xl">gavel</span></div>
-                <div class="p-name">Adv. Sharma</div>
-                <div class="p-role" style="color:#F59E0B">Legal Expert</div>
-              </div>
-            </div>
-            <div class="call-controls">
-              <div class="ctrl ctrl-mute"><span class="icon">mic_off</span></div>
-              <div class="ctrl ctrl-mute"><span class="icon">videocam</span></div>
-              <div class="ctrl ctrl-end"><span class="icon">call_end</span></div>
-              <div class="ctrl ctrl-mute"><span class="icon">chat_bubble</span></div>
-            </div>
-          </div>
-          <div class="call-footer">
-            <div class="expert-row">
-              <div class="expert-av"><span class="icon">gavel</span></div>
-              <div>
-                <div class="expert-name">Adv. Meera Sharma</div>
-                <div class="expert-title">Senior Legal Advisor · Delhi HC</div>
-                <div class="expert-stars">
-                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
-                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
-                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
-                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
-                  <span class="icon icon-fill" style="font-size:14px;color:var(--md-warning)">star</span>
-                  <span class="star-count">4.9 · 312 calls</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="float-pill float-pill-1">
-          <div class="pill-icon pill-icon-green"><span class="icon">sensors</span></div>
-          <div>
-            <div class="pill-label">Experts Online</div>
-            <div class="pill-value">248 Available</div>
-          </div>
-        </div>
-        <div class="float-pill float-pill-2">
-          <div class="pill-icon pill-icon-teal"><span class="icon">speed</span></div>
-          <div>
-            <div class="pill-label">Avg. Wait Time</div>
-            <div class="pill-value">&lt; 90 seconds</div>
-          </div>
-        </div>
+      <div class="hiw-card">
+        <div class="hiw-num">2</div>
+        <span class="ms hiw-icon">videocam</span>
+        <h3>Connect via Video Call</h3>
+        <p>Tap "Call Now" and join a secure, encrypted live video session with your chosen expert — usually available in under 2 minutes.</p>
+      </div>
+      <div class="hiw-card">
+        <div class="hiw-num">3</div>
+        <span class="ms hiw-icon">task_alt</span>
+        <h3>Get Your Answers</h3>
+        <p>Ask questions, share documents, and get clear personalized guidance from a real expert who understands your situation.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ══ STATS ══════════════════════════════════════════════════════════ -->
-<div class="stats">
-  <div class="container">
-    <div class="stats-grid">
-      <div class="stat-item">
-        <div class="stat-num">12<span class="stat-unit">K+</span></div>
-        <div class="stat-label">Happy Users</div>
+<!-- ── Features Teaser ── -->
+<section class="section features-bg">
+  <div class="section-wide">
+    <div style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:40px;">
+      <div>
+        <div class="section-label reveal"><span class="ms" style="font-size:16px">auto_awesome</span> App Features</div>
+        <h2 class="section-title reveal">Everything You Need,<br>Built In</h2>
       </div>
-      <div class="stat-item">
-        <div class="stat-num">500<span class="stat-unit">+</span></div>
-        <div class="stat-label">Verified Experts</div>
+      <a href="features.html" class="btn btn-outline reveal" style="margin-bottom:4px;">
+        Explore All Features <span class="ms" style="font-size:18px">arrow_forward</span>
+      </a>
+    </div>
+    <div class="grid-3 reveal">
+      <div class="card">
+        <div class="card-icon" style="background:#CCFBF1;">
+          <span class="ms" style="color:#14B8A6;">videocam</span>
+        </div>
+        <h3>Live HD Video Calls</h3>
+        <p>Crystal-clear, low-latency video consultations with built-in screen sharing and document review — no third-party app needed.</p>
       </div>
-      <div class="stat-item">
-        <div class="stat-num">4.8<span class="stat-unit">★</span></div>
-        <div class="stat-label">Average Rating</div>
+      <div class="card">
+        <div class="card-icon" style="background:#EEF2FF;">
+          <span class="ms" style="color:#6366F1;">verified_user</span>
+        </div>
+        <h3>Verified Experts Only</h3>
+        <p>Every expert goes through a rigorous credential verification process. You only consult with real, qualified professionals.</p>
       </div>
-      <div class="stat-item">
-        <div class="stat-num">95<span class="stat-unit">%</span></div>
-        <div class="stat-label">Issues Resolved</div>
+      <div class="card">
+        <div class="card-icon" style="background:#FEF9C3;">
+          <span class="ms" style="color:#CA8A04;">translate</span>
+        </div>
+        <h3>Your Language, Your Choice</h3>
+        <p>Consult in Hindi, English, or your regional language. Find experts who speak your language for a truly comfortable experience.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Expert Categories ── -->
+<section class="section">
+  <div class="section-wide">
+    <div style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:40px;">
+      <div>
+        <div class="section-label reveal"><span class="ms" style="font-size:16px">groups</span> Expert Categories</div>
+        <h2 class="section-title reveal">Find the Right Expert<br>for Every Problem</h2>
+      </div>
+      <a href="experts.html" class="btn btn-outline reveal">
+        All Categories <span class="ms" style="font-size:18px">arrow_forward</span>
+      </a>
+    </div>
+    <div class="cat-grid reveal">
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#6366F1">gavel</span> Legal</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#16A34A">medical_services</span> Healthcare</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#CA8A04">account_balance</span> Finance &amp; CA</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#0EA5E9">computer</span> Technology</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#EC4899">business_center</span> Business</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#8B5CF6">school</span> Education</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#F59E0B">trending_up</span> Career</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#14B8A6">fitness_center</span> Fitness &amp; Wellness</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#A855F7">auto_awesome</span> Astrology</a>
+      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#64748B">more_horiz</span> More…</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── App Description Band ── -->
+<div class="app-band">
+  <div class="app-band-inner">
+    <div>
+      <div class="section-label" style="color:rgba(255,255,255,.5);">
+        <span class="ms" style="font-size:16px; color:var(--primary)">smartphone</span>
+        Available on Android &amp; iOS
+      </div>
+      <h2>The Ank Talks App<br>Is Completely Free</h2>
+      <p>Download Ank Talks and unlock access to India's most trusted expert community. Pay only for the consultation time you use — no subscriptions, no hidden fees.</p>
+      <div class="app-band-features">
+        <div class="app-band-feat"><span class="ms">check_circle</span><span>Instant notifications when an expert joins</span></div>
+        <div class="app-band-feat"><span class="ms">check_circle</span><span>Secure in-app messaging before and after calls</span></div>
+        <div class="app-band-feat"><span class="ms">check_circle</span><span>Rate and review every consultation</span></div>
+        <div class="app-band-feat"><span class="ms">check_circle</span><span>Consultation history and document storage</span></div>
+      </div>
+      <div class="store-badges">
+        <a href="#download" class="store-btn">
+          <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
+            <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
+            <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
+            <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
+            <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
+          </svg>
+          <div class="store-btn-text">
+            <span class="store-btn-sub">GET IT ON</span>
+            <span class="store-btn-name">Google Play</span>
+          </div>
+        </a>
+        <a href="#download" class="store-btn">
+          <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+            <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
+            <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
+          </svg>
+          <div class="store-btn-text">
+            <span class="store-btn-sub">DOWNLOAD ON THE</span>
+            <span class="store-btn-name">App Store</span>
+          </div>
+        </a>
+      </div>
+    </div>
+    <div class="app-band-visual">
+      <div class="app-phone-preview">
+        <div class="app-screen">
+          <div class="app-screen-header">
+            <span class="ms">support_agent</span>
+            <span>Ank Talks</span>
+          </div>
+          <div class="app-screen-body">
+            <div class="mini-expert">
+              <div class="mini-avatar" style="background:#CCFBF1; color:#14B8A6;">AK</div>
+              <div class="mini-info">
+                <div class="n">Adv. Anjali K.</div>
+                <div class="r">Legal Expert · ★4.9</div>
+              </div>
+              <div class="mini-call"><span class="ms" style="font-size:14px; color:white;">videocam</span></div>
+            </div>
+            <div class="mini-expert">
+              <div class="mini-avatar" style="background:#DCFCE7; color:#16A34A;">DR</div>
+              <div class="mini-info">
+                <div class="n">Dr. Ramesh S.</div>
+                <div class="r">General Physician · ★4.8</div>
+              </div>
+              <div class="mini-call"><span class="ms" style="font-size:14px; color:white;">videocam</span></div>
+            </div>
+            <div class="mini-expert">
+              <div class="mini-avatar" style="background:#FEF9C3; color:#CA8A04;">CA</div>
+              <div class="mini-info">
+                <div class="n">CA Priya Mehta</div>
+                <div class="r">Finance Expert · ★4.9</div>
+              </div>
+              <div class="mini-call"><span class="ms" style="font-size:14px; color:white;">videocam</span></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ══ HOW IT WORKS ═══════════════════════════════════════════════════ -->
-<section class="section" id="how">
-  <div class="container">
-    <div class="sec-header sec-header-center">
-      <span class="chip">Simple Process</span>
-      <h2 class="display-md" style="margin-top:16px">Get Help in 3 Steps</h2>
-      <p class="body-lg">From question to call in under 2 minutes — no sign-up required to browse.</p>
+<!-- ── Testimonials ── -->
+<section class="section">
+  <div class="section-wide">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="section-label reveal"><span class="ms" style="font-size:16px">star_rate</span> Testimonials</div>
+      <h2 class="section-title reveal">Trusted by Thousands Across India</h2>
     </div>
-    <div class="steps-track">
-      <div class="step-card reveal">
-        <div class="step-num-wrap">
-          <div class="step-num"><span class="icon icon-xl">manage_search</span></div>
-          <div class="step-badge">1</div>
-        </div>
-        <div class="step-title">Pick Your Expert</div>
-        <p class="step-desc">Browse verified experts by category, rating and language. See real reviews from actual clients before connecting.</p>
-      </div>
-      <div class="step-card reveal">
-        <div class="step-num-wrap">
-          <div class="step-num"><span class="icon icon-xl">phone_in_talk</span></div>
-          <div class="step-badge">2</div>
-        </div>
-        <div class="step-title">Connect Instantly</div>
-        <p class="step-desc">Tap to call — the expert joins in seconds. Crystal-clear HD video or audio-only, fully encrypted end-to-end.</p>
-      </div>
-      <div class="step-card reveal">
-        <div class="step-num-wrap">
-          <div class="step-num"><span class="icon icon-xl">task_alt</span></div>
-          <div class="step-badge">3</div>
-        </div>
-        <div class="step-title">Get Your Answer</div>
-        <p class="step-desc">Receive clear, actionable advice. Pay only for the time you use. Your first minute is always free.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══ FEATURES ═══════════════════════════════════════════════════════ -->
-<section class="section section-alt" id="features">
-  <div class="container">
-    <div class="sec-header">
-      <span class="chip">Platform Features</span>
-      <h2 class="display-md" style="margin-top:16px">Built for Real Conversations</h2>
-      <p class="body-lg">Every feature designed to make your expert call smooth, secure and productive.</p>
-    </div>
-    <div class="feat-grid">
-      <div class="feat-card reveal">
-        <div class="feat-icon"><span class="icon">videocam</span></div>
-        <div class="feat-title">HD Video &amp; Voice Calls</div>
-        <p class="feat-desc">WebRTC-powered video with adaptive bitrate. Switch seamlessly to audio-only on slower connections without dropping the call.</p>
-      </div>
-      <div class="feat-card reveal">
-        <div class="feat-icon"><span class="icon">lock</span></div>
-        <div class="feat-title">End-to-End Encrypted</div>
-        <p class="feat-desc">Every call is secured with DTLS-SRTP encryption. Your conversations are private — no recordings without explicit consent.</p>
-      </div>
-      <div class="feat-card reveal">
-        <div class="feat-icon"><span class="icon">verified_user</span></div>
-        <div class="feat-title">KYC-Verified Experts</div>
-        <p class="feat-desc">Every expert is Aadhar-verified and credentials checked before they can go live. Fake profiles are automatically rejected.</p>
-      </div>
-      <div class="feat-card reveal">
-        <div class="feat-icon"><span class="icon">star_rate</span></div>
-        <div class="feat-title">Verified Ratings</div>
-        <p class="feat-desc">Only users who completed a call can leave a rating. Transparent, tamper-proof reviews help you choose the right expert.</p>
-      </div>
-      <div class="feat-card reveal">
-        <div class="feat-icon"><span class="icon">timer</span></div>
-        <div class="feat-title">Pay Per Minute</div>
-        <p class="feat-desc">No subscription, no commitment. Pay only for time actually used. Instant wallet top-up via UPI, Cards or Net Banking.</p>
-      </div>
-      <div class="feat-card reveal">
-        <div class="feat-icon"><span class="icon">translate</span></div>
-        <div class="feat-title">Multi-Language Support</div>
-        <p class="feat-desc">Consult in Hindi, English, Tamil, Telugu, Bengali and 10+ regional languages. Filter experts by language spoken.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══ CATEGORIES ═════════════════════════════════════════════════════ -->
-<section class="section section-teal" id="experts">
-  <div class="container">
-    <div class="sec-header sec-header-center">
-      <span class="chip">Expert Categories</span>
-      <h2 class="display-md" style="margin-top:16px">Find the Right Expert</h2>
-      <p class="body-lg">From everyday questions to complex professional advice — 500+ verified experts across every domain.</p>
-    </div>
-    <div class="cat-grid">
-      <div class="cat-card reveal" onclick="selectCategory('Legal')">
-        <div class="cat-icon"><span class="icon">gavel</span></div>
-        <div class="cat-name">Legal</div>
-        <div class="cat-count">60+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Healthcare')">
-        <div class="cat-icon"><span class="icon">medical_services</span></div>
-        <div class="cat-name">Healthcare</div>
-        <div class="cat-count">80+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Finance')">
-        <div class="cat-icon"><span class="icon">account_balance</span></div>
-        <div class="cat-name">Finance &amp; CA</div>
-        <div class="cat-count">55+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Technology')">
-        <div class="cat-icon"><span class="icon">computer</span></div>
-        <div class="cat-name">Technology</div>
-        <div class="cat-count">70+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Career')">
-        <div class="cat-icon"><span class="icon">trending_up</span></div>
-        <div class="cat-name">Career</div>
-        <div class="cat-count">45+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Business')">
-        <div class="cat-icon"><span class="icon">business_center</span></div>
-        <div class="cat-name">Business</div>
-        <div class="cat-count">40+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Education')">
-        <div class="cat-icon"><span class="icon">school</span></div>
-        <div class="cat-name">Education</div>
-        <div class="cat-count">35+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Fitness')">
-        <div class="cat-icon"><span class="icon">fitness_center</span></div>
-        <div class="cat-name">Fitness</div>
-        <div class="cat-count">30+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Astrology')">
-        <div class="cat-icon"><span class="icon">auto_awesome</span></div>
-        <div class="cat-name">Astrology</div>
-        <div class="cat-count">25+ experts</div>
-      </div>
-      <div class="cat-card reveal" onclick="selectCategory('Other')">
-        <div class="cat-icon"><span class="icon">more_horiz</span></div>
-        <div class="cat-name">Other</div>
-        <div class="cat-count">50+ experts</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══ REQUEST EXPERT ═════════════════════════════════════════════════ -->
-<section class="section" id="request">
-  <div class="container">
-    <div class="request-grid">
-      <div class="req-left">
-        <span class="chip">Request an Expert</span>
-        <h2 class="display-md">Describe Your Problem. We'll Find Your Expert.</h2>
-        <p class="body-lg">Not sure who to call? Tell us your issue and preferred time — we'll match you with the best available expert and confirm your slot within 2 hours.</p>
-        <div class="req-features">
-          <div class="req-feat reveal">
-            <div class="req-feat-icon"><span class="icon">shield_lock</span></div>
-            <div>
-              <div class="req-feat-title">Verified &amp; Confidential</div>
-              <div class="req-feat-desc">Your details stay private. Experts never see your contact info until you approve the match.</div>
-            </div>
-          </div>
-          <div class="req-feat reveal">
-            <div class="req-feat-icon"><span class="icon">schedule_send</span></div>
-            <div>
-              <div class="req-feat-title">Response Within 2 Hours</div>
-              <div class="req-feat-desc">Our team reviews every request and confirms a matched expert before your time slot.</div>
-            </div>
-          </div>
-          <div class="req-feat reveal">
-            <div class="req-feat-icon"><span class="icon">smartphone</span></div>
-            <div>
-              <div class="req-feat-title">No App Required</div>
-              <div class="req-feat-desc">We send a secure call link over WhatsApp or SMS — no download needed for your first session.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-card">
-        <div class="form-card-title">Book a Consultation</div>
-        <div class="form-card-sub">Fill in your details — we'll confirm your expert within 2 hours.</div>
-
-        <form id="req-form" onsubmit="submitRequest(event)" novalidate>
-          <div class="form-row">
-            <div class="m3-field">
-              <label class="m3-label">Your Name *</label>
-              <input class="m3-input" id="req-name" type="text" placeholder="Rahul Verma" required>
-            </div>
-            <div class="m3-field">
-              <label class="m3-label">Mobile Number *</label>
-              <input class="m3-input" id="req-phone" type="tel" placeholder="9876543210" maxlength="10" required>
-            </div>
-          </div>
-          <div class="m3-field">
-            <label class="m3-label">Email Address</label>
-            <input class="m3-input" id="req-email" type="email" placeholder="rahul@example.com">
-          </div>
-          <div class="form-row">
-            <div class="m3-field">
-              <label class="m3-label">Expert Category *</label>
-              <select class="m3-select" id="req-category" required>
-                <option value="">Select a category</option>
-                <option>Legal</option>
-                <option>Healthcare</option>
-                <option value="Finance">Finance &amp; CA</option>
-                <option>Technology</option>
-                <option>Career</option>
-                <option>Business</option>
-                <option>Education</option>
-                <option>Fitness</option>
-                <option>Astrology</option>
-                <option>Other</option>
-              </select>
-            </div>
-            <div class="m3-field">
-              <label class="m3-label">Preferred Language</label>
-              <select class="m3-select" id="req-language">
-                <option value="">Any language</option>
-                <option>Hindi</option>
-                <option>English</option>
-                <option>Tamil</option>
-                <option>Telugu</option>
-                <option>Bengali</option>
-                <option>Marathi</option>
-                <option>Gujarati</option>
-              </select>
-            </div>
-          </div>
-          <div class="m3-field">
-            <label class="m3-label">Describe Your Issue *</label>
-            <textarea class="m3-textarea" id="req-message" placeholder="Briefly describe what you need help with…" required></textarea>
-          </div>
-          <div class="m3-field">
-            <label class="m3-label">Preferred Time Slot</label>
-            <select class="m3-select" id="req-slot">
-              <option value="">Anytime — ASAP</option>
-              <option>Morning (9am – 12pm)</option>
-              <option>Afternoon (12pm – 5pm)</option>
-              <option>Evening (5pm – 9pm)</option>
-            </select>
-          </div>
-          <button type="submit" class="m3-submit" id="req-btn">
-            <span class="icon">send</span>
-            Send Request
-          </button>
-          <div class="form-note">
-            <span class="icon">lock</span>
-            Your details are never shared without your permission.
-          </div>
-        </form>
-
-        <div class="form-success" id="form-success">
-          <div class="form-success-icon"><span class="icon" style="font-size:36px;color:var(--md-success)">check_circle</span></div>
-          <h3>Request Submitted!</h3>
-          <p>We'll match you with an expert and reach out via WhatsApp or call within 2 hours. Keep your phone nearby.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══ TESTIMONIALS ═══════════════════════════════════════════════════ -->
-<section class="section section-alt">
-  <div class="container">
-    <div class="sec-header sec-header-center">
-      <span class="chip">User Reviews</span>
-      <h2 class="display-md" style="margin-top:16px">Real People. Real Results.</h2>
-    </div>
-    <div class="testi-grid">
-      <div class="testi-card reveal">
-        <div class="testi-stars">
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-        </div>
-        <p class="testi-quote">"Got connected to a CA in under a minute. He spotted a filing error that would have cost me ₹40,000 in penalties. Absolutely worth every rupee."</p>
-        <div class="testi-author">
-          <div class="testi-av">P</div>
+    <div class="grid-3 reveal">
+      <div class="testimonial-card">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-text">"I had an urgent property dispute and needed legal advice over the weekend. Through Ank Talks I connected with a lawyer within minutes. Saved me days of running around offices."</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">RK</div>
           <div>
-            <div class="testi-name">Priya Nair</div>
-            <div class="testi-loc">Kochi · Finance &amp; CA</div>
+            <div class="testimonial-name">Rajesh Kumar</div>
+            <div class="testimonial-role">Delhi · Small Business Owner</div>
           </div>
         </div>
       </div>
-      <div class="testi-card reveal">
-        <div class="testi-stars">
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-        </div>
-        <p class="testi-quote">"The doctor explained my child's symptoms clearly and told me exactly when to rush to the hospital. App worked perfectly on 4G. Very impressive."</p>
-        <div class="testi-author">
-          <div class="testi-av">R</div>
+      <div class="testimonial-card">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-text">"My daughter had a fever at midnight. The doctor on Ank Talks checked her symptoms via video, calmed me down, and told me exactly what to do. That peace of mind is priceless."</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">SM</div>
           <div>
-            <div class="testi-name">Rohit Mehta</div>
-            <div class="testi-loc">Lucknow · Healthcare</div>
+            <div class="testimonial-name">Sunita Mishra</div>
+            <div class="testimonial-role">Pune · Teacher</div>
           </div>
         </div>
       </div>
-      <div class="testi-card reveal">
-        <div class="testi-stars">
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-          <span class="icon icon-fill" style="color:var(--md-warning)">star</span>
-        </div>
-        <p class="testi-quote">"Got a legal notice at 11pm and panicked. Called a lawyer on Ank Talks and had a full action plan by midnight. This app is a genuine lifesaver."</p>
-        <div class="testi-author">
-          <div class="testi-av">S</div>
+      <div class="testimonial-card">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-text">"Tax season was overwhelming. The CA I found on Ank Talks guided me through ITR filing step by step in Hindi. Best ₹200 I ever spent — saved me much more in potential penalties."</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">AS</div>
           <div>
-            <div class="testi-name">Sneha Sharma</div>
-            <div class="testi-loc">Delhi · Legal</div>
+            <div class="testimonial-name">Amit Sharma</div>
+            <div class="testimonial-role">Jaipur · Freelancer</div>
           </div>
         </div>
       </div>
@@ -1108,170 +550,90 @@ footer {
   </div>
 </section>
 
-<!-- ══ CTA BAND ═══════════════════════════════════════════════════════ -->
-<section class="cta-band">
-  <div class="container">
-    <div class="cta-inner">
-      <h2>Your First Minute is Free</h2>
-      <p>500+ verified experts available right now. No subscription. No commitment.</p>
-      <div class="cta-actions">
-        <button class="btn-white" onclick="document.getElementById('request').scrollIntoView({behavior:'smooth'})">
-          <span class="icon">phone_in_talk</span>
-          Book a Consultation
-        </button>
-        <button class="btn-ghost" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
-          <span class="icon">info</span>
-          Learn More
-        </button>
-      </div>
-    </div>
+<!-- ── CTA Band ── -->
+<div class="cta-band">
+  <div class="section-label" style="color:rgba(255,255,255,.5); justify-content:center; margin-bottom:20px;">
+    <span class="ms" style="font-size:16px; color:var(--primary)">smartphone</span>
+    Download Free Today
   </div>
-</section>
+  <h2>Your Expert Is One Tap Away</h2>
+  <p>Join 12,000+ Indians who have already found expert answers through Ank Talks. Free to download, pay only per session.</p>
+  <div class="store-badges" style="justify-content:center;">
+    <a href="#download" class="store-btn">
+      <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
+        <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
+        <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
+        <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
+        <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
+      </svg>
+      <div class="store-btn-text">
+        <span class="store-btn-sub">GET IT ON</span>
+        <span class="store-btn-name">Google Play</span>
+      </div>
+    </a>
+    <a href="#download" class="store-btn">
+      <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+        <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
+        <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
+      </svg>
+      <div class="store-btn-text">
+        <span class="store-btn-sub">DOWNLOAD ON THE</span>
+        <span class="store-btn-name">App Store</span>
+      </div>
+    </a>
+  </div>
+</div>
 
-<!-- ══ FOOTER ═════════════════════════════════════════════════════════ -->
-<footer>
-  <div class="container">
-    <div class="footer-grid">
+<!-- ── Footer ── -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
       <div class="footer-brand">
-        <div class="logo">
-          <div class="logo-mark"><span class="icon">support_agent</span></div>
+        <div class="footer-logo">
+          <div class="footer-logo-mark">A</div>
           Ank Talks
         </div>
-        <p class="footer-desc">India's most trusted expert calling platform. Connect with verified professionals instantly — from anywhere, in your language.</p>
+        <p class="footer-tagline">India's trusted platform for live expert consultations — legal, medical, financial, and more — via secure video calls on your phone.</p>
       </div>
       <div class="footer-col">
-        <h4>Platform</h4>
+        <h4>Product</h4>
         <ul>
-          <li><a href="#how"><span class="icon">info</span>How It Works</a></li>
-          <li><a href="#features"><span class="icon">star</span>Features</a></li>
-          <li><a href="#experts"><span class="icon">groups</span>Expert Categories</a></li>
-          <li><a href="#request"><span class="icon">phone</span>Book Consultation</a></li>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="experts.html">Expert Categories</a></li>
+          <li><a href="about.html">About Us</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Experts</h4>
+        <h4>Download</h4>
         <ul>
-          <li><a href="#request"><span class="icon">add_circle</span>Join as Expert</a></li>
-          <li><a href="#experts"><span class="icon">gavel</span>Legal</a></li>
-          <li><a href="#experts"><span class="icon">medical_services</span>Healthcare</a></li>
-          <li><a href="#experts"><span class="icon">account_balance</span>Finance</a></li>
+          <li><a href="#">Google Play Store</a></li>
+          <li><a href="#">Apple App Store</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Company</h4>
+        <h4>Legal</h4>
         <ul>
-          <li><a href="#"><span class="icon">corporate_fare</span>About Us</a></li>
-          <li><a href="#"><span class="icon">privacy_tip</span>Privacy Policy</a></li>
-          <li><a href="#"><span class="icon">description</span>Terms of Service</a></li>
-          <li><a href="#"><span class="icon">support</span>Help Center</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Refund Policy</a></li>
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2025 Ank Talks. All rights reserved.</span>
-      <div class="footer-links">
-        <a href="#">Privacy</a>
-        <a href="#">Terms</a>
-        <a href="#">Support</a>
-      </div>
+      <div class="footer-copy">© 2025 Ank Talks. All rights reserved.</div>
+      <div class="footer-badge">Made in <span>India 🇮🇳</span> with <span>♥</span></div>
     </div>
   </div>
 </footer>
 
-<div id="toast">
-  <span class="icon" id="toast-icon">info</span>
-  <span id="toast-msg"></span>
-</div>
-
 <script>
-const API_BASE = 'https://darkorange-mink-211762.hostingersite.com/backend';
-
-/* ── Toast ──────────────────────────────────────────────── */
-function showToast(msg, type = '') {
-  const t = document.getElementById('toast');
-  const icons = { error: 'error', success: 'check_circle', '': 'info' };
-  document.getElementById('toast-icon').textContent = icons[type] || 'info';
-  document.getElementById('toast-msg').textContent = msg;
-  t.className = 'show ' + type;
-  clearTimeout(t._t);
-  t._t = setTimeout(() => t.className = '', 3400);
-}
-
-/* ── Category shortcut ──────────────────────────────────── */
-function selectCategory(cat) {
-  const sel = document.getElementById('req-category');
-  for (const opt of sel.options) {
-    if (opt.value === cat || opt.text === cat) { sel.value = opt.value || opt.text; break; }
-  }
-  document.getElementById('request').scrollIntoView({ behavior: 'smooth' });
-}
-
-/* ── Form submit ────────────────────────────────────────── */
-async function submitRequest(e) {
-  e.preventDefault();
-  const name     = document.getElementById('req-name').value.trim();
-  const phone    = document.getElementById('req-phone').value.trim();
-  const email    = document.getElementById('req-email').value.trim();
-  const category = document.getElementById('req-category').value;
-  const language = document.getElementById('req-language').value;
-  const message  = document.getElementById('req-message').value.trim();
-  const slot     = document.getElementById('req-slot').value;
-  const btn      = document.getElementById('req-btn');
-
-  if (!name)                               { showToast('Please enter your name.', 'error'); return; }
-  if (!/^[6-9]\d{9}$/.test(phone))        { showToast('Enter a valid 10-digit mobile number.', 'error'); return; }
-  if (!category)                           { showToast('Please select an expert category.', 'error'); return; }
-  if (message.length < 10)                 { showToast('Please describe your issue (min 10 characters).', 'error'); return; }
-
-  btn.disabled = true;
-  btn.innerHTML = '<span class="icon" style="animation:spin .7s linear infinite">progress_activity</span> Sending…';
-
-  try {
-    const res  = await fetch(`${API_BASE}/api/website/request_expert.php`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, phone, email, category, language, message, preferred_slot: slot }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      document.getElementById('req-form').style.display = 'none';
-      document.getElementById('form-success').style.display = 'block';
-    } else {
-      showToast(data.message || 'Something went wrong. Please try again.', 'error');
-      btn.disabled = false;
-      btn.innerHTML = '<span class="icon">send</span> Send Request';
-    }
-  } catch {
-    showToast('Network error. Check your connection and try again.', 'error');
-    btn.disabled = false;
-    btn.innerHTML = '<span class="icon">send</span> Send Request';
-  }
-}
-
-/* ── Mobile nav ─────────────────────────────────────────── */
-let _mobileOpen = false;
-function toggleMenu(el) {
-  _mobileOpen = !_mobileOpen;
-  el.querySelector('.icon').textContent = _mobileOpen ? 'close' : 'menu';
-  const links = document.querySelector('.nav-links');
-  links.style.cssText = _mobileOpen
-    ? 'display:flex;flex-direction:column;position:fixed;top:68px;left:0;right:0;background:#fff;padding:20px 24px;gap:4px;border-bottom:1px solid #E2E8F0;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.1)'
-    : 'display:none';
-}
-document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => {
-  if (_mobileOpen) { _mobileOpen = false; document.querySelector('.hamburger .icon').textContent = 'menu'; document.querySelector('.nav-links').style.cssText = 'display:none'; }
-}));
-
-/* ── Scroll reveal ──────────────────────────────────────── */
-const obs = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); } });
-}, { threshold: 0.1 });
-document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
-
-/* ── Spinner keyframe ───────────────────────────────────── */
-const style = document.createElement('style');
-style.textContent = '@keyframes spin{to{transform:rotate(360deg)}}';
-document.head.appendChild(style);
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); }});
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open'));
+  });
 </script>
 </body>
 </html>

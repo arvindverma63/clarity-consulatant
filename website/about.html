@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us — Ank Talks</title>
+  <meta name="description" content="Ank Talks is India's expert consultation platform — connecting people to verified doctors, lawyers, and financial advisors via live video calls.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .mission-band {
+      background: linear-gradient(160deg, var(--surface-tint) 0%, var(--surface) 70%);
+      padding: 80px 24px;
+    }
+    .mission-inner {
+      max-width: 900px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+    }
+    .mission-inner h2 { font-size: clamp(24px,3vw,40px); font-weight: 800; color: var(--on-surface); line-height: 1.2; margin-bottom: 16px; }
+    .mission-inner p  { font-size: 16px; color: var(--on-surface-low); line-height: 1.8; margin-bottom: 16px; }
+    .mission-visual {
+      background: var(--on-surface); border-radius: var(--shape-2xl);
+      padding: 48px 36px; text-align: center;
+    }
+    .mission-visual .ms { font-size: 64px; color: var(--primary); display: block; margin-bottom: 20px; }
+    .mission-quote { font-size: 18px; font-weight: 700; color: white; line-height: 1.5; font-style: italic; }
+    .mission-attr { margin-top: 16px; font-size: 13px; color: rgba(255,255,255,.5); }
+
+    .values-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-top: 48px; }
+    .value-card {
+      background: var(--surface); border: 1.5px solid var(--outline);
+      border-radius: var(--shape-xl); padding: 32px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .value-card:hover { border-color: var(--primary); box-shadow: var(--elev-2); }
+    .value-card .ms { font-size: 32px; display: block; margin-bottom: 16px; }
+    .value-card h3 { font-size: 17px; font-weight: 700; color: var(--on-surface); margin-bottom: 10px; }
+    .value-card p  { font-size: 14px; color: var(--on-surface-low); line-height: 1.7; }
+
+    .team-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; margin-top: 48px; }
+    .team-card {
+      background: var(--surface); border: 1px solid var(--outline);
+      border-radius: var(--shape-xl); padding: 28px 20px; text-align: center;
+    }
+    .team-avatar {
+      width: 64px; height: 64px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 22px; font-weight: 800;
+      margin: 0 auto 16px;
+    }
+    .team-card h4  { font-size: 15px; font-weight: 700; color: var(--on-surface); margin-bottom: 4px; }
+    .team-card p   { font-size: 13px; color: var(--on-surface-hint); }
+
+    .timeline { max-width: 680px; margin: 48px auto 0; display: flex; flex-direction: column; gap: 0; }
+    .tl-item { display: flex; gap: 24px; padding-bottom: 32px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-left { display: flex; flex-direction: column; align-items: center; }
+    .tl-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--primary); flex-shrink: 0; margin-top: 4px; }
+    .tl-line { flex: 1; width: 2px; background: var(--outline); margin-top: 4px; }
+    .tl-item:last-child .tl-line { display: none; }
+    .tl-year { font-size: 12px; font-weight: 700; color: var(--primary); min-width: 40px; margin-top: 2px; }
+    .tl-body h4 { font-size: 16px; font-weight: 700; color: var(--on-surface); margin-bottom: 6px; }
+    .tl-body p  { font-size: 14px; color: var(--on-surface-low); line-height: 1.65; }
+
+    @media (max-width: 768px) {
+      .mission-inner { grid-template-columns: 1fr; gap: 32px; }
+      .values-grid { grid-template-columns: 1fr; }
+      .team-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .team-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-mark">A</div>
+      Ank Talks
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html"    class="nav-link">Home</a>
+      <a href="features.html" class="nav-link">Features</a>
+      <a href="experts.html"  class="nav-link">Experts</a>
+      <a href="about.html"    class="nav-link active">About</a>
+      <a href="index.html#download" class="nav-cta">Download App</a>
+    </div>
+    <button class="nav-hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Toggle menu">
+      <span class="ms">menu</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Page Hero -->
+<div class="page-hero">
+  <div class="page-hero-badge"><span class="ms" style="font-size:16px">info</span> About Ank Talks</div>
+  <h1>Built to Give Every Indian<br>Access to Real Expertise</h1>
+  <p>India has millions of people who need expert advice but can't afford it, can't reach it, or don't know where to look. We built Ank Talks to fix that.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-strip reveal">
+  <div class="stat-item"><div class="stat-num">2024</div><div class="stat-lbl">Year Founded</div></div>
+  <div class="stat-item"><div class="stat-num">12K+</div><div class="stat-lbl">Consultations Completed</div></div>
+  <div class="stat-item"><div class="stat-num">500+</div><div class="stat-lbl">Expert Partners</div></div>
+  <div class="stat-item"><div class="stat-num">India</div><div class="stat-lbl">Where We're From</div></div>
+</div>
+
+<!-- Mission -->
+<div class="mission-band">
+  <div class="mission-inner section-wide" style="max-width:1000px;">
+    <div>
+      <div class="section-label reveal"><span class="ms" style="font-size:16px">flag</span> Our Mission</div>
+      <h2 class="reveal">Expert Advice Shouldn't Be a Privilege</h2>
+      <p class="reveal">
+        In India, getting reliable advice from a qualified doctor, lawyer, or financial expert is expensive, time-consuming, and geographically unequal. A farmer in rural Rajasthan and a professional in Mumbai have vastly different access to expertise.
+      </p>
+      <p class="reveal">
+        Ank Talks was founded to close that gap. We believe every Indian — regardless of location, income, or language — deserves to speak to a real expert, face to face, without leaving home.
+      </p>
+      <p class="reveal">
+        Our platform connects people to verified professionals via secure live video calls. The expert registration process ensures only qualified, vetted individuals can offer consultations. And by keeping prices transparent and fair, we make expertise affordable for everyone.
+      </p>
+    </div>
+    <div class="mission-visual reveal">
+      <span class="ms">support_agent</span>
+      <div class="mission-quote">"Expert advice is a right, not a luxury."</div>
+      <div class="mission-attr">— Ank Talks founding principle</div>
+    </div>
+  </div>
+</div>
+
+<!-- Our Values -->
+<section class="section" style="background:var(--surface-var);">
+  <div class="section-wide">
+    <div style="text-align:center;">
+      <div class="section-label reveal"><span class="ms" style="font-size:16px">favorite</span> Our Values</div>
+      <h2 class="section-title reveal" style="text-align:center;">What We Stand For</h2>
+    </div>
+    <div class="values-grid reveal">
+      <div class="value-card">
+        <span class="ms" style="color:#14B8A6;">verified</span>
+        <h3>Trust Through Verification</h3>
+        <p>We don't let anyone call themselves an expert on Ank Talks. Every professional is verified against official records before they can go live. This is non-negotiable.</p>
+      </div>
+      <div class="value-card">
+        <span class="ms" style="color:#6366F1;">shield_lock</span>
+        <h3>Privacy by Default</h3>
+        <p>Your consultations are private. We don't record calls without consent, don't sell data, and don't share what you discuss with anyone — including our own team.</p>
+      </div>
+      <div class="value-card">
+        <span class="ms" style="color:#CA8A04;">translate</span>
+        <h3>Language Inclusivity</h3>
+        <p>India speaks 22 official languages and hundreds of dialects. We actively recruit experts who speak regional languages so no one has to explain their problem in a language they're not comfortable in.</p>
+      </div>
+      <div class="value-card">
+        <span class="ms" style="color:#F59E0B;">balance</span>
+        <h3>Fair Pricing for All</h3>
+        <p>We work with experts to set consultation fees that are fair to both sides — affordable for users, respectable for professionals. We're not a race to the bottom on price.</p>
+      </div>
+      <div class="value-card">
+        <span class="ms" style="color:#EC4899;">speed</span>
+        <h3>Speed and Availability</h3>
+        <p>Emergencies don't wait for office hours. We build Ank Talks to be fast, always-on, and functional even on slower networks, so you can get help exactly when you need it.</p>
+      </div>
+      <div class="value-card">
+        <span class="ms" style="color:#16A34A;">star_rate</span>
+        <h3>Accountability</h3>
+        <p>Every consultation ends with a rating. Low-rated experts are reviewed. High-rated experts are promoted. We use real user feedback — not internal curation — to decide who appears at the top.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Story / Timeline -->
+<section class="section">
+  <div class="section-narrow">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="section-label reveal"><span class="ms" style="font-size:16px">history</span> Our Story</div>
+      <h2 class="section-title reveal" style="text-align:center;">How Ank Talks Came to Be</h2>
+    </div>
+    <div class="timeline reveal">
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-year">2023</div>
+        </div>
+        <div style="display:flex; gap:12px; flex: 1;">
+          <div class="tl-left" style="margin-left:-16px; margin-top:4px;">
+            <div class="tl-dot"></div>
+            <div class="tl-line"></div>
+          </div>
+          <div class="tl-body">
+            <h4>The Problem Becomes Clear</h4>
+            <p>Our founders watched family members struggle to get timely legal and medical advice in smaller Indian cities — either too expensive, too far, or too difficult to book. The seed of Ank Talks was planted.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-year">2024</div>
+        </div>
+        <div style="display:flex; gap:12px; flex: 1;">
+          <div class="tl-left" style="margin-left:-16px; margin-top:4px;">
+            <div class="tl-dot"></div>
+            <div class="tl-line"></div>
+          </div>
+          <div class="tl-body">
+            <h4>Ank Talks Launches</h4>
+            <p>The first version of the app launches with 50 verified experts across Legal, Healthcare, and Finance categories. Early users confirm the need — the first 500 consultations happen within weeks.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-year">2025</div>
+        </div>
+        <div style="display:flex; gap:12px; flex: 1;">
+          <div class="tl-left" style="margin-left:-16px; margin-top:4px;">
+            <div class="tl-dot"></div>
+            <div class="tl-line"></div>
+          </div>
+          <div class="tl-body">
+            <h4>Growing to 500+ Experts</h4>
+            <p>The platform expands to 10 categories and over 500 verified experts across India. 12,000+ consultations completed. Regional language support added. The consultant registration app goes live on Android.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-year">Next</div>
+        </div>
+        <div style="display:flex; gap:12px; flex: 1;">
+          <div class="tl-left" style="margin-left:-16px; margin-top:4px;">
+            <div class="tl-dot" style="background:var(--outline);"></div>
+          </div>
+          <div class="tl-body">
+            <h4>The Road Ahead</h4>
+            <p>Scheduled consultation booking, group consultations, and multilingual AI-assisted matching. Expanding to Tier 2 and Tier 3 cities where expert access is most needed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-band">
+  <div class="section-label" style="color:rgba(255,255,255,.5); justify-content:center; margin-bottom:20px;">
+    <span class="ms" style="font-size:16px; color:var(--primary)">smartphone</span>
+    Join the Mission
+  </div>
+  <h2>Be Part of a Better,<br>More Accessible India</h2>
+  <p>Every consultation on Ank Talks brings expert advice one step closer to the people who need it most. Download the app and get started.</p>
+  <div class="store-badges" style="justify-content:center;">
+    <a href="index.html#download" class="store-btn">
+      <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
+        <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
+        <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
+        <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
+        <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
+      </svg>
+      <div class="store-btn-text">
+        <span class="store-btn-sub">GET IT ON</span>
+        <span class="store-btn-name">Google Play</span>
+      </div>
+    </a>
+    <a href="index.html#download" class="store-btn">
+      <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+        <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
+        <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
+      </svg>
+      <div class="store-btn-text">
+        <span class="store-btn-sub">DOWNLOAD ON THE</span>
+        <span class="store-btn-name">App Store</span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <div class="footer-logo-mark">A</div>
+          Ank Talks
+        </div>
+        <p class="footer-tagline">India's trusted platform for live expert consultations — legal, medical, financial, and more — via secure video calls on your phone.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="experts.html">Expert Categories</a></li>
+          <li><a href="about.html">About Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Download</h4>
+        <ul>
+          <li><a href="#">Google Play Store</a></li>
+          <li><a href="#">Apple App Store</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Refund Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2025 Ank Talks. All rights reserved.</div>
+      <div class="footer-badge">Made in <span>India 🇮🇳</span> with <span>♥</span></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); obs.unobserve(e.target); }}), {threshold:0.08});
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+  document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open')));
+</script>
+</body>
+</html>

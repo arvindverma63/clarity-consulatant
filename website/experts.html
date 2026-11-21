@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expert Categories — Ank Talks</title>
+  <meta name="description" content="Browse all expert categories on Ank Talks — Legal, Healthcare, Finance, Technology, Career, Business, Education, Fitness, Astrology, and more.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .cats-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 48px;
+    }
+    .cat-card {
+      background: var(--surface); border: 1.5px solid var(--outline);
+      border-radius: var(--shape-xl); padding: 32px;
+      display: flex; gap: 24px;
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+    .cat-card:hover { border-color: var(--primary); box-shadow: var(--elev-2); transform: translateY(-2px); }
+    .cat-card-icon {
+      width: 60px; height: 60px; border-radius: var(--shape-md);
+      display: grid; place-items: center; font-size: 26px; flex-shrink: 0;
+    }
+    .cat-card-body h3 { font-size: 18px; font-weight: 700; color: var(--on-surface); margin-bottom: 8px; }
+    .cat-card-body p  { font-size: 14px; color: var(--on-surface-low); line-height: 1.65; margin-bottom: 14px; }
+    .cat-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cat-tag {
+      font-size: 12px; font-weight: 600; padding: 4px 10px;
+      border-radius: var(--shape-full); border: 1px solid var(--outline);
+      color: var(--on-surface-low);
+    }
+
+    .become-band {
+      background: linear-gradient(135deg, var(--on-surface) 0%, #1E293B 100%);
+      padding: 80px 24px;
+    }
+    .become-inner {
+      max-width: 900px; margin: 0 auto; display: grid;
+      grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+    }
+    .become-inner h2 { font-size: clamp(24px,3vw,38px); font-weight: 800; color: white; line-height: 1.2; margin-bottom: 16px; }
+    .become-inner p  { font-size: 15px; color: rgba(255,255,255,.65); line-height: 1.75; margin-bottom: 28px; }
+    .become-steps { display: flex; flex-direction: column; gap: 20px; }
+    .become-step { display: flex; align-items: flex-start; gap: 14px; }
+    .become-num {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--primary);
+      color: white; font-size: 13px; font-weight: 800;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .become-step span { font-size: 14px; color: rgba(255,255,255,.8); line-height: 1.6; padding-top: 4px; }
+    .become-cta-box {
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--shape-xl); padding: 32px; text-align: center;
+    }
+    .become-cta-box p { font-size: 15px; color: rgba(255,255,255,.75); margin-bottom: 24px; }
+    .become-cta-box h3 { font-size: 20px; font-weight: 800; color: white; margin-bottom: 8px; }
+    .btn-white { background: white; color: var(--on-surface); font-size: 15px; font-weight: 700; padding: 14px 28px; border-radius: var(--shape-full); display: inline-flex; align-items: center; gap: 8px; transition: transform .15s, box-shadow .15s; }
+    .btn-white:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+
+    @media (max-width: 768px) {
+      .cats-grid { grid-template-columns: 1fr; }
+      .become-inner { grid-template-columns: 1fr; gap: 40px; }
+      .cat-card { flex-direction: column; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-mark">A</div>
+      Ank Talks
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html"    class="nav-link">Home</a>
+      <a href="features.html" class="nav-link">Features</a>
+      <a href="experts.html"  class="nav-link active">Experts</a>
+      <a href="about.html"    class="nav-link">About</a>
+      <a href="index.html#download" class="nav-cta">Download App</a>
+    </div>
+    <button class="nav-hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Toggle menu">
+      <span class="ms">menu</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Page Hero -->
+<div class="page-hero">
+  <div class="page-hero-badge"><span class="ms" style="font-size:16px">groups</span> Expert Categories</div>
+  <h1>500+ Verified Experts<br>Across 10 Categories</h1>
+  <p>Whatever problem you're facing — legal, medical, financial, or personal — there's a qualified expert on Ank Talks ready to help you right now.</p>
+</div>
+
+<!-- Stats Strip -->
+<div class="stats-strip reveal">
+  <div class="stat-item"><div class="stat-num">500+</div><div class="stat-lbl">Verified Experts</div></div>
+  <div class="stat-item"><div class="stat-num">10+</div><div class="stat-lbl">Expert Categories</div></div>
+  <div class="stat-item"><div class="stat-num">12K+</div><div class="stat-lbl">Consultations Done</div></div>
+  <div class="stat-item"><div class="stat-num">4.8★</div><div class="stat-lbl">Average Rating</div></div>
+</div>
+
+<!-- Category Cards -->
+<section class="section">
+  <div class="section-wide">
+    <div style="text-align:center; margin-bottom:8px;">
+      <div class="section-label"><span class="ms" style="font-size:16px">category</span> Browse by Category</div>
+    </div>
+    <h2 class="section-title reveal" style="text-align:center;">Find the Right Expert<br>for Every Situation</h2>
+
+    <div class="cats-grid reveal">
+
+      <!-- Legal -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#EEF2FF;">
+          <span class="ms" style="color:#6366F1;">gavel</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Legal</h3>
+          <p>India's most common legal questions answered by practising advocates. Property disputes, consumer rights, divorce, criminal matters, rent agreements, and business contracts — get clear legal advice without stepping into a court.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Property</span>
+            <span class="cat-tag">Family Law</span>
+            <span class="cat-tag">Consumer Rights</span>
+            <span class="cat-tag">Business Contracts</span>
+            <span class="cat-tag">Criminal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Healthcare -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#DCFCE7;">
+          <span class="ms" style="color:#16A34A;">medical_services</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Healthcare</h3>
+          <p>MBBS and specialist doctors for general consultations, prescription review, symptom checks, and second opinions. Available round the clock — no travel, no queue, no waiting room anxiety.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">General Physician</span>
+            <span class="cat-tag">Paediatrician</span>
+            <span class="cat-tag">Dermatologist</span>
+            <span class="cat-tag">Gynaecologist</span>
+            <span class="cat-tag">Psychiatrist</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Finance & CA -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#FEF9C3;">
+          <span class="ms" style="color:#CA8A04;">account_balance</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Finance &amp; CA</h3>
+          <p>Chartered Accountants, financial planners, and tax advisors to help with ITR filing, GST queries, investment planning, loan advice, and business accounting. In Hindi or English — your call.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">ITR Filing</span>
+            <span class="cat-tag">GST</span>
+            <span class="cat-tag">Investments</span>
+            <span class="cat-tag">Loans</span>
+            <span class="cat-tag">Business Accounting</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technology -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#E0F2FE;">
+          <span class="ms" style="color:#0EA5E9;">computer</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Technology</h3>
+          <p>Software engineers, cybersecurity experts, and digital marketing consultants for coding help, website advice, tech decisions, online fraud recovery, and social media strategy.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Software Dev</span>
+            <span class="cat-tag">Cybersecurity</span>
+            <span class="cat-tag">Digital Marketing</span>
+            <span class="cat-tag">Tech Advice</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Business -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#FCE7F3;">
+          <span class="ms" style="color:#EC4899;">business_center</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Business</h3>
+          <p>Experienced entrepreneurs and business consultants to help with startup ideas, fundraising strategy, company registration, operational challenges, and growth planning for small and medium businesses.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Startup Strategy</span>
+            <span class="cat-tag">Company Registration</span>
+            <span class="cat-tag">Fundraising</span>
+            <span class="cat-tag">Operations</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Education -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#EDE9FE;">
+          <span class="ms" style="color:#8B5CF6;">school</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Education</h3>
+          <p>Academic counsellors, subject matter experts, and study strategists for exam preparation, college admission guidance, scholarship applications, and learning difficulties support for students of all ages.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">JEE / NEET</span>
+            <span class="cat-tag">College Admissions</span>
+            <span class="cat-tag">Study Strategy</span>
+            <span class="cat-tag">Scholarship Help</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Career -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#FEF3C7;">
+          <span class="ms" style="color:#F59E0B;">trending_up</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Career</h3>
+          <p>HR professionals, career coaches, and industry mentors to help you with resume reviews, interview preparation, salary negotiation, career pivots, and workplace conflict resolution.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Resume Review</span>
+            <span class="cat-tag">Interview Prep</span>
+            <span class="cat-tag">Career Pivot</span>
+            <span class="cat-tag">Salary Negotiation</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fitness & Wellness -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#CCFBF1;">
+          <span class="ms" style="color:#14B8A6;">fitness_center</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Fitness &amp; Wellness</h3>
+          <p>Certified nutritionists, personal trainers, yoga instructors, and mental wellness coaches to help with diet plans, fitness goals, stress management, and mindfulness — from home.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Nutrition</span>
+            <span class="cat-tag">Personal Training</span>
+            <span class="cat-tag">Yoga</span>
+            <span class="cat-tag">Mental Wellness</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Astrology -->
+      <div class="cat-card">
+        <div class="cat-card-icon" style="background:#F5F3FF;">
+          <span class="ms" style="color:#A855F7;">auto_awesome</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>Astrology</h3>
+          <p>Experienced astrologers, Vastu consultants, and numerology experts for kundali analysis, marriage compatibility, career guidance through astrology, and home/office Vastu advice.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Kundali</span>
+            <span class="cat-tag">Marriage Compatibility</span>
+            <span class="cat-tag">Vastu</span>
+            <span class="cat-tag">Numerology</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- More Coming -->
+      <div class="cat-card" style="border-style:dashed; background:var(--surface-var);">
+        <div class="cat-card-icon" style="background:var(--outline);">
+          <span class="ms" style="color:var(--on-surface-hint);">add_circle</span>
+        </div>
+        <div class="cat-card-body">
+          <h3>More Categories Coming</h3>
+          <p>We're constantly onboarding experts in new domains — immigration, real estate, interior design, insurance, and beyond. Download the app to see the latest additions and vote for new categories.</p>
+          <div class="cat-tags">
+            <span class="cat-tag">Immigration</span>
+            <span class="cat-tag">Real Estate</span>
+            <span class="cat-tag">Insurance</span>
+            <span class="cat-tag">Interior Design</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Become an Expert -->
+<div class="become-band">
+  <div class="become-inner">
+    <div>
+      <div class="section-label" style="color:rgba(255,255,255,.5);">
+        <span class="ms" style="font-size:16px; color:var(--primary)">verified_user</span>
+        Join as an Expert
+      </div>
+      <h2>Share Your Expertise.<br>Earn on Your Schedule.</h2>
+      <p>Ank Talks welcomes qualified professionals across all categories. Set your own availability, consult from home, and get paid directly — no middlemen.</p>
+      <div class="become-steps">
+        <div class="become-step"><div class="become-num">1</div><span>Download the Ank Talks consultant app and fill out your profile</span></div>
+        <div class="become-step"><div class="become-num">2</div><span>Submit your credentials for verification — usually approved within 48 hours</span></div>
+        <div class="become-step"><div class="become-num">3</div><span>Go live, set your hours, and start accepting consultations</span></div>
+      </div>
+    </div>
+    <div class="become-cta-box">
+      <span class="ms" style="font-size:48px; color:var(--primary); display:block; margin-bottom:16px;">support_agent</span>
+      <h3>Are You an Expert?</h3>
+      <p>Join 500+ professionals already earning on Ank Talks. The consultant app is available on Android.</p>
+      <a href="index.html#download" class="btn-white">
+        <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
+          <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
+          <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
+          <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
+          <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
+        </svg>
+        Get the Consultant App
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-band">
+  <h2>Need an Expert Right Now?</h2>
+  <p>Download Ank Talks and connect with a verified expert in under 2 minutes. Free to download.</p>
+  <div class="store-badges" style="justify-content:center;">
+    <a href="index.html#download" class="store-btn">
+      <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
+        <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
+        <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
+        <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
+        <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
+      </svg>
+      <div class="store-btn-text">
+        <span class="store-btn-sub">GET IT ON</span>
+        <span class="store-btn-name">Google Play</span>
+      </div>
+    </a>
+    <a href="index.html#download" class="store-btn">
+      <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
+        <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
+        <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
+      </svg>
+      <div class="store-btn-text">
+        <span class="store-btn-sub">DOWNLOAD ON THE</span>
+        <span class="store-btn-name">App Store</span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <div class="footer-logo-mark">A</div>
+          Ank Talks
+        </div>
+        <p class="footer-tagline">India's trusted platform for live expert consultations — legal, medical, financial, and more — via secure video calls on your phone.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="experts.html">Expert Categories</a></li>
+          <li><a href="about.html">About Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Download</h4>
+        <ul>
+          <li><a href="#">Google Play Store</a></li>
+          <li><a href="#">Apple App Store</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Refund Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2025 Ank Talks. All rights reserved.</div>
+      <div class="footer-badge">Made in <span>India 🇮🇳</span> with <span>♥</span></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); obs.unobserve(e.target); }}), {threshold:0.08});
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+  document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open')));
+</script>
+</body>
+</html>
