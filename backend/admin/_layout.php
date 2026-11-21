@@ -61,6 +61,38 @@ function money($v) {
     return '₹' . number_format((float)$v, 2);
 }
 
+/**
+ * Stream an XLS (HTML-table) export and exit.
+ * Usage: xls_export('payments-2024.xls', ['Col A','Col B'], $rows, fn($r)=>[$r['a'],$r['b']]);
+ */
+function xls_export(string $filename, array $headers, array $rows, callable $mapper): never {
+    header('Content-Type: application/vnd.ms-excel; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . addslashes($filename) . '"');
+    header('Cache-Control: max-age=0');
+    echo "\xEF\xBB\xBF"; // UTF-8 BOM so Excel reads ₹ correctly
+    echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">';
+    echo '<head><meta charset="UTF-8"></head><body>';
+    echo '<table border="1">';
+    echo '<tr>';
+    foreach ($headers as $h) echo '<th style="background:#E2E8F0;font-weight:bold">' . htmlspecialchars($h, ENT_QUOTES) . '</th>';
+    echo '</tr>';
+    foreach ($rows as $r) {
+        $cols = $mapper($r);
+        echo '<tr>';
+        foreach ($cols as $c) echo '<td>' . htmlspecialchars((string)$c, ENT_QUOTES) . '</td>';
+        echo '</tr>';
+    }
+    echo '</table></body></html>';
+    exit;
+}
+
+/** Render a small "Export XLS" button for use inside filter forms. */
+function xls_button(): string {
+    return '<a href="?' . e(http_build_query(array_merge($_GET, ['export' => 'xls']))) . '"
+       class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 font-medium whitespace-nowrap">'
+     . icon('download', 'w-4 h-4') . ' Export XLS</a>';
+}
+
 /** DB times are UTC; show them in IST. */
 function fmt_time($utc, $format = 'd M Y, h:i A') {
     if (!$utc) return '—';

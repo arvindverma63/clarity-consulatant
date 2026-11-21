@@ -62,6 +62,29 @@ $stmt = $conn->prepare("
 $stmt->execute($params);
 $calls = $stmt->fetchAll();
 
+// ── XLS export ────────────────────────────────────────────────────────────
+if (($_GET['export'] ?? '') === 'xls') {
+    $all = $conn->prepare("SELECT cs.*, c.name AS caller_name, r.name AS receiver_name $from $whereSql ORDER BY cs.id DESC");
+    $all->execute($params);
+    xls_export(
+        'calls-' . date('Y-m-d') . '.xls',
+        ['#', 'Room ID', 'Caller', 'Receiver', 'Type', 'Status', 'Duration', 'Amount (₹)', 'Started at', 'Ended at'],
+        $all->fetchAll(),
+        fn($c) => [
+            $c['id'],
+            $c['room_id'],
+            $c['caller_name'] ?? 'Deleted user',
+            $c['receiver_name'] ?? 'Deleted user',
+            ucfirst($c['call_type'] ?? ''),
+            $c['status'],
+            duration($c['duration_seconds']),
+            number_format((float)$c['total_cost'], 2),
+            fmt_time($c['start_time'] ?: $c['created_at']),
+            fmt_time($c['end_time']),
+        ]
+    );
+}
+
 $summary = $conn->query("
     SELECT COUNT(*) AS total,
            SUM(CASE WHEN status = 'ended' AND duration_seconds > 0 THEN 1 ELSE 0 END) AS completed,
@@ -96,6 +119,7 @@ admin_header('Calls', 'calls', 'Voice and video consultations');
         <option value="audio" <?= $type === 'audio' ? 'selected' : '' ?>>Voice</option>
     </select>
     <button class="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700">Filter</button>
+    <?= xls_button() ?>
 </form>
 
 <?php if (!$calls): ?>

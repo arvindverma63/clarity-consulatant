@@ -47,6 +47,29 @@ $q = $conn->prepare("SELECT p.*, u.name, u.phone, u.avatar FROM payout_requests 
     $whereSql ORDER BY p.id DESC LIMIT $limit OFFSET $offset");
 $q->execute($params);
 $rows = $q->fetchAll();
+
+// ── XLS export ────────────────────────────────────────────────────────────
+if (($_GET['export'] ?? '') === 'xls') {
+    $all = $conn->prepare("SELECT p.*, u.name, u.phone FROM payout_requests p LEFT JOIN users u ON u.id = p.consultant_id $whereSql ORDER BY p.id DESC");
+    $all->execute($params);
+    xls_export(
+        'payouts-' . date('Y-m-d') . '.xls',
+        ['#', 'Consultant', 'Phone', 'Amount (₹)', 'Method', 'Account / UPI', 'Status', 'Admin note', 'Requested at', 'Updated at'],
+        $all->fetchAll(),
+        fn($r) => [
+            $r['id'],
+            $r['name'] ?? 'Deleted user',
+            $r['phone'] ?? '',
+            number_format((float)$r['amount_inr'], 2),
+            strtoupper($r['method'] ?? ''),
+            $r['account_details'] ?? '',
+            $r['status'],
+            $r['admin_note'] ?? '',
+            fmt_time($r['created_at']),
+            fmt_time($r['updated_at']),
+        ]
+    );
+}
 $filteredUser = $userFilter > 0 ? admin_user_name($conn, $userFilter) : null;
 
 $sums = [];
@@ -69,7 +92,7 @@ foreach (['pending' => 'Pending', 'paid' => 'Paid', 'rejected' => 'Rejected', 'a
     $href = '?' . e(http_build_query(array_filter(['status' => $k, 'user' => $userFilter ?: null])));
     $tabs .= '<a href="' . $href . '" class="px-3 py-1.5 rounded-lg text-sm ' . ($filter === $k ? 'bg-brand-600 text-white font-medium' : 'text-slate-600 hover:bg-slate-100') . '">' . $label . '</a>';
 }
-card_open('Requests', $tabs, false);
+card_open('Requests', $tabs . xls_button(), false);
 ?>
 <?= filter_chip_html($filteredUser, 'payouts.php?status=' . $filter) ?>
 <?php if (!$rows): ?>

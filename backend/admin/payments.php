@@ -44,6 +44,27 @@ $stmt = $conn->prepare("SELECT wo.*, u.name, u.avatar $from $whereSql ORDER BY w
 $stmt->execute($params);
 $orders = $stmt->fetchAll();
 
+// ── XLS export ────────────────────────────────────────────────────────────
+if (($_GET['export'] ?? '') === 'xls') {
+    $all = $conn->prepare("SELECT wo.*, u.name $from $whereSql ORDER BY wo.id DESC");
+    $all->execute($params);
+    xls_export(
+        'payments-' . date('Y-m-d') . '.xls',
+        ['#', 'Client', 'Amount (₹)', 'Minutes', 'Status', 'Razorpay Order ID', 'Razorpay Payment ID', 'Date'],
+        $all->fetchAll(),
+        fn($r) => [
+            $r['id'],
+            $r['name'] ?? 'Deleted user',
+            number_format((float)$r['amount_inr'], 2),
+            intval($r['minutes']),
+            $r['status'],
+            $r['razorpay_order_id'] ?? '',
+            $r['razorpay_payment_id'] ?? '',
+            fmt_time($r['paid_at'] ?: $r['created_at']),
+        ]
+    );
+}
+
 $todayUtc = gmdate('Y-m-d H:i:s', strtotime('today'));
 $monthUtc = gmdate('Y-m-d H:i:s', strtotime('first day of this month 00:00'));
 $sum = function ($sql) use ($conn) { return (float)$conn->query($sql)->fetchColumn(); };
@@ -78,6 +99,7 @@ admin_header('Payments', 'payments', 'Minute purchases through Razorpay', $mode)
         <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>All</option>
     </select>
     <button class="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700">Filter</button>
+    <?= xls_button() ?>
 </form>
 <?php if (!$orders): ?>
     <p class="px-5 py-10 text-center text-sm text-slate-500">No payments found.</p>
