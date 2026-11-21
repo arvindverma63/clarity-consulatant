@@ -30,10 +30,9 @@ $languages  = trim($_POST['languages']       ?? '');
 // Validate
 $errors = [];
 if (mb_strlen($name) < 2)      $errors[] = 'Full name is required.';
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Valid email is required.';
+if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Valid email address is required.';
 if (!preg_match('/^[6-9]\d{9}$/', $phone))      $errors[] = 'Valid 10-digit Indian mobile number is required.';
 if ($aadhar !== '' && strlen($aadhar) !== 12)   $errors[] = 'Aadhar number must be 12 digits.';
-if ($rate < 1)                                  $errors[] = 'Hourly rate must be at least ₹1.';
 
 if (!empty($errors)) ResponseHelper::error(implode(' ', $errors), 422);
 
