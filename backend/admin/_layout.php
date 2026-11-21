@@ -294,6 +294,7 @@ function icon($name, $cls = 'w-5 h-5') {
         'trash'    => '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
         'package'  => '<line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
         'camera'   => '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+        'phone'    => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.11 10 19.79 19.79 0 0 1 1.07 1.4 2 2 0 0 1 3.07.01h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 7.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16.92z"/>',
     ];
     return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
 }
@@ -301,7 +302,7 @@ function icon($name, $cls = 'w-5 h-5') {
 /** Numbers shown next to menu items: pending payouts and live calls. Missing tables count as 0. */
 function admin_nav_counts() {
     $conn = getAdminDb();
-    $counts = ['payouts' => 0, 'calls' => 0, 'moderation' => 0, 'consultants' => 0];
+    $counts = ['payouts' => 0, 'calls' => 0, 'moderation' => 0, 'consultants' => 0, 'expert_requests' => 0];
     if (!$conn) return $counts;
     try {
         $counts['payouts'] = (int)$conn->query("SELECT COUNT(*) FROM payout_requests WHERE status = 'pending'")->fetchColumn();
@@ -314,6 +315,9 @@ function admin_nav_counts() {
     } catch (Throwable $e) {}
     try {
         $counts['consultants'] = (int)$conn->query("SELECT COUNT(*) FROM consultant_applications WHERE status = 'pending'")->fetchColumn();
+    } catch (Throwable $e) {}
+    try {
+        $counts['expert_requests'] = (int)$conn->query("SELECT COUNT(*) FROM expert_requests WHERE status = 'new'")->fetchColumn();
     } catch (Throwable $e) {}
     return $counts;
 }
@@ -329,6 +333,7 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
     $nav = [
         ['Overview', [
             ['index.php', 'dashboard', 'Dashboard', 'dashboard', null],
+            ['expert_requests.php', 'phone', 'Expert Requests', 'expert_requests', 'expert_requests'],
         ]],
         ['People', [
             ['users.php', 'users', 'Users', 'users', null],

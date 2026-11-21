@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ank Talks — Talk to an Expert, Instantly</title>
+<meta name="description" content="Connect with verified Indian experts in Law, Finance, Health, Tech and more via live video or voice call. First minute free.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & tokens ───────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#14B8A6;--teal-dark:#0F766E;--teal-light:#CCFBF1;
+  --amber:#F59E0B;--red:#EF4444;--green:#10B981;
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface2:#F1F5F9;
+  --border:#E2E8F0;--border2:#CBD5E1;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.12);
+  --radius:14px;--radius-sm:8px;--radius-lg:20px;
+  --max:1180px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+img{max-width:100%;display:block}
+
+/* ── Utilities ─────────────────────────────────────────── */
+.container{max-width:var(--max);margin:0 auto;padding:0 24px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--teal-light);color:var(--teal-dark);font-size:12px;font-weight:700;padding:4px 12px;border-radius:30px;letter-spacing:.4px;text-transform:uppercase}
+.tag svg{width:13px;height:13px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:15px;border:none;border-radius:var(--radius);cursor:pointer;transition:all .18s;white-space:nowrap}
+.btn-primary{background:var(--teal);color:#fff;padding:14px 28px}
+.btn-primary:hover{background:var(--teal-dark);transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--teal);border:2px solid var(--teal);padding:12px 26px}
+.btn-outline:hover{background:var(--teal);color:#fff}
+.btn-lg{font-size:16px;padding:17px 36px}
+.section-title{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.2;letter-spacing:-.5px}
+.section-sub{font-size:16px;color:var(--text2);margin-top:12px;max-width:560px}
+
+/* ── Nav ───────────────────────────────────────────────── */
+nav{position:sticky;top:0;z-index:100;background:rgba(248,250,252,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;color:var(--text)}
+.logo-icon{width:38px;height:38px;background:var(--teal);border-radius:10px;display:grid;place-items:center}
+.logo-icon svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.nav-links{display:flex;align-items:center;gap:32px}
+.nav-links a{font-size:14px;font-weight:600;color:var(--text2);transition:color .15s}
+.nav-links a:hover{color:var(--teal)}
+.nav-cta{display:flex;align-items:center;gap:12px}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.hamburger span{width:22px;height:2px;background:var(--text);border-radius:2px;transition:all .2s}
+
+/* ── Hero ──────────────────────────────────────────────── */
+.hero{padding:80px 0 64px;overflow:hidden;position:relative}
+.hero::before{content:'';position:absolute;top:-120px;right:-80px;width:600px;height:600px;background:radial-gradient(circle,rgba(20,184,166,.12) 0%,transparent 70%);pointer-events:none}
+.hero-inner{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.hero-eyebrow{margin-bottom:20px}
+.hero h1{font-size:clamp(34px,5vw,56px);font-weight:900;line-height:1.1;letter-spacing:-.8px;margin-bottom:20px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero-desc{font-size:17px;color:var(--text2);line-height:1.7;margin-bottom:36px;max-width:460px}
+.hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hero-trust{display:flex;align-items:center;gap:10px;margin-top:24px;font-size:13px;color:var(--text3)}
+.hero-trust-avatars{display:flex}
+.avatar-stack{width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:var(--surface2);margin-left:-8px;overflow:hidden;font-size:11px;font-weight:700;display:grid;place-items:center;color:var(--teal-dark)}
+.avatar-stack:first-child{margin-left:0}
+.hero-visual{position:relative}
+.hero-card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);overflow:hidden}
+.call-preview{background:linear-gradient(135deg,#0B0F19 0%,#161F30 100%);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:28px;aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.call-preview-label{position:absolute;top:16px;left:16px;background:rgba(239,68,68,.9);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:30px;letter-spacing:.4px;display:flex;align-items:center;gap:5px}
+.call-preview-label::before{content:'';width:7px;height:7px;background:#fff;border-radius:50%;animation:pulse 1.4s infinite}
+.call-preview-timer{position:absolute;top:16px;right:16px;color:rgba(255,255,255,.7);font-size:12px;font-variant-numeric:tabular-nums;font-weight:600}
+.participant-row{display:flex;justify-content:center;gap:16px}
+.participant{text-align:center}
+.participant-avatar{width:72px;height:72px;border-radius:50%;border:3px solid rgba(20,184,166,.5);background:linear-gradient(135deg,#1a2744,#283548);display:grid;place-items:center;margin:0 auto 8px;font-size:22px}
+.participant-name{color:rgba(255,255,255,.85);font-size:12px;font-weight:600}
+.participant-role{color:var(--teal);font-size:10px;font-weight:600}
+.call-controls-preview{display:flex;justify-content:center;gap:14px;padding:0 20px 10px}
+.ctrl-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:17px}
+.ctrl-muted{background:rgba(255,255,255,.1)}
+.ctrl-end{background:var(--red)}
+.call-card-footer{padding:18px 20px}
+.expert-info{display:flex;align-items:center;gap:14px}
+.expert-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.expert-name{font-weight:700;font-size:14px;margin-bottom:2px}
+.expert-title{font-size:12px;color:var(--text2);margin-bottom:4px}
+.stars{display:flex;gap:2px}
+.star{color:var(--amber);font-size:12px}
+.badge-row{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--surface2);color:var(--text2)}
+.badge-teal{background:var(--teal-light);color:var(--teal-dark)}
+/* Floating cards */
+.float-card{position:absolute;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:14px 18px;animation:floatY 4s ease-in-out infinite}
+.float-card-1{top:-16px;right:-20px;animation-delay:0s}
+.float-card-2{bottom:60px;left:-28px;animation-delay:1.6s}
+.float-card-label{font-size:11px;color:var(--text3);font-weight:600;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.float-card-value{font-size:16px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px}
+.float-dot{width:8px;height:8px;background:var(--green);border-radius:50%}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── Stats bar ─────────────────────────────────────────── */
+.stats-bar{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:36px 0}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.stat-item{text-align:center;padding:0 20px;border-right:1px solid var(--border)}
+.stat-item:last-child{border-right:none}
+.stat-num{font-size:32px;font-weight:900;color:var(--text);letter-spacing:-1px}
+.stat-label{font-size:13px;color:var(--text2);margin-top:3px;font-weight:500}
+
+/* ── How it works ──────────────────────────────────────── */
+.how{padding:96px 0}
+.how-header{text-align:center;margin-bottom:64px}
+.how-header .section-sub{margin:12px auto 0}
+.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;position:relative}
+.steps-grid::before{content:'';position:absolute;top:40px;left:calc(16.6% + 24px);right:calc(16.6% + 24px);height:2px;background:repeating-linear-gradient(90deg,var(--teal) 0,var(--teal) 8px,transparent 8px,transparent 16px)}
+.step-card{background:#fff;border-radius:var(--radius-lg);padding:32px 28px;box-shadow:var(--shadow);border:1px solid var(--border);text-align:center;position:relative}
+.step-num{width:48px;height:48px;border-radius:50%;background:var(--teal);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;margin:0 auto 20px;position:relative;z-index:1}
+.step-icon{font-size:28px;margin-bottom:16px}
+.step-title{font-size:17px;font-weight:700;margin-bottom:8px}
+.step-desc{font-size:14px;color:var(--text2);line-height:1.6}
+
+/* ── Features ──────────────────────────────────────────── */
+.features{padding:96px 0;background:var(--surface2)}
+.features-header{margin-bottom:56px}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feat-card{background:#fff;border-radius:var(--radius-lg);padding:30px 26px;border:1px solid var(--border);transition:box-shadow .2s,transform .2s}
+.feat-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px)}
+.feat-icon-wrap{width:52px;height:52px;border-radius:var(--radius);background:var(--teal-light);display:grid;place-items:center;margin-bottom:18px}
+.feat-icon-wrap svg{width:24px;height:24px;stroke:var(--teal-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.feat-desc{font-size:14px;color:var(--text2);line-height:1.6}
+
+/* ── Categories ────────────────────────────────────────── */
+.categories{padding:96px 0}
+.categories-header{text-align:center;margin-bottom:56px}
+.cat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.cat-card{background:#fff;border-radius:var(--radius-lg);padding:28px 20px;text-align:center;border:1px solid var(--border);cursor:pointer;transition:all .2s}
+.cat-card:hover{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-light)}
+.cat-emoji{font-size:30px;margin-bottom:12px}
+.cat-name{font-size:14px;font-weight:700;margin-bottom:4px}
+.cat-count{font-size:12px;color:var(--text3)}
+
+/* ── Expert request ────────────────────────────────────── */
+.request-section{padding:96px 0;background:linear-gradient(135deg,#F0FDFA 0%,#F8FAFC 100%)}
+.request-inner{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
+.request-left h2{font-size:clamp(26px,3.5vw,38px);font-weight:800;letter-spacing:-.5px;margin:16px 0 14px}
+.request-left p{font-size:15px;color:var(--text2);line-height:1.7;margin-bottom:32px}
+.request-features{display:flex;flex-direction:column;gap:14px}
+.req-feat{display:flex;align-items:flex-start;gap:14px}
+.req-feat-icon{width:36px;height:36px;border-radius:var(--radius-sm);background:var(--teal-light);display:grid;place-items:center;flex-shrink:0;margin-top:2px}
+.req-feat-icon svg{width:16px;height:16px;stroke:var(--teal-dark);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.req-feat-title{font-size:14px;font-weight:700;margin-bottom:2px}
+.req-feat-desc{font-size:13px;color:var(--text2)}
+/* Form */
+.request-form{background:#fff;border-radius:var(--radius-lg);padding:36px;box-shadow:var(--shadow-lg);border:1px solid var(--border)}
+.form-title{font-size:20px;font-weight:800;margin-bottom:4px}
+.form-subtitle{font-size:13px;color:var(--text2);margin-bottom:28px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:7px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:13px 16px;border:1.5px solid var(--border);border-radius:var(--radius);font-family:'Inter',sans-serif;font-size:14px;color:var(--text);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(20,184,166,.12)}
+.form-group textarea{resize:vertical;min-height:90px;line-height:1.5}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-submit{width:100%;padding:16px;background:var(--teal);color:#fff;border:none;border-radius:var(--radius);font-family:'Inter',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:background .18s;display:flex;align-items:center;justify-content:center;gap:8px}
+.form-submit:hover{background:var(--teal-dark)}
+.form-submit:disabled{opacity:.6;cursor:not-allowed}
+.form-note{text-align:center;font-size:12px;color:var(--text3);margin-top:12px}
+.form-success{display:none;text-align:center;padding:28px 0}
+.form-success-icon{width:64px;height:64px;border-radius:50%;background:var(--teal-light);display:grid;place-items:center;margin:0 auto 16px;font-size:28px}
+.form-success h3{font-size:18px;font-weight:800;margin-bottom:8px}
+.form-success p{font-size:14px;color:var(--text2);line-height:1.6}
+
+/* ── Testimonials ──────────────────────────────────────── */
+.testimonials{padding:96px 0;background:#fff}
+.testimonials-header{text-align:center;margin-bottom:56px}
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.testi-card{background:var(--surface2);border-radius:var(--radius-lg);padding:28px;border:1px solid var(--border)}
+.testi-stars{display:flex;gap:3px;margin-bottom:14px}
+.testi-text{font-size:14px;color:var(--text);line-height:1.7;margin-bottom:20px;font-style:italic}
+.testi-author{display:flex;align-items:center;gap:12px}
+.testi-avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:grid;place-items:center;color:#fff;font-size:14px;font-weight:700;flex-shrink:0}
+.testi-name{font-size:14px;font-weight:700}
+.testi-loc{font-size:12px;color:var(--text3)}
+
+/* ── CTA Banner ────────────────────────────────────────── */
+.cta-banner{padding:80px 0;background:linear-gradient(135deg,#0F766E 0%,#14B8A6 100%)}
+.cta-inner{text-align:center;color:#fff}
+.cta-inner h2{font-size:clamp(28px,4vw,44px);font-weight:900;letter-spacing:-.5px;margin-bottom:14px}
+.cta-inner p{font-size:16px;opacity:.85;margin-bottom:36px}
+.cta-actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.btn-white{background:#fff;color:var(--teal-dark);padding:16px 36px;font-size:16px;font-weight:800;border-radius:var(--radius)}
+.btn-white:hover{background:#F0FDFA}
+.btn-ghost-white{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);padding:14px 34px;font-size:15px;font-weight:700;border-radius:var(--radius)}
+.btn-ghost-white:hover{background:rgba(255,255,255,.1)}
+
+/* ── Footer ────────────────────────────────────────────── */
+footer{background:#0F172A;color:#94A3B8;padding:56px 0 32px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:48px}
+.footer-brand .logo{color:#fff;margin-bottom:14px}
+.footer-brand p{font-size:14px;line-height:1.7;max-width:280px}
+.footer-col h4{color:#fff;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+.footer-col ul li a{font-size:14px;color:#94A3B8;transition:color .15s}
+.footer-col ul li a:hover{color:var(--teal)}
+.footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:24px;border-top:1px solid #1E293B;font-size:13px}
+.footer-links{display:flex;gap:20px}
+.footer-links a{color:#64748B;transition:color .15s}
+.footer-links a:hover{color:var(--teal)}
+
+/* ── Toast ─────────────────────────────────────────────── */
+#toast{position:fixed;bottom:28px;right:28px;background:#0F172A;color:#fff;padding:14px 22px;border-radius:var(--radius);font-size:14px;font-weight:600;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;z-index:999;display:flex;align-items:center;gap:10px}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast.error{background:var(--red)}
+#toast.success{background:var(--green)}
+
+/* ── Responsive ────────────────────────────────────────── */
+@media(max-width:1024px){
+  .hero-inner{grid-template-columns:1fr;gap:48px}
+  .hero-visual{max-width:480px;margin:0 auto}
+  .steps-grid::before{display:none}
+  .cat-grid{grid-template-columns:repeat(3,1fr)}
+  .footer-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:768px){
+  .nav-links,.nav-cta{display:none}
+  .hamburger{display:flex}
+  .stats-grid{grid-template-columns:repeat(2,1fr);gap:24px}
+  .stat-item{border-right:none;border-bottom:1px solid var(--border);padding-bottom:24px}
+  .stat-item:nth-child(odd){border-right:1px solid var(--border)}
+  .stat-item:last-child,.stat-item:nth-last-child(2){border-bottom:none}
+  .steps-grid{grid-template-columns:1fr;gap:20px}
+  .features-grid{grid-template-columns:1fr}
+  .cat-grid{grid-template-columns:repeat(2,1fr)}
+  .request-inner{grid-template-columns:1fr;gap:40px}
+  .testi-grid{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr}
+  .footer-bottom{flex-direction:column;gap:16px;text-align:center}
+  .form-row{grid-template-columns:1fr}
+  .float-card{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Nav ────────────────────────────────────────────── -->
+<nav>
+  <div class="container">
+    <div class="nav-inner">
+      <a href="#" class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+        </div>
+        Ank Talks
+      </a>
+      <div class="nav-links">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#features">Features</a>
+        <a href="#categories">Experts</a>
+        <a href="#request">Book an Expert</a>
+      </div>
+      <div class="nav-cta">
+        <a href="#request" class="btn btn-primary" style="font-size:14px;padding:11px 22px">Talk to an Expert</a>
+      </div>
+      <div class="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────── -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <span class="tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            Live Expert Calls
+          </span>
+        </div>
+        <h1>Talk to a Verified Expert,<br><em>Right Now</em></h1>
+        <p class="hero-desc">Get real answers from certified doctors, lawyers, CAs, tech pros and more — via HD video or voice call. No waiting rooms. No appointments.</p>
+        <div class="hero-actions">
+          <a href="#request" class="btn btn-primary btn-lg">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            Request an Expert
+          </a>
+          <a href="#how-it-works" class="btn btn-outline btn-lg">See How It Works</a>
+        </div>
+        <div class="hero-trust">
+          <div class="hero-trust-avatars">
+            <div class="avatar-stack">P</div>
+            <div class="avatar-stack">R</div>
+            <div class="avatar-stack">S</div>
+            <div class="avatar-stack">+</div>
+          </div>
+          <span>Trusted by <strong>12,000+</strong> users across India</span>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-card">
+          <div class="call-preview">
+            <div class="call-preview-label">● LIVE</div>
+            <div class="call-preview-timer">12:47</div>
+            <div class="participant-row">
+              <div class="participant">
+                <div class="participant-avatar">👤</div>
+                <div class="participant-name">You</div>
+                <div class="participant-role">Client</div>
+              </div>
+              <div class="participant">
+                <div class="participant-avatar">⚖️</div>
+                <div class="participant-name">Adv. Sharma</div>
+                <div class="participant-role" style="color:#F59E0B">Legal Expert</div>
+              </div>
+            </div>
+            <div class="call-controls-preview">
+              <div class="ctrl-btn ctrl-muted">🎤</div>
+              <div class="ctrl-btn ctrl-muted">📹</div>
+              <div class="ctrl-btn ctrl-end">📵</div>
+              <div class="ctrl-btn ctrl-muted">💬</div>
+            </div>
+          </div>
+          <div class="call-card-footer">
+            <div class="expert-info">
+              <div class="expert-avatar">⚖️</div>
+              <div>
+                <div class="expert-name">Adv. Meera Sharma</div>
+                <div class="expert-title">Senior Legal Advisor · Delhi HC</div>
+                <div class="stars">
+                  <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                  <span style="font-size:12px;color:#94A3B8;margin-left:5px">4.9 (312 calls)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="float-card float-card-1">
+          <div class="float-card-label">Experts Online</div>
+          <div class="float-card-value"><span class="float-dot"></span>248 Available</div>
+        </div>
+        <div class="float-card float-card-2">
+          <div class="float-card-label">Avg. Wait Time</div>
+          <div class="float-card-value">⚡ &lt; 90 sec</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Stats ───────────────────────────────────────────── -->
+<div class="stats-bar">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item"><div class="stat-num">12K+</div><div class="stat-label">Happy Users</div></div>
+      <div class="stat-item"><div class="stat-num">500+</div><div class="stat-label">Verified Experts</div></div>
+      <div class="stat-item"><div class="stat-num">4.8★</div><div class="stat-label">Average Rating</div></div>
+      <div class="stat-item"><div class="stat-num">95%</div><div class="stat-label">Issues Resolved</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── How It Works ────────────────────────────────────── -->
+<section class="how" id="how-it-works">
+  <div class="container">
+    <div class="how-header">
+      <div class="tag" style="margin:0 auto 16px">Simple Process</div>
+      <h2 class="section-title">Get Help in 3 Steps</h2>
+      <p class="section-sub" style="margin:12px auto 0">From question to call in under 2 minutes — no sign-up required to browse.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-icon">🔍</div>
+        <div class="step-title">Pick Your Expert</div>
+        <p class="step-desc">Browse verified experts by category, rating and language. See real reviews from actual clients.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-icon">📲</div>
+        <div class="step-title">Connect Instantly</div>
+        <p class="step-desc">Tap to call — the expert joins in seconds. HD video or voice, fully encrypted end-to-end.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-icon">✅</div>
+        <div class="step-title">Get Your Answer</div>
+        <p class="step-desc">Get clear, actionable advice. Pay only for time used. First minute is always free.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ───────────────────────────────────────── -->
+<section class="features" id="features">
+  <div class="container">
+    <div class="features-header">
+      <div class="tag" style="margin-bottom:16px">Platform Features</div>
+      <h2 class="section-title">Built for Real Conversations</h2>
+      <p class="section-sub">Every feature designed to make your expert call smooth, safe and productive.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card">
+        <div class="feat-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+        <div class="feat-title">HD Video &amp; Voice Calls</div>
+        <p class="feat-desc">Crystal-clear WebRTC video with adaptive bitrate. Switch to audio-only on slow connections seamlessly.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon-wrap">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div class="feat-title">End-to-End Encrypted</div>
+        <p class="feat-desc">Your conversations are private. All calls use DTLS-SRTP encryption — no recordings without consent.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+        </div>
+        <div class="feat-title">KYC-Verified Experts</div>
+        <p class="feat-desc">Every expert is ID-verified with Aadhar and credentials checked before they can take calls.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <div class="feat-title">Ratings &amp; Reviews</div>
+        <p class="feat-desc">Every call ends with a rating. Transparent reviews help you choose the right expert every time.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon-wrap">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <div class="feat-title">Pay Per Minute</div>
+        <p class="feat-desc">No subscriptions. Pay only for the time you actually use. Wallet-based with instant top-up via UPI.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="feat-title">Multi-Language Support</div>
+        <p class="feat-desc">Consult in Hindi, English, Tamil, Telugu, Bengali and more. Filter experts by language spoken.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Expert Categories ───────────────────────────────── -->
+<section class="categories" id="categories">
+  <div class="container">
+    <div class="categories-header">
+      <div class="tag" style="margin:0 auto 16px">Expert Categories</div>
+      <h2 class="section-title">Find the Right Expert</h2>
+      <p class="section-sub" style="margin:12px auto 0">From everyday questions to complex professional advice — we have verified experts across every domain.</p>
+    </div>
+    <div class="cat-grid">
+      <div class="cat-card" onclick="selectCategory('Legal')">
+        <div class="cat-emoji">⚖️</div>
+        <div class="cat-name">Legal</div>
+        <div class="cat-count">60+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Healthcare')">
+        <div class="cat-emoji">🩺</div>
+        <div class="cat-name">Healthcare</div>
+        <div class="cat-count">80+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Finance')">
+        <div class="cat-emoji">📊</div>
+        <div class="cat-name">Finance &amp; CA</div>
+        <div class="cat-count">55+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Technology')">
+        <div class="cat-emoji">💻</div>
+        <div class="cat-name">Technology</div>
+        <div class="cat-count">70+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Career')">
+        <div class="cat-emoji">🎯</div>
+        <div class="cat-name">Career</div>
+        <div class="cat-count">45+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Business')">
+        <div class="cat-emoji">🏢</div>
+        <div class="cat-name">Business</div>
+        <div class="cat-count">40+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Education')">
+        <div class="cat-emoji">📚</div>
+        <div class="cat-name">Education</div>
+        <div class="cat-count">35+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Fitness')">
+        <div class="cat-emoji">💪</div>
+        <div class="cat-name">Fitness</div>
+        <div class="cat-count">30+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Astrology')">
+        <div class="cat-emoji">🔭</div>
+        <div class="cat-name">Astrology</div>
+        <div class="cat-count">25+ Experts</div>
+      </div>
+      <div class="cat-card" onclick="selectCategory('Other')">
+        <div class="cat-emoji">✨</div>
+        <div class="cat-name">Other</div>
+        <div class="cat-count">50+ Experts</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Request Expert Form ─────────────────────────────── -->
+<section class="request-section" id="request">
+  <div class="container">
+    <div class="request-inner">
+      <div class="request-left">
+        <div class="tag" style="margin-bottom:16px">Request an Expert</div>
+        <h2>Describe Your Problem.<br>We'll Find Your Expert.</h2>
+        <p>Not sure which expert to call? Tell us your issue and preferred time — we'll match you with the best available expert and schedule your call within hours.</p>
+        <div class="request-features">
+          <div class="req-feat">
+            <div class="req-feat-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div class="req-feat-title">Verified &amp; Safe</div>
+              <div class="req-feat-desc">Your details are private. Experts never see your contact info until you approve.</div>
+            </div>
+          </div>
+          <div class="req-feat">
+            <div class="req-feat-icon">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <div>
+              <div class="req-feat-title">Response Within 2 Hours</div>
+              <div class="req-feat-desc">Our team reviews every request and confirms a matched expert before your slot.</div>
+            </div>
+          </div>
+          <div class="req-feat">
+            <div class="req-feat-icon">
+              <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+            </div>
+            <div>
+              <div class="req-feat-title">No App Required</div>
+              <div class="req-feat-desc">We send a call link over WhatsApp or SMS — no download needed for your first session.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="request-form" id="request-form-wrap">
+        <h3 class="form-title">Book a Consultation</h3>
+        <p class="form-subtitle">Fill in your details and we'll get back to you within 2 hours.</p>
+        <form id="expert-request-form" onsubmit="submitRequest(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Your Name *</label>
+              <input type="text" id="req-name" placeholder="Rahul Verma" required>
+            </div>
+            <div class="form-group">
+              <label>Mobile Number *</label>
+              <input type="tel" id="req-phone" placeholder="9876543210" maxlength="10" pattern="[6-9][0-9]{9}" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="req-email" placeholder="rahul@example.com">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Expert Category *</label>
+              <select id="req-category" required>
+                <option value="">Select category</option>
+                <option value="Legal">Legal</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Finance">Finance &amp; CA</option>
+                <option value="Technology">Technology</option>
+                <option value="Career">Career</option>
+                <option value="Business">Business</option>
+                <option value="Education">Education</option>
+                <option value="Fitness">Fitness</option>
+                <option value="Astrology">Astrology</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Preferred Language</label>
+              <select id="req-language">
+                <option value="">Any language</option>
+                <option value="Hindi">Hindi</option>
+                <option value="English">English</option>
+                <option value="Tamil">Tamil</option>
+                <option value="Telugu">Telugu</option>
+                <option value="Bengali">Bengali</option>
+                <option value="Marathi">Marathi</option>
+                <option value="Gujarati">Gujarati</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Describe Your Issue *</label>
+            <textarea id="req-message" placeholder="Briefly describe what you need help with…" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Preferred Time Slot</label>
+            <select id="req-slot">
+              <option value="">Anytime (ASAP)</option>
+              <option value="Morning (9am–12pm)">Morning (9am–12pm)</option>
+              <option value="Afternoon (12pm–5pm)">Afternoon (12pm–5pm)</option>
+              <option value="Evening (5pm–9pm)">Evening (5pm–9pm)</option>
+            </select>
+          </div>
+          <button type="submit" class="form-submit" id="req-btn">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Send Request
+          </button>
+          <p class="form-note">🔒 Your details are never shared without your permission.</p>
+        </form>
+        <div class="form-success" id="form-success">
+          <div class="form-success-icon">✅</div>
+          <h3>Request Received!</h3>
+          <p>We'll match you with an expert and reach out via WhatsApp or call within 2 hours. Keep your phone handy.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Testimonials ────────────────────────────────────── -->
+<section class="testimonials">
+  <div class="container">
+    <div class="testimonials-header">
+      <div class="tag" style="margin:0 auto 16px">What Users Say</div>
+      <h2 class="section-title">Real People. Real Results.</h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"Got connected to a tax consultant in under a minute. Saved me ₹40,000 in wrong filing. Absolutely worth every rupee."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">P</div>
+          <div>
+            <div class="testi-name">Priya Nair</div>
+            <div class="testi-loc">Kochi, Kerala · Finance</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"The doctor explained my child's symptoms clearly and told me exactly when to rush to hospital. App works perfectly, even on 4G."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">R</div>
+          <div>
+            <div class="testi-name">Rohit Mehta</div>
+            <div class="testi-loc">Lucknow, UP · Healthcare</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"I had a legal notice situation at 11pm. Called a lawyer through Ank Talks and had a plan by midnight. This app is a lifesaver."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">S</div>
+          <div>
+            <div class="testi-name">Sneha Sharma</div>
+            <div class="testi-loc">Delhi · Legal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA Banner ──────────────────────────────────────── -->
+<section class="cta-banner">
+  <div class="container">
+    <div class="cta-inner">
+      <h2>Your First Minute is Free</h2>
+      <p>500+ verified experts available right now. No commitment, no subscription.</p>
+      <div class="cta-actions">
+        <a href="#request" class="btn btn-white">Book a Consultation</a>
+        <a href="#how-it-works" class="btn btn-ghost-white">Learn More</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ──────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#" class="logo">
+          <div class="logo-icon"><svg viewBox="0 0 24 24" fill="white" stroke="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg></div>
+          Ank Talks
+        </a>
+        <p>India's most trusted expert calling platform. Connect with verified professionals instantly — from anywhere.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#categories">Expert Categories</a></li>
+          <li><a href="#request">Book Consultation</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Experts</h4>
+        <ul>
+          <li><a href="#request">Join as an Expert</a></li>
+          <li><a href="#categories">Legal</a></li>
+          <li><a href="#categories">Healthcare</a></li>
+          <li><a href="#categories">Finance</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About Us</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 Ank Talks. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+const API_BASE = 'https://darkorange-mink-211762.hostingersite.com/backend';
+
+// ── Toast ──────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = '', 3200);
+}
+
+// ── Category click → prefill form ──────────────────────
+function selectCategory(cat) {
+  document.getElementById('req-category').value = cat;
+  document.getElementById('request').scrollIntoView({behavior:'smooth'});
+}
+
+// ── Form submit ─────────────────────────────────────────
+async function submitRequest(e) {
+  e.preventDefault();
+  const btn = document.getElementById('req-btn');
+  const name     = document.getElementById('req-name').value.trim();
+  const phone    = document.getElementById('req-phone').value.trim();
+  const email    = document.getElementById('req-email').value.trim();
+  const category = document.getElementById('req-category').value;
+  const language = document.getElementById('req-language').value;
+  const message  = document.getElementById('req-message').value.trim();
+  const slot     = document.getElementById('req-slot').value;
+
+  if (!name || !phone || !category || !message) {
+    showToast('Please fill all required fields.', 'error');
+    return;
+  }
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    showToast('Enter a valid 10-digit mobile number.', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Sending…';
+
+  try {
+    const res = await fetch(`${API_BASE}/api/website/request_expert.php`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, phone, email, category, language, message, preferred_slot: slot})
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('expert-request-form').style.display = 'none';
+      document.getElementById('form-success').style.display = 'block';
+    } else {
+      showToast(data.message || 'Something went wrong. Please try again.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send Request';
+    }
+  } catch {
+    showToast('Network error. Please check your connection.', 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send Request';
+  }
+}
+
+// ── Mobile menu (stub) ──────────────────────────────────
+function toggleMenu() {
+  // minimal mobile nav — could expand to a drawer
+  const links = document.querySelector('.nav-links');
+  if (!links._open) {
+    links.style.cssText = 'display:flex;flex-direction:column;position:fixed;top:68px;left:0;right:0;background:#fff;padding:24px;gap:16px;border-bottom:1px solid #E2E8F0;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.08)';
+    links._open = true;
+  } else {
+    links.style.cssText = 'display:none';
+    links._open = false;
+  }
+}
+
+// Close mobile menu on link click
+document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => {
+  const links = document.querySelector('.nav-links');
+  if (links._open) { links.style.cssText = 'display:none'; links._open = false; }
+}));
+
+// ── Animate on scroll ───────────────────────────────────
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.style.opacity='1'; e.target.style.transform='translateY(0)'; }
+  });
+}, {threshold:.12});
+
+document.querySelectorAll('.step-card,.feat-card,.cat-card,.testi-card').forEach(el => {
+  el.style.cssText += ';opacity:0;transform:translateY(20px);transition:opacity .4s,transform .4s';
+  obs.observe(el);
+});
+</script>
+</body>
+</html>
