@@ -301,7 +301,7 @@ function icon($name, $cls = 'w-5 h-5') {
 /** Numbers shown next to menu items: pending payouts and live calls. Missing tables count as 0. */
 function admin_nav_counts() {
     $conn = getAdminDb();
-    $counts = ['payouts' => 0, 'calls' => 0, 'moderation' => 0];
+    $counts = ['payouts' => 0, 'calls' => 0, 'moderation' => 0, 'consultants' => 0];
     if (!$conn) return $counts;
     try {
         $counts['payouts'] = (int)$conn->query("SELECT COUNT(*) FROM payout_requests WHERE status = 'pending'")->fetchColumn();
@@ -311,6 +311,9 @@ function admin_nav_counts() {
     } catch (Throwable $e) {}
     try {
         $counts['moderation'] = (int)$conn->query("SELECT COUNT(*) FROM moderation_reports WHERE status = 'pending'")->fetchColumn();
+    } catch (Throwable $e) {}
+    try {
+        $counts['consultants'] = (int)$conn->query("SELECT COUNT(*) FROM consultant_applications WHERE status = 'pending'")->fetchColumn();
     } catch (Throwable $e) {}
     return $counts;
 }
@@ -329,7 +332,7 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
         ]],
         ['People', [
             ['users.php', 'users', 'Users', 'users', null],
-            ['consultants.php', 'consultant', 'Consultants', 'consultants', null],
+            ['consultants.php', 'consultant', 'Consultants', 'consultants', 'consultants'],
         ]],
         ['Monitoring', [
             ['threads.php', 'thread', 'Threads', 'threads', null],

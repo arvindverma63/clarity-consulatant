@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../widgets/clarity_logo.dart';
 import '../widgets/google_sign_in_button.dart';
 import 'main_shell_screen.dart';
+import 'consultant_registration_screen.dart';
 
 /// Consultant sign-in: Google (and mobile number + SMS code when enabled). Only a Gmail or
 /// number that Ank Talks has linked to a consultant account can sign in.
@@ -259,22 +260,38 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ],
 
-            const SizedBox(height: AppSpacing.xxl),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(color: AppConstants.background, borderRadius: AppRadius.mdAll),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.info_outline_rounded, size: 20, color: AppConstants.textSecondary),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      'Want to join Ank Talks as an expert, or need to change your Gmail? Contact the Ank Talks team to set up your account.',
-                      style: textTheme.bodySmall?.copyWith(height: 1.4),
+            const SizedBox(height: AppSpacing.xl),
+            // Register CTA
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConsultantRegistrationScreen())),
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [AppConstants.primary.withValues(alpha: 0.12), AppConstants.primaryDark.withValues(alpha: 0.06)]),
+                  borderRadius: AppRadius.mdAll,
+                  border: Border.all(color: AppConstants.primary.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(color: AppConstants.primary.withValues(alpha: 0.2), shape: BoxShape.circle),
+                      child: const Icon(Icons.person_add_alt_1_rounded, color: AppConstants.primary, size: 20),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('New expert? Apply here', style: TextStyle(color: AppConstants.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+                          const SizedBox(height: 2),
+                          Text('Submit your application — approval takes 24–48 hrs', style: textTheme.bodySmall?.copyWith(height: 1.4)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: AppConstants.primary, size: 20),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
