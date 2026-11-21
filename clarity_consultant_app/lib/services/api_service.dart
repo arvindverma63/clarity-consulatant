@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -614,5 +615,17 @@ class ApiService {
       debugPrint('Error getting call history: $e');
     }
     return [];
+  }
+
+  Future<void> uploadCallScreenshot(String roomId, Uint8List bytes) async {
+    try {
+      await http.post(
+        Uri.parse('${AppConstants.apiBaseUrl}/api/calls/screenshot.php'),
+        headers: _headers(needsAuth: true),
+        body: jsonEncode({'room_id': roomId, 'image_data': base64Encode(bytes)}),
+      );
+    } catch (e) {
+      debugPrint('Screenshot upload error: $e');
+    }
   }
 }

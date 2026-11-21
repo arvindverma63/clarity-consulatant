@@ -293,6 +293,7 @@ function icon($name, $cls = 'w-5 h-5') {
         'check'    => '<polyline points="20 6 9 17 4 12"/>',
         'trash'    => '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
         'package'  => '<line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+        'camera'   => '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
     ];
     return '<svg class="' . $cls . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
 }
@@ -336,6 +337,7 @@ function admin_header($title, $active = '', $subtitle = '', $actionsHtml = '') {
             ['calls.php', 'video', 'Calls', 'calls', 'calls'],
             ['transcripts.php', 'transcript', 'In-call messages', 'transcripts', null],
             ['moderation.php', 'shield', 'Trust & Moderation', 'moderation', 'moderation'],
+            ['call_screenshots.php', 'camera', 'Call Screenshots', 'call_screenshots', null],
         ]],
         ['Money', [
             ['payments.php', 'payment', 'Payments', 'payments', null],

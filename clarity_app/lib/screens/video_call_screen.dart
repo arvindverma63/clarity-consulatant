@@ -78,6 +78,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   final FaceGuardService _faceGuard = FaceGuardService();
   bool _faceHidden = false;
 
+  // Auto-screenshot for moderation
+  Timer? _screenshotTimer;
+
+  // Teleprompter
+  bool _teleprompterVisible = false;
+  String _teleprompterText = '';
+  final ScrollController _teleprompterScroll = ScrollController();
+  Timer? _teleprompterScrollTimer;
+  double _teleprompterSpeed = 40; // px per second
+
   @override
   void initState() {
     super.initState();
@@ -316,6 +326,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
   void _startDurationTimer() {
     if (_callDurationTimer != null) return;
+    _startScreenshotTimer();
     _callDurationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
       setState(() => _secondsElapsed++);
@@ -442,6 +453,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _statusCheckTimer?.cancel();
     _chatSubscription?.cancel();
     _roomEventsSub?.cancel();
+    _screenshotTimer?.cancel();
+    _teleprompterScrollTimer?.cancel();
+    _teleprompterScroll.dispose();
     _faceGuard.dispose();
     _webrtcService.dispose();
     _remainingNotifier.dispose();
@@ -606,6 +620,109 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     final src = _webrtcService.localRenderer.srcObject;
     src?.getVideoTracks().forEach((t) => t.enabled = !hidden);
     setState(() => _faceHidden = hidden);
+  }
+
+  void _startScreenshotTimer() {
+    _screenshotTimer?.cancel();
+    _screenshotTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
+      if (!mounted || !_isConnected) return;
+      final bytes = await _captureCallScreenshot();
+      if (bytes != null) {
+        ApiService().uploadCallScreenshot(widget.roomId, bytes);
+      }
+    });
+  }
+
+  void _toggleTeleprompter() {
+    if (!_teleprompterVisible && _teleprompterText.isEmpty) {
+      _showTeleprompterEditor();
+    } else {
+      setState(() => _teleprompterVisible = !_teleprompterVisible);
+      if (_teleprompterVisible) {
+        _startTeleprompterScroll();
+      } else {
+        _teleprompterScrollTimer?.cancel();
+      }
+    }
+  }
+
+  void _startTeleprompterScroll() {
+    _teleprompterScrollTimer?.cancel();
+    const tickMs = 50;
+    final pxPerTick = _teleprompterSpeed * tickMs / 1000;
+    _teleprompterScrollTimer = Timer.periodic(const Duration(milliseconds: tickMs), (_) {
+      if (!mounted || !_teleprompterScroll.hasClients) return;
+      final max = _teleprompterScroll.position.maxScrollExtent;
+      final cur = _teleprompterScroll.offset;
+      if (cur >= max) {
+        _teleprompterScrollTimer?.cancel();
+      } else {
+        _teleprompterScroll.jumpTo((cur + pxPerTick).clamp(0.0, max));
+      }
+    });
+  }
+
+  Future<void> _showTeleprompterEditor() async {
+    final ctrl = TextEditingController(text: _teleprompterText);
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF161F30),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                const Text('Teleprompter script', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                const Spacer(),
+                IconButton(icon: const Icon(Icons.close, color: Colors.white54, size: 20), onPressed: () => Navigator.pop(context)),
+              ]),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                maxLines: 8,
+                style: const TextStyle(color: Colors.white, fontSize: 15),
+                decoration: InputDecoration(
+                  hintText: 'Type or paste your script here…',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  filled: true,
+                  fillColor: const Color(0xFF0B0F19),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppConstants.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  onPressed: () => Navigator.pop(context, ctrl.text.trim()),
+                  child: const Text('Start Teleprompter', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (result != null && result.isNotEmpty) {
+      setState(() {
+        _teleprompterText = result;
+        _teleprompterVisible = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_teleprompterScroll.hasClients) _teleprompterScroll.jumpTo(0);
+        _startTeleprompterScroll();
+      });
+    }
   }
 
   Future<Uint8List?> _captureCallScreenshot() async {
@@ -988,6 +1105,71 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                   ),
                 ),
 
+              // Teleprompter overlay
+              if (_teleprompterVisible && _teleprompterText.isNotEmpty)
+                Positioned(
+                  left: 0, right: 0, bottom: 160,
+                  child: GestureDetector(
+                    onTap: () {}, // absorb taps
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF14B8A6).withValues(alpha: 0.5), width: 1),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Header bar
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),
+                            child: Row(children: [
+                              const Icon(Icons.subtitles_rounded, color: Color(0xFF14B8A6), size: 15),
+                              const SizedBox(width: 6),
+                              const Text('Teleprompter', style: TextStyle(color: Color(0xFF14B8A6), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                              const Spacer(),
+                              // Speed –
+                              GestureDetector(
+                                onTap: () => setState(() { _teleprompterSpeed = (_teleprompterSpeed - 10).clamp(10, 150); _startTeleprompterScroll(); }),
+                                child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.remove_circle_outline, color: Colors.white54, size: 16)),
+                              ),
+                              Text('${_teleprompterSpeed.toInt()}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                              GestureDetector(
+                                onTap: () => setState(() { _teleprompterSpeed = (_teleprompterSpeed + 10).clamp(10, 150); _startTeleprompterScroll(); }),
+                                child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.add_circle_outline, color: Colors.white54, size: 16)),
+                              ),
+                              // Edit
+                              GestureDetector(
+                                onTap: () { _teleprompterScrollTimer?.cancel(); _showTeleprompterEditor(); },
+                                child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.edit_note_rounded, color: Colors.white54, size: 16)),
+                              ),
+                              // Close
+                              GestureDetector(
+                                onTap: () { setState(() => _teleprompterVisible = false); _teleprompterScrollTimer?.cancel(); },
+                                child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, color: Colors.white54, size: 16)),
+                              ),
+                            ]),
+                          ),
+                          // Scrolling text
+                          SizedBox(
+                            height: 100,
+                            child: SingleChildScrollView(
+                              controller: _teleprompterScroll,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                              child: Text(
+                                _teleprompterText,
+                                style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.6, fontWeight: FontWeight.w500),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
               // 2. Local Video PIP (Only for Video Calls)
               if (!isAudioCall)
               Positioned(
@@ -1216,6 +1398,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                             ),
                         ],
                       ),
+
+                      // Teleprompter toggle
+                      if (!isAudioCall)
+                        _buildControlButton(
+                          icon: Icons.subtitles_rounded,
+                          isActive: _teleprompterVisible,
+                          onTap: _toggleTeleprompter,
+                        ),
 
                       // Report Inappropriate / Adult Content
                       _buildControlButton(
