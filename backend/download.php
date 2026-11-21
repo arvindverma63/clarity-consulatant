@@ -36,8 +36,8 @@ $scheme  = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' :
 $baseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'];
 $subPath = rtrim(dirname($_SERVER['REQUEST_URI']), '/');
 
-function dl_url($baseUrl, $subPath, $filename) {
-    return $baseUrl . $subPath . '/uploads/apk/' . rawurlencode($filename);
+function dl_url($baseUrl, $subPath, $app) {
+    return $baseUrl . $subPath . '/get_apk.php?app=' . urlencode($app);
 }
 ?><!DOCTYPE html>
 <html lang="en">
@@ -200,7 +200,7 @@ function dl_url($baseUrl, $subPath, $filename) {
     <!-- CTA row -->
     <div class="flex flex-wrap items-center justify-center gap-3">
       <?php if (!empty($client['filename'])): ?>
-      <a href="<?= e(dl_url($baseUrl, $subPath, $client['filename'])) ?>" download
+      <a href="<?= e(dl_url($baseUrl, $subPath, 'client')) ?>" download
          class="btn-teal text-base h-13 px-7" style="height:3.25rem;padding:0 1.75rem">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -330,7 +330,7 @@ function dl_url($baseUrl, $subPath, $filename) {
       ['consultant', 'Ank Talks Consultant', 'For experts',       '#14B8A6', 'Accept consultations and earn from your expertise.', $consultant],
     ] as [$app, $title, $tag, $color, $pitch, $info]):
       $has = !empty($info['filename']);
-      $url = $has ? dl_url($baseUrl, $subPath, $info['filename']) : '#';
+      $url = $has ? dl_url($baseUrl, $subPath, $app) : '#';
     ?>
     <div class="dl-card flex flex-col">
 

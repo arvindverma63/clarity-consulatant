@@ -111,7 +111,7 @@ admin_header('APK Distribution', 'apk', 'Upload and manage app installers',
 ] as [$app, $label, $sub, $color]):
     $info = ($app === 'client') ? $client : $consultant;
     $has  = !empty($info['filename']);
-    $dlLink = $baseUrl . $subPath . '/uploads/apk/' . rawurlencode($info['filename']);
+    $dlLink = $baseUrl . $subPath . '/get_apk.php?app=' . urlencode($app);
 ?>
 <section class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
 
