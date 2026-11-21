@@ -13,6 +13,7 @@ import '../services/webrtc_service.dart';
 import '../services/firebase_signaling_service.dart';
 import '../services/call_sound_service.dart';
 import '../services/call_notification_service.dart';
+import '../services/face_guard_service.dart';
 import '../widgets/ui.dart';
 import 'main_shell_screen.dart';
 
@@ -72,6 +73,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   bool _canPopNow = false;
   bool _answerApplied = false;
   bool _deductionDone = false;
+
+  // Face-guard: blur local PIP + pause video when user leaves camera
+  final FaceGuardService _faceGuard = FaceGuardService();
+  bool _faceHidden = false;
 
   @override
   void initState() {
@@ -147,6 +152,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           _callStatusText = 'Connected';
         });
         _startDurationTimer();
+        // Start face guard only for video calls, once remote stream arrives
+        if (!isAudioCall) {
+          _startFaceGuard();
+        }
       }
     };
 
@@ -433,6 +442,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _statusCheckTimer?.cancel();
     _chatSubscription?.cancel();
     _roomEventsSub?.cancel();
+    _faceGuard.dispose();
     _webrtcService.dispose();
     _remainingNotifier.dispose();
     _talktimeDialogContext = null;
@@ -578,6 +588,24 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         }
       },
     );
+  }
+
+  void _startFaceGuard() {
+    _faceGuard.onFaceChanged = (hasFace) {
+      if (!mounted) return;
+      _setFaceGuardHidden(!hasFace);
+    };
+    _faceGuard.start(_webrtcService.localRenderer);
+  }
+
+  void _setFaceGuardHidden(bool hidden) {
+    if (!mounted) return;
+    // Don't interfere when user has manually disabled camera
+    if (hidden && _isVideoDisabled) return;
+    // Pause / resume the actual video track so remote also sees nothing
+    final src = _webrtcService.localRenderer.srcObject;
+    src?.getVideoTracks().forEach((t) => t.enabled = !hidden);
+    setState(() => _faceHidden = hidden);
   }
 
   Future<Uint8List?> _captureCallScreenshot() async {
@@ -981,15 +1009,48 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                     ],
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: _isVideoDisabled
-                      ? const Center(
-                          child: Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 30),
-                        )
-                      : RTCVideoView(
-                          _webrtcService.localRenderer,
-                          mirror: true,
-                          objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _isVideoDisabled
+                          ? const Center(
+                              child: Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 30),
+                            )
+                          : RTCVideoView(
+                              _webrtcService.localRenderer,
+                              mirror: true,
+                              objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                            ),
+                      // Face-guard overlay — shown when user leaves camera
+                      if (_faceHidden)
+                        ClipRect(
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Container(
+                              color: Colors.black.withValues(alpha: 0.72),
+                              alignment: Alignment.center,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: const [
+                                  Icon(Icons.face_retouching_off_rounded,
+                                      color: Color(0xFFF59E0B), size: 26),
+                                  SizedBox(height: 5),
+                                  Text('Face required',
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700)),
+                                  SizedBox(height: 2),
+                                  Text('Return to camera',
+                                      style: TextStyle(
+                                          color: Colors.white60, fontSize: 9)),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
+                    ],
+                  ),
                 ),
               ),
 
@@ -1107,7 +1168,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                           isActive: _isVideoDisabled,
                           onTap: () {
                             _webrtcService.toggleVideo();
-                            setState(() => _isVideoDisabled = !_isVideoDisabled);
+                            final nowDisabled = !_isVideoDisabled;
+                            setState(() {
+                              _isVideoDisabled = nowDisabled;
+                              // Clear face-guard blur when user manually re-enables camera
+                              if (!nowDisabled && _faceHidden) _faceHidden = false;
+                            });
                           },
                         ),
 
