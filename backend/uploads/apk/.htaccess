@@ -1,0 +1,8 @@
+# Allow APK files to be served with the correct MIME type
+<FilesMatch "\.apk$">
+    ForceType application/vnd.android.package-archive
+    Header set Content-Disposition "attachment"
+</FilesMatch>
+
+# Do not block this directory
+Options -Indexes
