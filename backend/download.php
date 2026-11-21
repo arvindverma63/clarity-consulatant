@@ -1,8 +1,5 @@
 <?php
 require_once __DIR__ . '/helpers/settings.php';
-require_once __DIR__ . '/helpers/db.php';
-
-AppSettings::ensureTable($conn);
 
 function apk_info($app) {
     return [
