@@ -38,6 +38,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String get _phone => _phoneController.text.trim();
 
+  /// Phone sign-in is behind a link until SMS delivery is approved; reviewer numbers need no SMS.
+  bool _usePhone = false;
+  bool get _phoneMode => AppConstants.phoneLoginEnabled || _usePhone;
+
   void _showMessage(String text, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -171,16 +175,22 @@ class _LoginScreenState extends State<LoginScreen> {
             Text(
               _otpSent
                   ? 'We sent a 6-digit code to +91 $_phone.'
-                  : (AppConstants.phoneLoginEnabled
+                  : (_phoneMode
                         ? 'Sign in with the mobile number or Google account registered to your consultant account.'
                         : 'Sign in with the Google account (Gmail) registered to your consultant account.'),
               style: textTheme.bodyLarge?.copyWith(color: AppConstants.textSecondary, height: 1.4),
             ),
             const SizedBox(height: AppSpacing.xxl),
 
-            if (!AppConstants.phoneLoginEnabled)
-              GoogleSignInButton(onPressed: _isLoading ? null : _signInWithGoogle, loading: _isGoogleLoading)
-            else ...[
+            if (!_phoneMode) ...[
+              GoogleSignInButton(onPressed: _isLoading ? null : _signInWithGoogle, loading: _isGoogleLoading),
+              const SizedBox(height: AppSpacing.sm),
+              TextButton.icon(
+                onPressed: _isLoading ? null : () => setState(() => _usePhone = true),
+                icon: const Icon(Icons.phone_iphone_rounded, size: 18),
+                label: const Text('Sign in with mobile number'),
+              ),
+            ] else ...[
               if (!_otpSent)
                 TextField(
                   controller: _phoneController,

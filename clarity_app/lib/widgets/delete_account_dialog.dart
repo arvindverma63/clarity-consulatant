@@ -89,7 +89,6 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             TextField(
               controller: _controller,
               enabled: !_deleting,
-              autofocus: true,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(hintText: 'DELETE', isDense: true),
               onChanged: (_) => setState(() {}),
