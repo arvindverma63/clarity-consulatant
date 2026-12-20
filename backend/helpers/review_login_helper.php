@@ -16,8 +16,31 @@ class ReviewLoginHelper {
     const MAX_FAILURES = 10;
     const CLIENT_MINUTES = 30;
 
+    // Written to app_settings once, on first use, for the Google Play review. To turn the review
+    // login off afterwards, clear the code in Admin → API keys; a saved empty value is never replaced.
+    const DEFAULTS = [
+        'review_client_phone' => '9000000001',
+        'review_expert_phone' => '9000000002',
+        'review_login_code'   => '102030',
+    ];
+
+    private static function ensureDefaults() {
+        if (AppSettings::get('review_login_code', null) !== null) return;
+        $conn = (new Database())->getConnection();
+        if (!$conn) return;
+        try {
+            AppSettings::ensureTable($conn);
+            foreach (self::DEFAULTS as $key => $value) {
+                if (AppSettings::get($key, null) === null) AppSettings::set($conn, $key, $value);
+            }
+        } catch (PDOException $e) {
+            error_log('Review login defaults not saved: ' . $e->getMessage());
+        }
+    }
+
     /** 'client' or 'expert' when $e164 is a reviewer number and the feature is on, else null. */
     public static function kindFor($e164) {
+        self::ensureDefaults();
         if (!$e164 || trim((string)AppSettings::get('review_login_code', '')) === '') return null;
         if ($e164 === PhoneAuthHelper::normalizePhone(AppSettings::get('review_client_phone', ''))) return 'client';
         if ($e164 === PhoneAuthHelper::normalizePhone(AppSettings::get('review_expert_phone', ''))) return 'expert';
