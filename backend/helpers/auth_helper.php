@@ -82,6 +82,25 @@ class AuthHelper {
             ResponseHelper::error("Unauthorized: Invalid or expired token", 401);
         }
 
+        if (self::isDeletedAccount(intval($payload['sub'] ?? 0))) {
+            ResponseHelper::error("This account has been deleted.", 401);
+        }
+
         return $payload;
+    }
+
+    // Tokens are stateless, so a deleted account's token stays valid until it expires unless checked here.
+    private static function isDeletedAccount($userId) {
+        require_once __DIR__ . '/account_deletion_helper.php';
+        $conn = (new Database())->getConnection();
+        if (!$conn || $userId <= 0) return false;
+        try {
+            $stmt = $conn->prepare("SELECT email FROM users WHERE id = :id");
+            $stmt->execute([':id' => $userId]);
+            $email = $stmt->fetchColumn();
+            return $email !== false && AccountDeletionHelper::isDeletedEmail($email);
+        } catch (PDOException $e) {
+            return false;
+        }
     }
 }

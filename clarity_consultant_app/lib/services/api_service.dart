@@ -321,6 +321,28 @@ class ApiService {
     }
   }
 
+  /// Permanently deletes the signed-in account on the server, then signs out locally.
+  /// Returns null on success, or a message to show the user.
+  Future<String?> deleteAccount() async {
+    final url = Uri.parse('${AppConstants.apiBaseUrl}/api/users/delete_account.php');
+    try {
+      final response = await http.post(url, headers: _headers(needsAuth: true), body: jsonEncode({'confirm': 'DELETE'}));
+      final dynamic data;
+      try {
+        data = jsonDecode(response.body);
+      } on FormatException {
+        return 'Unexpected server response (HTTP ${response.statusCode}). Please try again.';
+      }
+      if (response.statusCode >= 200 && response.statusCode < 300 && data['success'] == true) {
+        await logout();
+        return null;
+      }
+      return data['message'] ?? 'Could not delete your account. Please try again.';
+    } catch (e) {
+      return 'Network error. Check your connection and try again.';
+    }
+  }
+
   Future<void> logout() async {
     _authToken = null;
     _currentUser = null;

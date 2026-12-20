@@ -4,6 +4,7 @@ import '../constants.dart';
 import '../services/api_service.dart';
 import '../services/presence_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/delete_account_dialog.dart';
 import '../widgets/ui.dart';
 import 'login_screen.dart';
 import 'main_shell_screen.dart';
@@ -60,6 +61,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _deleteAccount() async {
+    if (!await showDeleteAccountDialog(context) || !mounted) return;
+    PresenceService().isOnline.value = false;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pushAndRemoveUntil(
+      PageRouteBuilder(
+        pageBuilder: (context, _, _) => const LoginScreen(),
+        transitionsBuilder: (context, a, _, c) => FadeTransition(opacity: a, child: c),
+      ),
+      (route) => false,
+    );
+    messenger.showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -104,6 +119,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: const Icon(Icons.logout_rounded, color: AppConstants.callHangup),
                   title: const Text('Sign out', style: TextStyle(color: AppConstants.callHangup)),
                   onTap: _signOut,
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.person_remove_outlined, color: AppConstants.callHangup),
+                  title: const Text('Delete account', style: TextStyle(color: AppConstants.callHangup)),
+                  subtitle: const Text('Permanently delete your expert account and data'),
+                  onTap: _deleteAccount,
                 ),
               ],
             ),
