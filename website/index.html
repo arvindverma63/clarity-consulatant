@@ -3,637 +3,345 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ank Talks — Expert Consultation at Your Fingertips</title>
-  <meta name="description" content="Connect with verified doctors, lawyers, CAs, and 10+ expert categories via live video calls on the Ank Talks app. Download free for Android and iOS.">
+  <title>Ank Talks — Talk to verified experts on live video</title>
+  <meta name="description" content="Ank Talks connects you with verified experts in law, health, finance, careers and more through live video calls and chat. Pay only for the minutes you use.">
+  <meta name="theme-color" content="#0F766E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%230F766E'/%3E%3Cpath d='M11 13.5a3.5 3.5 0 0 1 3.5-3.5h11a3.5 3.5 0 0 1 3.5 3.5v7a3.5 3.5 0 0 1-3.5 3.5H19l-4.6 3.6c-.6.5-1.4 0-1.4-.7V24a3.5 3.5 0 0 1-2-3.2z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
   <link rel="stylesheet" href="style.css">
   <style>
-    /* ── Hero ── */
-    .hero {
-      min-height: calc(100vh - var(--nav-h));
-      display: grid; grid-template-columns: 1fr 1fr;
-      align-items: center; gap: 48px;
-      max-width: 1200px; margin: 0 auto; padding: 60px 24px;
+    .hero { padding: 72px 0 88px; background: radial-gradient(900px 500px at 85% 10%, var(--brand-tint), transparent 70%); }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+      border-radius: var(--r-full); background: #fff; border: 1px solid var(--line);
+      font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 24px; box-shadow: var(--sh-1);
     }
-    .hero-eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--primary-cont); color: var(--on-primary-cont);
-      padding: 6px 16px; border-radius: var(--shape-full);
-      font-size: 13px; font-weight: 700; margin-bottom: 24px;
-    }
-    .hero h1 {
-      font-size: clamp(32px,4vw,58px); font-weight: 800;
-      color: var(--on-surface); line-height: 1.12; margin-bottom: 20px;
-    }
-    .hero h1 em { color: var(--primary); font-style: normal; }
-    .hero-desc { font-size: clamp(15px,1.5vw,18px); color: var(--on-surface-low); line-height: 1.7; margin-bottom: 36px; max-width: 500px; }
-    .hero-actions { display: flex; flex-direction: column; gap: 20px; }
-    .hero-note { font-size: 13px; color: var(--on-surface-hint); display: flex; align-items: center; gap: 6px; }
-    .hero-note .ms { font-size: 16px; color: var(--primary); }
+    .pill b { background: var(--brand-soft); color: var(--brand); padding: 2px 8px; border-radius: var(--r-full); font-size: 11.5px; }
+    .hero .lead { margin: 20px 0 32px; max-width: 520px; }
+    .hero-art svg { width: 100%; max-width: 520px; margin: 0 auto; }
 
-    /* ── SVG wrapper ── */
-    .hero-visual { display: flex; align-items: center; justify-content: center; }
-    .hero-visual svg { width: 100%; max-width: 540px; }
+    .trust { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: var(--r-xl); background: #fff; box-shadow: var(--sh-1); }
+    .trust-item { display: flex; gap: 14px; padding: 24px; border-right: 1px solid var(--line); }
+    .trust-item:last-child { border-right: 0; }
+    .trust-item .ms { color: var(--brand); font-size: 26px; }
+    .trust-item strong { display: block; font-size: 15px; }
+    .trust-item span { font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
 
-    /* ── How it works ── */
-    .hiw-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; margin-top: 48px; }
-    .hiw-card {
-      text-align: center; padding: 36px 28px;
-      background: var(--surface); border: 1px solid var(--outline);
-      border-radius: var(--shape-xl); box-shadow: var(--elev-1);
-      transition: transform .2s, box-shadow .2s;
-    }
-    .hiw-card:hover { transform: translateY(-3px); box-shadow: var(--elev-2); }
-    .hiw-num {
-      width: 48px; height: 48px; border-radius: var(--shape-full);
-      background: var(--primary); color: white;
-      font-size: 18px; font-weight: 800;
-      display: grid; place-items: center; margin: 0 auto 20px;
-    }
-    .hiw-icon { font-size: 36px; color: var(--primary); margin-bottom: 16px; display: block; text-align: center; }
-    .hiw-card h3 { font-size: 17px; font-weight: 700; color: var(--on-surface); margin-bottom: 10px; }
-    .hiw-card p  { font-size: 14px; color: var(--on-surface-low); line-height: 1.65; }
+    .safety-art { background: var(--surface-2); border: 1px solid var(--line); border-radius: 28px; padding: 32px; }
+    .safety-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px; }
+    .safety-row + .safety-row { margin-top: 12px; }
+    .safety-row .ms { font-size: 22px; }
+    .safety-row strong { font-size: 14.5px; display: block; }
+    .safety-row span { font-size: 13px; color: var(--ink-3); }
 
-    /* ── Features teaser ── */
-    .features-bg { background: var(--surface-var); }
-
-    /* ── App screenshots band ── */
-    .app-band { background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); padding: 80px 24px; }
-    .app-band-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
-    .app-band h2 { font-size: clamp(24px,3vw,40px); font-weight: 800; color: white; line-height: 1.2; margin-bottom: 16px; }
-    .app-band p  { font-size: 15px; color: rgba(255,255,255,.65); line-height: 1.75; margin-bottom: 32px; }
-    .app-band-features { display: flex; flex-direction: column; gap: 16px; margin-bottom: 36px; }
-    .app-band-feat { display: flex; align-items: flex-start; gap: 12px; }
-    .app-band-feat .ms { font-size: 20px; color: var(--primary); flex-shrink: 0; margin-top: 2px; }
-    .app-band-feat span { font-size: 14px; color: rgba(255,255,255,.8); line-height: 1.6; }
-    .app-band-visual { display: grid; place-items: center; }
-    .app-phone-preview {
-      width: 240px; background: var(--surface); border-radius: 32px;
-      padding: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.5);
-      border: 2px solid rgba(255,255,255,.08);
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-art { max-width: 460px; margin: 0 auto; }
+      .trust { grid-template-columns: 1fr 1fr; }
+      .trust-item:nth-child(2) { border-right: 0; }
+      .trust-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
     }
-    .app-screen { background: #0B0F19; border-radius: 20px; overflow: hidden; }
-    .app-screen-header { background: var(--primary); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
-    .app-screen-header .ms { font-size: 18px; color: white; }
-    .app-screen-header span { font-size: 13px; font-weight: 700; color: white; }
-    .app-screen-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .mini-expert {
-      display: flex; align-items: center; gap: 10px;
-      background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px;
-    }
-    .mini-avatar {
-      width: 36px; height: 36px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 14px; font-weight: 700;
-      flex-shrink: 0;
-    }
-    .mini-info .n { font-size: 12px; font-weight: 700; color: white; }
-    .mini-info .r { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 1px; }
-    .mini-call {
-      margin-left: auto; width: 28px; height: 28px; border-radius: 50%;
-      background: var(--primary); display: grid; place-items: center;
-    }
-    .mini-call .ms { font-size: 14px; color: white; }
-
-    /* ── Responsive hero ── */
-    @media (max-width: 900px) {
-      .hero { grid-template-columns: 1fr; padding: 40px 20px; min-height: unset; }
-      .hero-visual { order: -1; }
-      .hiw-grid { grid-template-columns: 1fr; }
-      .app-band-inner { grid-template-columns: 1fr; }
-      .app-band-visual { display: none; }
+    @media (max-width: 560px) {
+      .hero { padding: 48px 0 64px; }
+      .trust { grid-template-columns: 1fr; }
+      .trust-item { border-right: 0; border-bottom: 1px solid var(--line); }
+      .trust-item:last-child { border-bottom: 0; }
     }
   </style>
 </head>
 <body>
 
-<!-- ── Navigation ── -->
-<nav class="nav">
-  <div class="nav-inner">
-    <a href="index.html" class="nav-logo">
-      <div class="nav-logo-mark">A</div>
-      Ank Talks
-    </a>
-    <div class="nav-links" id="navLinks">
-      <a href="index.html"    class="nav-link active">Home</a>
-      <a href="features.html" class="nav-link">Features</a>
-      <a href="experts.html"  class="nav-link">Experts</a>
-      <a href="about.html"    class="nav-link">About</a>
-      <a href="#download" class="nav-cta">Download App</a>
-    </div>
-    <button class="nav-hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Toggle menu">
-      <span class="ms">menu</span>
-    </button>
-  </div>
-</nav>
+<header id="site-nav"></header>
 
-<!-- ── Hero Section ── -->
-<section style="overflow:hidden; background: linear-gradient(160deg, var(--surface-tint) 0%, var(--surface) 65%);">
-  <div class="hero">
-    <div class="hero-left">
-      <div class="hero-eyebrow">
-        <span class="ms" style="font-size:16px">verified</span>
-        India's Expert Consultation App
-      </div>
-      <h1>Talk to <em>Real Experts</em>,<br>Anytime, Anywhere</h1>
-      <p class="hero-desc">
-        Ank Talks connects you with verified doctors, lawyers, chartered accountants, and 10+ expert categories — via secure live video calls, in your language, in under 2 minutes.
-      </p>
-      <div class="hero-actions">
-        <div class="store-badges" id="download">
-          <a href="#" class="store-btn">
-            <svg width="22" height="24" viewBox="0 0 22 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
-              <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
-              <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
-              <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
-            </svg>
-            <div class="store-btn-text">
-              <span class="store-btn-sub">GET IT ON</span>
-              <span class="store-btn-name">Google Play</span>
-            </div>
-          </a>
-          <a href="#" class="store-btn">
-            <svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
-              <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
-            </svg>
-            <div class="store-btn-text">
-              <span class="store-btn-sub">DOWNLOAD ON THE</span>
-              <span class="store-btn-name">App Store</span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-note">
-          <span class="ms">lock</span>
-          Free to download · Secure &amp; encrypted · No subscription
-        </div>
-      </div>
-    </div>
-
-    <!-- ── Custom Vector SVG Illustration ── -->
-    <div class="hero-visual">
-      <svg viewBox="0 0 540 500" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="bg_grd" cx="50%" cy="50%" r="50%">
-            <stop offset="0%"   stop-color="#14B8A6" stop-opacity=".12"/>
-            <stop offset="100%" stop-color="#14B8A6" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="card_sh">
-            <feDropShadow dx="0" dy="6" stdDeviation="16" flood-color="rgba(0,0,0,0.10)"/>
-          </filter>
-          <filter id="pill_sh">
-            <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="rgba(0,0,0,0.08)"/>
-          </filter>
-        </defs>
-
-        <!-- Background gradient blob -->
-        <ellipse cx="271" cy="248" rx="230" ry="218" fill="url(#bg_grd)"/>
-        <!-- Dashed ring -->
-        <circle cx="271" cy="248" r="196" stroke="#14B8A6" stroke-width="1.5" stroke-dasharray="7 13" opacity=".2"/>
-
-        <!-- ── Phone body ── -->
-        <rect x="175" y="58" width="192" height="384" rx="32"
-              fill="white" stroke="#E2E8F0" stroke-width="2" filter="url(#card_sh)"/>
-
-        <!-- Teal top bar -->
-        <rect x="175" y="58" width="192" height="62" rx="32" fill="#14B8A6"/>
-        <rect x="175" y="88"  width="192" height="32" fill="#14B8A6"/>
-
-        <!-- Camera pill -->
-        <rect x="234" y="69" width="74" height="16" rx="8" fill="rgba(0,70,65,0.35)"/>
-        <circle cx="265" cy="77" r="5" fill="rgba(0,70,65,0.5)"/>
-
-        <!-- App name in top bar -->
-        <rect x="192" y="97" width="60" height="10" rx="5" fill="rgba(255,255,255,0.9)"/>
-        <rect x="192" y="110" width="40" height="8"  rx="4" fill="rgba(255,255,255,0.5)"/>
-
-        <!-- Screen background -->
-        <rect x="175" y="120" width="192" height="260" fill="#F8FAFC"/>
-
-        <!-- Expert card 1 — Legal (purple) -->
-        <rect x="187" y="132" width="168" height="62" rx="12" fill="white" stroke="#E8EEFB" stroke-width="1" filter="url(#pill_sh)"/>
-        <rect x="197" y="142" width="40" height="40" rx="10" fill="#EEF2FF"/>
-        <!-- Gavel shape -->
-        <rect x="210" y="154" width="4" height="16" rx="2" fill="#6366F1" transform="rotate(-40 212 162)"/>
-        <rect x="207" y="158" width="12" height="5"  rx="2" fill="#6366F1"/>
-        <circle cx="225" cy="174" r="3" fill="#6366F1" opacity=".4"/>
-        <rect x="247" y="145" width="68" height="9"  rx="4.5" fill="#0F172A" opacity=".8"/>
-        <rect x="247" y="158" width="52" height="7"  rx="3.5" fill="#94A3B8" opacity=".6"/>
-        <rect x="247" y="168" width="38" height="20" rx="10"  fill="#EEF2FF"/>
-        <rect x="253" y="174" width="26" height="8"  rx="4"   fill="#6366F1" opacity=".7"/>
-
-        <!-- Expert card 2 — Healthcare (green) -->
-        <rect x="187" y="204" width="168" height="62" rx="12" fill="white" stroke="#E8EEFB" stroke-width="1" filter="url(#pill_sh)"/>
-        <rect x="197" y="214" width="40" height="40" rx="10" fill="#DCFCE7"/>
-        <!-- Medical cross -->
-        <rect x="215" y="226" width="4" height="16" rx="2" fill="#16A34A"/>
-        <rect x="209" y="232" width="16" height="4"  rx="2" fill="#16A34A"/>
-        <rect x="247" y="217" width="68" height="9"  rx="4.5" fill="#0F172A" opacity=".8"/>
-        <rect x="247" y="230" width="52" height="7"  rx="3.5" fill="#94A3B8" opacity=".6"/>
-        <rect x="247" y="240" width="38" height="20" rx="10"  fill="#DCFCE7"/>
-        <rect x="253" y="246" width="26" height="8"  rx="4"   fill="#16A34A" opacity=".7"/>
-
-        <!-- Expert card 3 — Finance (amber) -->
-        <rect x="187" y="276" width="168" height="62" rx="12" fill="white" stroke="#E8EEFB" stroke-width="1" filter="url(#pill_sh)"/>
-        <rect x="197" y="286" width="40" height="40" rx="10" fill="#FEF9C3"/>
-        <!-- Bar chart -->
-        <rect x="207" y="316" width="6" height="8"  rx="1.5" fill="#CA8A04"/>
-        <rect x="215" y="310" width="6" height="14" rx="1.5" fill="#CA8A04"/>
-        <rect x="223" y="304" width="6" height="20" rx="1.5" fill="#CA8A04"/>
-        <rect x="247" y="289" width="68" height="9"  rx="4.5" fill="#0F172A" opacity=".8"/>
-        <rect x="247" y="302" width="52" height="7"  rx="3.5" fill="#94A3B8" opacity=".6"/>
-        <rect x="247" y="312" width="38" height="20" rx="10"  fill="#FEF9C3"/>
-        <rect x="253" y="318" width="26" height="8"  rx="4"   fill="#CA8A04" opacity=".7"/>
-
-        <!-- Bottom nav bar -->
-        <rect x="175" y="380" width="192" height="62" rx="32" fill="white" stroke="#E2E8F0" stroke-width="2"/>
-        <rect x="175" y="380" width="192" height="38" fill="white"/>
-        <circle cx="225" cy="398" r="5" fill="#14B8A6"/>
-        <circle cx="255" cy="398" r="5" fill="#E2E8F0"/>
-        <circle cx="285" cy="398" r="5" fill="#E2E8F0"/>
-        <circle cx="315" cy="398" r="5" fill="#E2E8F0"/>
-
-        <!-- ── Floating stat pills ── -->
-
-        <!-- Rating — top right -->
-        <g filter="url(#pill_sh)">
-          <rect x="380" y="96"  width="140" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
-          <rect x="391" y="107" width="34"  height="34" rx="10" fill="#CCFBF1"/>
-          <!-- Star (polygon approximation) -->
-          <polygon points="408,112 410,119 417,119 412,124 414,131 408,127 402,131 404,124 399,119 406,119"
-                   fill="#14B8A6" opacity=".85"/>
-          <text x="432" y="122" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">4.8 / 5.0</text>
-          <text x="432" y="137" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Avg Rating</text>
-        </g>
-
-        <!-- Users — top left -->
-        <g filter="url(#pill_sh)">
-          <rect x="20"  y="130" width="140" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
-          <rect x="31"  y="141" width="34"  height="34" rx="10" fill="#EEF2FF"/>
-          <circle cx="48" cy="155" r="6" fill="#6366F1"/>
-          <path d="M36 168 C36 162 41 158 48 158 C55 158 60 162 60 168" fill="#6366F1"/>
-          <text x="73" y="156" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">12,000+</text>
-          <text x="73" y="171" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Users Helped</text>
-        </g>
-
-        <!-- Online now — bottom right -->
-        <g filter="url(#pill_sh)">
-          <rect x="378" y="348" width="142" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
-          <rect x="389" y="359" width="34"  height="34" rx="10" fill="#DCFCE7"/>
-          <circle cx="406" cy="376" r="8" fill="#16A34A" opacity=".2"/>
-          <circle cx="406" cy="376" r="5" fill="#16A34A"/>
-          <text x="431" y="371" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">248 Online</text>
-          <text x="431" y="386" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Experts Now</text>
-        </g>
-
-        <!-- Speed — bottom left -->
-        <g filter="url(#pill_sh)">
-          <rect x="20"  y="340" width="140" height="58" rx="16" fill="white" stroke="#E2E8F0" stroke-width="1.5"/>
-          <rect x="31"  y="351" width="34"  height="34" rx="10" fill="#FEF9C3"/>
-          <!-- Lightning bolt -->
-          <path d="M51 352 L45 365 L52 365 L47 383 L57 367 L50 367 Z" fill="#CA8A04"/>
-          <text x="73" y="366" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">&lt; 2 min</text>
-          <text x="73" y="381" font-family="system-ui,sans-serif" font-size="11" fill="#94A3B8">Wait Time</text>
-        </g>
-
-        <!-- Accent dots -->
-        <circle cx="168" cy="258" r="5" fill="#14B8A6" opacity=".25"/>
-        <circle cx="380" cy="258" r="5" fill="#14B8A6" opacity=".25"/>
-        <circle cx="90"  cy="430" r="8" fill="#14B8A6" opacity=".1"/>
-        <circle cx="455" cy="130" r="8" fill="#6366F1" opacity=".1"/>
-        <circle cx="466" cy="420" r="6" fill="#F59E0B" opacity=".15"/>
-        <circle cx="80"  cy="130" r="6" fill="#F59E0B" opacity=".12"/>
-      </svg>
-    </div>
-  </div>
-</section>
-
-<!-- ── Stats Strip ── -->
-<div class="stats-strip reveal">
-  <div class="stat-item">
-    <div class="stat-num">12K+</div>
-    <div class="stat-lbl">Consultations Completed</div>
-  </div>
-  <div class="stat-item">
-    <div class="stat-num">500+</div>
-    <div class="stat-lbl">Verified Experts</div>
-  </div>
-  <div class="stat-item">
-    <div class="stat-num">10+</div>
-    <div class="stat-lbl">Expert Categories</div>
-  </div>
-  <div class="stat-item">
-    <div class="stat-num">4.8★</div>
-    <div class="stat-lbl">Average Expert Rating</div>
-  </div>
-</div>
-
-<!-- ── How It Works ── -->
-<section class="section">
-  <div class="section-wide">
-    <div style="text-align:center; margin-bottom:8px;">
-      <div class="section-label"><span class="ms" style="font-size:16px">play_circle</span> How It Works</div>
-    </div>
-    <h2 class="section-title reveal" style="text-align:center;">Get Expert Advice in 3 Simple Steps</h2>
-    <p class="section-sub reveal" style="text-align:center; max-width:520px; margin:10px auto 0;">
-      No appointment. No waiting room. Just open the app and connect.
-    </p>
-    <div class="hiw-grid reveal">
-      <div class="hiw-card">
-        <div class="hiw-num">1</div>
-        <span class="ms hiw-icon">manage_search</span>
-        <h3>Browse &amp; Choose</h3>
-        <p>Open Ank Talks, pick a category — Legal, Healthcare, Finance, and more — then browse verified expert profiles with ratings and experience.</p>
-      </div>
-      <div class="hiw-card">
-        <div class="hiw-num">2</div>
-        <span class="ms hiw-icon">videocam</span>
-        <h3>Connect via Video Call</h3>
-        <p>Tap "Call Now" and join a secure, encrypted live video session with your chosen expert — usually available in under 2 minutes.</p>
-      </div>
-      <div class="hiw-card">
-        <div class="hiw-num">3</div>
-        <span class="ms hiw-icon">task_alt</span>
-        <h3>Get Your Answers</h3>
-        <p>Ask questions, share documents, and get clear personalized guidance from a real expert who understands your situation.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── Features Teaser ── -->
-<section class="section features-bg">
-  <div class="section-wide">
-    <div style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:40px;">
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
       <div>
-        <div class="section-label reveal"><span class="ms" style="font-size:16px">auto_awesome</span> App Features</div>
-        <h2 class="section-title reveal">Everything You Need,<br>Built In</h2>
-      </div>
-      <a href="features.html" class="btn btn-outline reveal" style="margin-bottom:4px;">
-        Explore All Features <span class="ms" style="font-size:18px">arrow_forward</span>
-      </a>
-    </div>
-    <div class="grid-3 reveal">
-      <div class="card">
-        <div class="card-icon" style="background:#CCFBF1;">
-          <span class="ms" style="color:#14B8A6;">videocam</span>
+        <div class="pill"><b>New</b> Android app now available</div>
+        <h1 class="h1">Expert advice,<br><span class="accent">face to face</span>, from your phone.</h1>
+        <p class="lead">Ank Talks connects you with verified professionals in law, health, finance, careers and more over live video call and chat. No appointments. Pay only for the minutes you use.</p>
+        <div class="dl-row">
+          <a class="dl-btn" data-apk href="#">
+            <svg viewBox="0 0 24 24" fill="#3DDC84" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.13c-1.75 0-3.4.37-4.89 1L5.25 5.9a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+            <span><small>Download for</small><strong>Android</strong></span>
+          </a>
+          <span class="dl-btn soon" aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3 13.3 12l-9.7 9.7c-.4-.2-.6-.6-.6-1.1V3.4c0-.5.2-.9.6-1.1z" fill="#94A3B8"/><path d="m16.6 8.7-3.3 3.3-9.7-9.7c.3-.2.8-.2 1.2 0l11.8 6.4z" fill="#CBD5E1"/><path d="m16.6 15.3-11.8 6.4c-.4.2-.9.2-1.2 0l9.7-9.7 3.3 3.3z" fill="#CBD5E1"/><path d="M20.4 10.8c.8.5.8 1.9 0 2.4l-3.8 2.1-3.3-3.3 3.3-3.3 3.8 2.1z" fill="#94A3B8"/></svg>
+            <span><small>Coming soon to</small><strong>Google Play</strong></span>
+          </span>
         </div>
-        <h3>Live HD Video Calls</h3>
-        <p>Crystal-clear, low-latency video consultations with built-in screen sharing and document review — no third-party app needed.</p>
+        <p class="dl-note"><span class="ms">check_circle</span>Free to download &middot; No subscription &middot; Secure payments via Razorpay</p>
       </div>
-      <div class="card">
-        <div class="card-icon" style="background:#EEF2FF;">
-          <span class="ms" style="color:#6366F1;">verified_user</span>
-        </div>
-        <h3>Verified Experts Only</h3>
-        <p>Every expert goes through a rigorous credential verification process. You only consult with real, qualified professionals.</p>
-      </div>
-      <div class="card">
-        <div class="card-icon" style="background:#FEF9C3;">
-          <span class="ms" style="color:#CA8A04;">translate</span>
-        </div>
-        <h3>Your Language, Your Choice</h3>
-        <p>Consult in Hindi, English, or your regional language. Find experts who speak your language for a truly comfortable experience.</p>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- ── Expert Categories ── -->
-<section class="section">
-  <div class="section-wide">
-    <div style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:40px;">
-      <div>
-        <div class="section-label reveal"><span class="ms" style="font-size:16px">groups</span> Expert Categories</div>
-        <h2 class="section-title reveal">Find the Right Expert<br>for Every Problem</h2>
-      </div>
-      <a href="experts.html" class="btn btn-outline reveal">
-        All Categories <span class="ms" style="font-size:18px">arrow_forward</span>
-      </a>
-    </div>
-    <div class="cat-grid reveal">
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#6366F1">gavel</span> Legal</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#16A34A">medical_services</span> Healthcare</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#CA8A04">account_balance</span> Finance &amp; CA</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#0EA5E9">computer</span> Technology</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#EC4899">business_center</span> Business</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#8B5CF6">school</span> Education</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#F59E0B">trending_up</span> Career</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#14B8A6">fitness_center</span> Fitness &amp; Wellness</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#A855F7">auto_awesome</span> Astrology</a>
-      <a href="experts.html" class="cat-chip"><span class="ms" style="color:#64748B">more_horiz</span> More…</a>
-    </div>
-  </div>
-</section>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 520 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="hg" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#14B8A6" stop-opacity=".16"/>
+              <stop offset="1" stop-color="#14B8A6" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="sh1" x="-20%" y="-10%" width="140%" height="130%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#0F172A" flood-opacity=".16"/></filter>
+            <filter id="sh2" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity=".10"/></filter>
+            <clipPath id="scr"><rect x="170" y="58" width="180" height="384" rx="28"/></clipPath>
+          </defs>
+          <circle cx="260" cy="250" r="230" fill="url(#hg)"/>
+          <circle cx="260" cy="250" r="196" stroke="#0F766E" stroke-opacity=".14" stroke-dasharray="4 10"/>
 
-<!-- ── App Description Band ── -->
-<div class="app-band">
-  <div class="app-band-inner">
-    <div>
-      <div class="section-label" style="color:rgba(255,255,255,.5);">
-        <span class="ms" style="font-size:16px; color:var(--primary)">smartphone</span>
-        Available on Android &amp; iOS
-      </div>
-      <h2>The Ank Talks App<br>Is Completely Free</h2>
-      <p>Download Ank Talks and unlock access to India's most trusted expert community. Pay only for the consultation time you use — no subscriptions, no hidden fees.</p>
-      <div class="app-band-features">
-        <div class="app-band-feat"><span class="ms">check_circle</span><span>Instant notifications when an expert joins</span></div>
-        <div class="app-band-feat"><span class="ms">check_circle</span><span>Secure in-app messaging before and after calls</span></div>
-        <div class="app-band-feat"><span class="ms">check_circle</span><span>Rate and review every consultation</span></div>
-        <div class="app-band-feat"><span class="ms">check_circle</span><span>Consultation history and document storage</span></div>
-      </div>
-      <div class="store-badges">
-        <a href="#download" class="store-btn">
-          <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
-            <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
-            <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
-            <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
-            <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
-          </svg>
-          <div class="store-btn-text">
-            <span class="store-btn-sub">GET IT ON</span>
-            <span class="store-btn-name">Google Play</span>
-          </div>
-        </a>
-        <a href="#download" class="store-btn">
-          <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
-            <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
-            <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
-          </svg>
-          <div class="store-btn-text">
-            <span class="store-btn-sub">DOWNLOAD ON THE</span>
-            <span class="store-btn-name">App Store</span>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="app-band-visual">
-      <div class="app-phone-preview">
-        <div class="app-screen">
-          <div class="app-screen-header">
-            <span class="ms">support_agent</span>
-            <span>Ank Talks</span>
-          </div>
-          <div class="app-screen-body">
-            <div class="mini-expert">
-              <div class="mini-avatar" style="background:#CCFBF1; color:#14B8A6;">AK</div>
-              <div class="mini-info">
-                <div class="n">Adv. Anjali K.</div>
-                <div class="r">Legal Expert · ★4.9</div>
-              </div>
-              <div class="mini-call"><span class="ms" style="font-size:14px; color:white;">videocam</span></div>
-            </div>
-            <div class="mini-expert">
-              <div class="mini-avatar" style="background:#DCFCE7; color:#16A34A;">DR</div>
-              <div class="mini-info">
-                <div class="n">Dr. Ramesh S.</div>
-                <div class="r">General Physician · ★4.8</div>
-              </div>
-              <div class="mini-call"><span class="ms" style="font-size:14px; color:white;">videocam</span></div>
-            </div>
-            <div class="mini-expert">
-              <div class="mini-avatar" style="background:#FEF9C3; color:#CA8A04;">CA</div>
-              <div class="mini-info">
-                <div class="n">CA Priya Mehta</div>
-                <div class="r">Finance Expert · ★4.9</div>
-              </div>
-              <div class="mini-call"><span class="ms" style="font-size:14px; color:white;">videocam</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+          <!-- phone -->
+          <rect x="160" y="46" width="200" height="408" rx="36" fill="#0F172A" filter="url(#sh1)"/>
+          <g clip-path="url(#scr)">
+            <rect x="170" y="58" width="180" height="384" fill="#1E293B"/>
+            <!-- expert video -->
+            <rect x="170" y="58" width="180" height="270" fill="#134E4A"/>
+            <circle cx="260" cy="170" r="40" fill="#5EEAD4" opacity=".9"/>
+            <path d="M196 290c0-38 29-64 64-64s64 26 64 64v38H196z" fill="#5EEAD4" opacity=".9"/>
+            <circle cx="260" cy="170" r="40" fill="#99F6E4" opacity=".35"/>
+            <!-- top bar -->
+            <rect x="184" y="74" width="64" height="20" rx="10" fill="#0F172A" opacity=".55"/>
+            <circle cx="196" cy="84" r="4" fill="#F43F5E"/>
+            <rect x="205" y="80" width="34" height="8" rx="4" fill="#fff" opacity=".85"/>
+            <!-- self view -->
+            <rect x="280" y="232" width="56" height="78" rx="12" fill="#334155" stroke="#fff" stroke-opacity=".4"/>
+            <circle cx="308" cy="262" r="12" fill="#CBD5E1"/>
+            <path d="M290 304c0-12 8-20 18-20s18 8 18 20z" fill="#CBD5E1"/>
+            <!-- name strip -->
+            <rect x="184" y="340" width="152" height="42" rx="12" fill="#fff" opacity=".08"/>
+            <rect x="196" y="350" width="74" height="8" rx="4" fill="#fff" opacity=".9"/>
+            <rect x="196" y="364" width="52" height="7" rx="3.5" fill="#fff" opacity=".45"/>
+            <rect x="290" y="351" width="36" height="20" rx="10" fill="#14B8A6"/>
+            <rect x="298" y="358" width="20" height="6" rx="3" fill="#fff"/>
+            <!-- controls -->
+            <circle cx="214" cy="410" r="16" fill="#fff" opacity=".12"/>
+            <circle cx="260" cy="410" r="18" fill="#F43F5E"/>
+            <rect x="250" y="407" width="20" height="6" rx="3" fill="#fff"/>
+            <circle cx="306" cy="410" r="16" fill="#fff" opacity=".12"/>
+            <rect x="208" y="404" width="12" height="12" rx="3" fill="#fff" opacity=".8"/>
+            <circle cx="306" cy="410" r="5" fill="#fff" opacity=".8"/>
+          </g>
+          <rect x="232" y="52" width="56" height="6" rx="3" fill="#334155"/>
 
-<!-- ── Testimonials ── -->
-<section class="section">
-  <div class="section-wide">
-    <div style="text-align:center; margin-bottom:48px;">
-      <div class="section-label reveal"><span class="ms" style="font-size:16px">star_rate</span> Testimonials</div>
-      <h2 class="section-title reveal">Trusted by Thousands Across India</h2>
-    </div>
-    <div class="grid-3 reveal">
-      <div class="testimonial-card">
-        <div class="testimonial-stars">★★★★★</div>
-        <p class="testimonial-text">"I had an urgent property dispute and needed legal advice over the weekend. Through Ank Talks I connected with a lawyer within minutes. Saved me days of running around offices."</p>
-        <div class="testimonial-author">
-          <div class="testimonial-avatar">RK</div>
-          <div>
-            <div class="testimonial-name">Rajesh Kumar</div>
-            <div class="testimonial-role">Delhi · Small Business Owner</div>
-          </div>
-        </div>
-      </div>
-      <div class="testimonial-card">
-        <div class="testimonial-stars">★★★★★</div>
-        <p class="testimonial-text">"My daughter had a fever at midnight. The doctor on Ank Talks checked her symptoms via video, calmed me down, and told me exactly what to do. That peace of mind is priceless."</p>
-        <div class="testimonial-author">
-          <div class="testimonial-avatar">SM</div>
-          <div>
-            <div class="testimonial-name">Sunita Mishra</div>
-            <div class="testimonial-role">Pune · Teacher</div>
-          </div>
-        </div>
-      </div>
-      <div class="testimonial-card">
-        <div class="testimonial-stars">★★★★★</div>
-        <p class="testimonial-text">"Tax season was overwhelming. The CA I found on Ank Talks guided me through ITR filing step by step in Hindi. Best ₹200 I ever spent — saved me much more in potential penalties."</p>
-        <div class="testimonial-author">
-          <div class="testimonial-avatar">AS</div>
-          <div>
-            <div class="testimonial-name">Amit Sharma</div>
-            <div class="testimonial-role">Jaipur · Freelancer</div>
-          </div>
-        </div>
+          <!-- floating: verified -->
+          <g filter="url(#sh2)">
+            <rect x="350" y="96" width="156" height="60" rx="16" fill="#fff"/>
+            <rect x="362" y="108" width="36" height="36" rx="10" fill="#CCFBF1"/>
+            <path d="m372 126 6 6 11-12" stroke="#0F766E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="408" y="123" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">ID verified</text>
+            <text x="408" y="140" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="11.5" fill="#64748B">Expert profile</text>
+          </g>
+          <!-- floating: per minute -->
+          <g filter="url(#sh2)">
+            <rect x="14" y="168" width="160" height="60" rx="16" fill="#fff"/>
+            <rect x="26" y="180" width="36" height="36" rx="10" fill="#FEF3C7"/>
+            <circle cx="44" cy="198" r="10" stroke="#B45309" stroke-width="2.5"/>
+            <path d="M44 192v6l4 3" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="72" y="195" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">Per-minute</text>
+            <text x="72" y="212" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="11.5" fill="#64748B">Pay as you talk</text>
+          </g>
+          <!-- floating: chat bubble -->
+          <g filter="url(#sh2)">
+            <rect x="360" y="316" width="146" height="56" rx="16" fill="#fff"/>
+            <rect x="374" y="330" width="78" height="8" rx="4" fill="#0F172A" opacity=".8"/>
+            <rect x="374" y="345" width="108" height="7" rx="3.5" fill="#94A3B8" opacity=".7"/>
+            <path d="M376 372l-6 12 16-12z" fill="#fff"/>
+          </g>
+          <!-- floating: safety -->
+          <g filter="url(#sh2)">
+            <rect x="22" y="352" width="150" height="60" rx="16" fill="#fff"/>
+            <rect x="34" y="364" width="36" height="36" rx="10" fill="#EEF2FF"/>
+            <path d="M52 371l10 4v7c0 6-4 10-10 12-6-2-10-6-10-12v-7z" fill="#4F46E5" opacity=".9"/>
+            <text x="80" y="379" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="13" font-weight="700" fill="#0F172A">Moderated</text>
+            <text x="80" y="396" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="11.5" fill="#64748B">Report &amp; block</text>
+          </g>
+          <circle cx="470" cy="236" r="6" fill="#14B8A6" opacity=".35"/>
+          <circle cx="58" cy="110" r="5" fill="#F59E0B" opacity=".35"/>
+          <circle cx="470" cy="440" r="8" fill="#6366F1" opacity=".18"/>
+        </svg>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ── CTA Band ── -->
-<div class="cta-band">
-  <div class="section-label" style="color:rgba(255,255,255,.5); justify-content:center; margin-bottom:20px;">
-    <span class="ms" style="font-size:16px; color:var(--primary)">smartphone</span>
-    Download Free Today
+  <!-- Trust strip -->
+  <div class="container" style="margin-top:-44px; position:relative; z-index:2;">
+    <div class="trust reveal">
+      <div class="trust-item"><span class="ms">verified_user</span><div><strong>Verified experts</strong><span>Identity and credentials reviewed before approval</span></div></div>
+      <div class="trust-item"><span class="ms">timer</span><div><strong>Pay per minute</strong><span>Buy minutes, use them only when you talk</span></div></div>
+      <div class="trust-item"><span class="ms">shield_person</span><div><strong>Safe by design</strong><span>Report, block and active moderation</span></div></div>
+      <div class="trust-item"><span class="ms">category</span><div><strong>10 categories</strong><span>From legal and health to careers and fitness</span></div></div>
+    </div>
   </div>
-  <h2>Your Expert Is One Tap Away</h2>
-  <p>Join 12,000+ Indians who have already found expert answers through Ank Talks. Free to download, pay only per session.</p>
-  <div class="store-badges" style="justify-content:center;">
-    <a href="#download" class="store-btn">
-      <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
-        <path d="M1 1.5L12.5 12L1 22.5V1.5Z" fill="#4CAF50"/>
-        <path d="M1 1.5L12.5 12L18.5 8.5L1 1.5Z" fill="#FFCC00"/>
-        <path d="M1 22.5L12.5 12L18.5 15.5L1 22.5Z" fill="#F44336"/>
-        <path d="M12.5 12L18.5 8.5V15.5L12.5 12Z" fill="#29B6F6"/>
-      </svg>
-      <div class="store-btn-text">
-        <span class="store-btn-sub">GET IT ON</span>
-        <span class="store-btn-name">Google Play</span>
-      </div>
-    </a>
-    <a href="#download" class="store-btn">
-      <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
-        <path d="M14.5 0C13.2 0 11.5 0.9 10.5 2.1 9.6 3.2 8.9 4.8 9.1 6.4 10.6 6.5 12.1 5.5 13.1 4.3 14 3.2 14.7 1.6 14.5 0Z" fill="white"/>
-        <path d="M19 16.4C19 16.4 20 14.3 20 12 20 9.3 18.5 7.3 16.5 7.3 15.3 7.3 14.3 8 13.5 8 12.6 8 11.4 7.3 10 7.3 7.5 7.3 5 9.5 5 13.2 5 15.5 5.9 17.9 7 19.7 8 21.3 8.9 22.7 10.3 22.7 11.6 22.7 12.1 21.9 13.6 21.9 15.1 21.9 15.5 22.7 16.9 22.7 18.3 22.7 19.3 21.1 20.2 19.6 18.5 18.8 18 17 19 16.4Z" fill="white" opacity=".9"/>
-      </svg>
-      <div class="store-btn-text">
-        <span class="store-btn-sub">DOWNLOAD ON THE</span>
-        <span class="store-btn-name">App Store</span>
-      </div>
-    </a>
-  </div>
-</div>
 
-<!-- ── Footer ── -->
-<footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <div class="footer-logo">
-          <div class="footer-logo-mark">A</div>
-          Ank Talks
+  <!-- How it works -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head center">
+        <div class="eyebrow"><span class="ms">route</span>How it works</div>
+        <h2 class="h2">From question to answer in three steps</h2>
+        <p class="lead">No waiting rooms and no back-and-forth emails. Open the app, choose an expert and start talking.</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step">
+          <div class="step-n">1</div>
+          <h3 class="h3">Find the right expert</h3>
+          <p>Browse by category and compare profiles, experience, languages and ratings from previous users.</p>
         </div>
-        <p class="footer-tagline">India's trusted platform for live expert consultations — legal, medical, financial, and more — via secure video calls on your phone.</p>
+        <div class="step">
+          <div class="step-n">2</div>
+          <h3 class="h3">Add minutes to your wallet</h3>
+          <p>Top up securely through Razorpay using UPI, cards or net banking. Your balance is shown in minutes.</p>
+        </div>
+        <div class="step">
+          <div class="step-n">3</div>
+          <h3 class="h3">Start a video call or chat</h3>
+          <p>Talk face to face, share context, and end the call whenever you like. You are charged only for the time used.</p>
+        </div>
       </div>
-      <div class="footer-col">
-        <h4>Product</h4>
-        <ul>
-          <li><a href="features.html">Features</a></li>
-          <li><a href="experts.html">Expert Categories</a></li>
-          <li><a href="about.html">About Us</a></li>
+    </div>
+  </section>
+
+  <!-- Features teaser -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="head-row">
+        <div class="section-head">
+          <div class="eyebrow"><span class="ms">widgets</span>Inside the app</div>
+          <h2 class="h2">Everything a good consultation needs</h2>
+        </div>
+        <a href="features.html" class="btn btn-ghost">See all features <span class="ms">arrow_forward</span></a>
+      </div>
+      <div class="grid-3 reveal">
+        <div class="card">
+          <div class="icon-tile"><span class="ms">videocam</span></div>
+          <h3 class="h3">Live video calls</h3>
+          <p>High-quality one-to-one video built into the app. No links to share and no other software to install.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile t-indigo"><span class="ms">forum</span></div>
+          <h3 class="h3">Chat with experts</h3>
+          <p>Send a chat request, follow up after a call and keep your conversations in one place.</p>
+        </div>
+        <div class="card">
+          <div class="icon-tile t-amber"><span class="ms">account_balance_wallet</span></div>
+          <h3 class="h3">Transparent wallet</h3>
+          <p>See your minute balance and every top-up and deduction in a clear transaction history.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section class="section">
+    <div class="container">
+      <div class="head-row">
+        <div class="section-head">
+          <div class="eyebrow"><span class="ms">groups</span>Expert categories</div>
+          <h2 class="h2">Help for life&rsquo;s important questions</h2>
+        </div>
+        <a href="experts.html" class="btn btn-ghost">Explore categories <span class="ms">arrow_forward</span></a>
+      </div>
+      <div class="chips reveal">
+        <a href="experts.html#legal" class="chip"><span class="ms" style="color:#4F46E5">gavel</span>Legal</a>
+        <a href="experts.html#healthcare" class="chip"><span class="ms" style="color:#047857">medical_services</span>Healthcare</a>
+        <a href="experts.html#finance" class="chip"><span class="ms" style="color:#B45309">account_balance</span>Finance</a>
+        <a href="experts.html#technology" class="chip"><span class="ms" style="color:#0369A1">computer</span>Technology</a>
+        <a href="experts.html#career" class="chip"><span class="ms" style="color:#0F766E">trending_up</span>Career</a>
+        <a href="experts.html#business" class="chip"><span class="ms" style="color:#BE123C">business_center</span>Business</a>
+        <a href="experts.html#education" class="chip"><span class="ms" style="color:#6D28D9">school</span>Education</a>
+        <a href="experts.html#fitness" class="chip"><span class="ms" style="color:#047857">fitness_center</span>Fitness</a>
+        <a href="experts.html#astrology" class="chip"><span class="ms" style="color:#6D28D9">auto_awesome</span>Astrology</a>
+        <a href="experts.html#other" class="chip"><span class="ms" style="color:#475569">more_horiz</span>Other</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Safety -->
+  <section class="section section-alt">
+    <div class="container split">
+      <div class="reveal">
+        <div class="eyebrow"><span class="ms">shield</span>Trust &amp; safety</div>
+        <h2 class="h2">Built to keep every conversation respectful</h2>
+        <p class="lead" style="margin:16px 0 24px;">We take safety seriously on both sides of the call. Experts are reviewed before they can go live, and users have simple tools to report problems.</p>
+        <ul class="checks">
+          <li><span class="ms">check_circle</span>Every expert submits identity details, professional information and a live selfie for review.</li>
+          <li><span class="ms">check_circle</span>Report or block anyone directly from a call or chat.</li>
+          <li><span class="ms">check_circle</span>Calls are moderated. Periodic snapshots may be reviewed by our safety team to enforce our policies, as explained in our <a href="privacy.html#calls" class="btn-link" style="display:inline">Privacy Policy</a>.</li>
+          <li><span class="ms">check_circle</span>Payments are processed by Razorpay. We never see or store your card details.</li>
         </ul>
       </div>
-      <div class="footer-col">
-        <h4>Download</h4>
-        <ul>
-          <li><a href="#">Google Play Store</a></li>
-          <li><a href="#">Apple App Store</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Legal</h4>
-        <ul>
-          <li><a href="#">Privacy Policy</a></li>
-          <li><a href="#">Terms of Service</a></li>
-          <li><a href="#">Refund Policy</a></li>
-        </ul>
+      <div class="safety-art reveal" aria-hidden="true">
+        <div class="safety-row"><span class="ms t-green icon-tile" style="margin:0;width:40px;height:40px">badge</span><div><strong>Expert application received</strong><span>Identity and selfie under review</span></div></div>
+        <div class="safety-row"><span class="ms t-indigo icon-tile" style="margin:0;width:40px;height:40px">verified</span><div><strong>Profile approved</strong><span>Expert can now go online</span></div></div>
+        <div class="safety-row"><span class="ms t-rose icon-tile" style="margin:0;width:40px;height:40px">flag</span><div><strong>Report submitted</strong><span>Our safety team will review it</span></div></div>
+        <div class="safety-row"><span class="ms t-slate icon-tile" style="margin:0;width:40px;height:40px">block</span><div><strong>User blocked</strong><span>They can no longer contact you</span></div></div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <div class="footer-copy">© 2025 Ank Talks. All rights reserved.</div>
-      <div class="footer-badge">Made in <span>India 🇮🇳</span> with <span>♥</span></div>
-    </div>
-  </div>
-</footer>
+  </section>
 
-<script>
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); }});
-  }, { threshold: 0.08 });
-  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-  document.querySelectorAll('.nav-links a').forEach(a => {
-    a.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open'));
-  });
-</script>
+  <!-- FAQ -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head center">
+        <div class="eyebrow"><span class="ms">help</span>FAQ</div>
+        <h2 class="h2">Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Is the app free to download?<span class="ms">add</span></button>
+          <div class="faq-a">Yes. Downloading the app and browsing experts is free. You pay only for the consultation minutes you buy and use.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">How does billing work?<span class="ms">add</span></button>
+          <div class="faq-a">You add minutes to your in-app wallet through Razorpay. During a call, time is deducted per started minute. For example, a call lasting 2 minutes and 10 seconds uses 3 minutes. Your remaining balance is always visible in the wallet.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">How are experts verified?<span class="ms">add</span></button>
+          <div class="faq-a">Experts apply through the Ank Talks Expert app with their personal and professional details and a live selfie. Our team reviews each application before the profile can go live. Ratings from users help keep quality high over time.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Can Ank Talks help in an emergency?<span class="ms">add</span></button>
+          <div class="faq-a">No. Ank Talks is not an emergency service and does not replace in-person medical, legal or other professional care. In an emergency in India, call 112.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Can I get a refund?<span class="ms">add</span></button>
+          <div class="faq-a">If a top-up fails or a call drops because of a technical problem on our side, contact us and we will review it. See <a class="btn-link" style="display:inline" href="terms.html#payments">Payments &amp; Refunds</a> for details.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">How do I delete my account?<span class="ms">add</span></button>
+          <div class="faq-a">Follow the steps on our <a class="btn-link" style="display:inline" href="delete-account.html">account deletion page</a>. We will delete your account and associated personal data, except records we are legally required to keep.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section" style="padding-top:0;">
+    <div class="container">
+      <div class="band on-dark split reveal" style="gap:40px;">
+        <div>
+          <div class="eyebrow"><span class="ms">smartphone</span>Get started</div>
+          <h2 class="h2">Your next answer is one call away.</h2>
+          <p class="lead" style="margin-top:14px;">Download Ank Talks for Android and talk to a verified expert today.</p>
+        </div>
+        <div class="dl-row" style="justify-content:flex-end;">
+          <a class="dl-btn" data-apk href="#">
+            <svg viewBox="0 0 24 24" fill="#3DDC84" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.13c-1.75 0-3.4.37-4.89 1L5.25 5.9a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+            <span><small>Download for</small><strong>Android</strong></span>
+          </a>
+          <span class="dl-btn soon" aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3 13.3 12l-9.7 9.7c-.4-.2-.6-.6-.6-1.1V3.4c0-.5.2-.9.6-1.1z" fill="#94A3B8"/><path d="m16.6 8.7-3.3 3.3-9.7-9.7c.3-.2.8-.2 1.2 0l11.8 6.4z" fill="#CBD5E1"/><path d="m16.6 15.3-11.8 6.4c-.4.2-.9.2-1.2 0l9.7-9.7 3.3 3.3z" fill="#CBD5E1"/><path d="M20.4 10.8c.8.5.8 1.9 0 2.4l-3.8 2.1-3.3-3.3 3.3-3.3 3.8 2.1z" fill="#94A3B8"/></svg>
+            <span><small>Coming soon to</small><strong>Google Play</strong></span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="site.js"></script>
 </body>
 </html>
