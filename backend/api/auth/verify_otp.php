@@ -9,6 +9,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/phone_auth_helper.php';
+require_once __DIR__ . '/../../helpers/review_login_helper.php';
 
 ResponseHelper::initCors();
 
@@ -27,7 +28,17 @@ if (!$phone) {
     ResponseHelper::error("Enter a valid mobile number.", 422);
 }
 
-if ($accessToken !== '') {
+$reviewKind = ReviewLoginHelper::kindFor($phone);
+if ($reviewKind) {
+    $conn = (new Database())->getConnection();
+    if (!$conn) {
+        ResponseHelper::error("Database connection failed.", 500);
+    }
+    $error = ReviewLoginHelper::checkCode($conn, $code);
+    if ($error === null) {
+        ReviewLoginHelper::prepareAccount($conn, $reviewKind, $phone);
+    }
+} elseif ($accessToken !== '') {
     // Code already checked in the app by the MSG91 widget; confirm its access token.
     if (!PhoneAuthHelper::widgetConfig()) {
         ResponseHelper::error("OTP service is not configured. Add MSG91 widget keys in Admin → API keys.", 500);

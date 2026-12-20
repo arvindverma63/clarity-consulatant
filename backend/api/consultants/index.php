@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
+require_once __DIR__ . '/../../helpers/review_login_helper.php';
 
 ResponseHelper::initCors();
 
@@ -26,7 +27,7 @@ try {
     $sql = "
         SELECT id, name, email, avatar, title, category, bio, hourly_rate, rating, reviews_count, is_online
         FROM users
-        WHERE role = 'consultant'
+        WHERE role = 'consultant' AND " . ReviewLoginHelper::hideDemoExpertSql($conn) . "
     ";
     $params = [];
 

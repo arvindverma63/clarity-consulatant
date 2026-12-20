@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/phone_auth_helper.php';
+require_once __DIR__ . '/../../helpers/review_login_helper.php';
 
 ResponseHelper::initCors();
 
@@ -20,6 +21,11 @@ $phone = PhoneAuthHelper::normalizePhone($input['phone'] ?? '');
 
 if (!$phone) {
     ResponseHelper::error("Enter a valid mobile number.", 422);
+}
+
+// App store reviewer numbers: no SMS; the fixed review code is checked in verify_otp.php.
+if (ReviewLoginHelper::kindFor($phone)) {
+    ResponseHelper::success("OTP sent to {$phone}", ['phone' => $phone]);
 }
 
 // Consultant app: only numbers linked to a consultant account may sign in (checked before spending an SMS).

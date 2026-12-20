@@ -13,6 +13,7 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/auth_helper.php';
+require_once __DIR__ . '/../../helpers/review_login_helper.php';
 
 ResponseHelper::initCors();
 
@@ -48,6 +49,7 @@ try {
 
     // Guest accounts have no name or way to follow up, so they're not listed.
     $where[] = "NOT (role = 'client' AND email LIKE '%@guest.clarity.app')";
+    $where[] = ReviewLoginHelper::hideDemoExpertSql($conn);
 
     if (!empty($search)) {
         // Separate placeholders: MySQL with native prepares rejects a reused name.

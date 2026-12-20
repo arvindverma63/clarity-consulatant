@@ -37,6 +37,11 @@ $groups = [
     'Firebase (push notifications)' => [
         'firebase_service_account' => ['label' => 'Service account JSON', 'secret' => true, 'multiline' => true],
     ],
+    'Google Play review login (no SMS for these numbers; leave the code empty to turn off)' => [
+        'review_client_phone' => ['label' => 'Reviewer number for the Ank Talks app', 'secret' => false, 'placeholder' => 'e.g. 9000000001 (a number no real person uses)'],
+        'review_expert_phone' => ['label' => 'Reviewer number for the Ank Talks Expert app', 'secret' => false, 'placeholder' => 'e.g. 9000000002'],
+        'review_login_code'   => ['label' => 'Fixed sign-in code for both numbers', 'secret' => false, 'placeholder' => '6 digits, e.g. 482916. Not 123456'],
+    ],
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -54,9 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     AppSettings::set($conn, 'fcm_access_token_exp', '0'); // force a new token
                 }
+                if ($key === 'review_login_code' && $value !== '' && !preg_match('/^\d{6}$/', $value)) {
+                    throw new InvalidArgumentException('The review sign-in code must be exactly 6 digits.');
+                }
                 AppSettings::set($conn, $key, $value);
             }
         }
+        AppSettings::set($conn, 'review_login_failures', '0'); // saving unlocks a locked review login
         flash('Settings saved.');
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage(), 'error');
