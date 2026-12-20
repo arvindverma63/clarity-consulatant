@@ -7,6 +7,80 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:423755670572:android:6e71a4d68dfb28d8109d89",
+        "android_client_info": {
+          "package_name": "com.anktalks.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "423755670572-egan5mk8ti7vqcd6rkt6s8u3k0ntm889.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anktalks.app",
+            "certificate_hash": "8324ebf4e5a475c429ea3625d34c168f52f5a7ae"
+          }
+        },
+        {
+          "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:423755670572:android:cf7ef1b7a5108955109d89",
+        "android_client_info": {
+          "package_name": "com.anktalks.expert"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "423755670572-99g4l447rcb8ksi83kl3dfmaoio72inb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anktalks.expert",
+            "certificate_hash": "579497d369bd0e4e0512362b3b5366e956153d75"
+          }
+        },
+        {
+          "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7SJXT92-2JCE_l7rESoXXFufV_zBnqnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "423755670572-j33e8rkt0th7n9dbr8oo105urobimjap.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:423755670572:android:8f6bcf7e243e1abf109d89",
         "android_client_info": {
           "package_name": "com.clarity.client"
@@ -19,6 +93,14 @@
           "android_info": {
             "package_name": "com.clarity.client",
             "certificate_hash": "ad7eb99e1c6e68b2755809a5bccf9badd92e1753"
+          }
+        },
+        {
+          "client_id": "423755670572-b34mpahtlv8ot4rc776db1hfshbj7l3v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clarity.client",
+            "certificate_hash": "b7a004328410e096a33f892558b78bc946b7acf9"
           }
         },
         {
@@ -50,6 +132,14 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "423755670572-d6bgj87bfqc303pf9k2k6jgmrh009mcn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clarity.consultant",
+            "certificate_hash": "b7a004328410e096a33f892558b78bc946b7acf9"
+          }
+        },
         {
           "client_id": "423755670572-j777sv02fl0uv32770e6v99cicldmviv.apps.googleusercontent.com",
           "client_type": 1,
